@@ -1,0 +1,3 @@
+# Cloudflare Workers (butce.ysfdurak.com): kök adres demoya açılır.
+/            /demo/    302
+/demo        /demo/    301

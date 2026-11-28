@@ -1,0 +1,19 @@
+// Cloudflare Workers: tarayıcı demosunu butce.ysfdurak.com adresinde statik site olarak yayınlar.
+// Sunucu kodu yoktur. Demo, Python dosyalarını ../python/ altından okuduğu için yayın kökü depo köküdür;
+// .assetsignore yalnız demo/ ve python/ klasörlerini (testler hariç) yayına alır, gerisi yüklenmez.
+// Kök adres (/) _redirects ile /demo/'ya gider. GitHub Pages adresi de çalışmaya devam eder.
+// Depo Cloudflare Workers Builds'e bağlandığında main dalına her gönderimde otomatik yayın yapılır.
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "butce-sapmasi",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": ".",
+    "not_found_handling": "none"
+  },
+  // Ana dal dışındaki dallarda Cloudflare "wrangler preview" çalıştırır; bu blok olmadan önizleme derlemesi düşer.
+  "previews": {},
+  "routes": [
+    { "pattern": "butce.ysfdurak.com", "custom_domain": true }
+  ]
+}

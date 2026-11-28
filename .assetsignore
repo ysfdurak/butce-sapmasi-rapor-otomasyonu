@@ -1,0 +1,12 @@
+# Cloudflare'e yalnız tarayıcı demosunun ihtiyaç duyduğu dosyalar yüklenir (beyaz liste).
+*
+!demo/
+!demo/**
+!python/
+!python/**
+python/tests/
+python/**/__pycache__/
+python/*.bat
+python/*.pyw
+python/Test_Sonuclari.txt
+python/Dogrulama_Durumu.json

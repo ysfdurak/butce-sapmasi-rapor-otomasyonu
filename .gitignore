@@ -30,3 +30,6 @@ Thumbs.db
 !/makro/ornek/**/*.xlsx
 !/python/ornek/**/*.xlsx
 !/powerquery/Butce_Rapor_Sablonu.xlsx
+
+# Cloudflare wrangler yerel önbelleği
+.wrangler/
