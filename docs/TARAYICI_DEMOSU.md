@@ -1,6 +1,22 @@
 # Tarayıcı demosu
 
-Adres: https://ysfdurak.github.io/butce-sapmasi-rapor-otomasyonu/demo/
+Adres: https://butce.ysfdurak.com/ (Cloudflare Workers; kök adres `/demo/`'ya açılır)
+Eski adres: https://ysfdurak.github.io/butce-sapmasi-rapor-otomasyonu/demo/ (GitHub Pages, çalışmaya devam eder)
+
+## Yayın (Cloudflare)
+
+Diğer portföy uygulamalarıyla aynı yöntem: depo kökündeki `wrangler.jsonc`, Cloudflare Workers Builds ile `main`'e her gönderimde yayınlanır ve `butce.ysfdurak.com` alan adını kendisi bağlar.
+
+| Dosya | Görevi |
+|---|---|
+| `wrangler.jsonc` | Worker adı (`butce-sapmasi`), yayın kökü (depo kökü), alan adı |
+| `.assetsignore` | Beyaz liste: yalnız `demo/` ve `python/` (testler hariç) yüklenir; makro, Power Query, belgeler yüklenmez |
+| `_redirects` | `/` → `/demo/` |
+| `_headers` | Güvenlik başlıkları; CSP `demo/index.html` meta etiketinde, çerçeve yasağı burada |
+
+Yayın kökü depo kökü, çünkü demo hesap kodunu `../python/` altından okur (kopya yok). Yeni bir dosya demoya gerekiyorsa `python/` altında olduğu sürece kendiliğinden yayına girer.
+
+**İlk kurulum (bir kez, Cloudflare panelinden):** Workers & Pages → Create → Import a repository → `butce-sapmasi-rapor-otomasyonu` → derleme komutu boş, dağıtım komutu `npx wrangler deploy`. İlk yayından sonra alan adı kendiliğinden bağlanır.
 
 Demo, Python sürümünü **kurulum ve sunucu olmadan** ziyaretçinin tarayıcısında çalıştırır. Hesap kodu (`model.py`, `butce.py`, `analiz.py` …) ve arayüz (`python/web/`) masaüstü sürümüyle **aynı dosyalardır**; demo için kopyalanmaz. Masaüstünde yapılan her düzeltme demoya da yansır.
 

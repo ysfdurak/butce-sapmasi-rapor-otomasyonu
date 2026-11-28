@@ -1,9 +1,9 @@
 // Anonim kullanım ölçümü ve geri bildirim düğmesi (ortak servis: olcum.ysfdurak.com; kaynak: ysfdurak.com → sunucu/olcum).
-// Yalnız GitHub Pages'teki resmî demoda yüklenir; masaüstü sürümü ve kendi kopyalar dışarıya istek atmaz.
+// Yalnız resmî demoda (butce.ysfdurak.com ve eski GitHub Pages adresi) yüklenir; masaüstü sürümü ve kendi kopyalar dışarıya istek atmaz.
 // Gönderilenler: açılan sayfa adı (ör. "priority"), "rapor üretildi" işlemi, aktif süre, cihaz türü, dil.
 // Dosya, tutar, bölüm adı gönderilmez; çerez yok; DNT/GPC'ye uyar.
 (function () {
-  if (location.hostname !== "ysfdurak.github.io") return;
+  if (location.hostname !== "butce.ysfdurak.com" && location.hostname !== "ysfdurak.github.io") return;
   window.olcumButce = true;
   const kuyruk = (window.olcumKuyruk ||= []);
   kuyruk.push(["ekran", "general"]);
