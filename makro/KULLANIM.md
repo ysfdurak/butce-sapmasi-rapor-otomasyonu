@@ -10,13 +10,13 @@ Bu paket **ilk raporlama motorunun VBA karşılığıdır**. Mevcut Python / das
 
 ## Önemli durum
 
-VBA kaynak kodu, kurulum aracı, ayar Excel'i ve sentetik kaynaklar hazırdır. Bu ortamda Windows Excel bulunmadığından **VBA derleme, düğme/listbox etkileşimi ve gerçek dosya üretimi henüz Windows Excel üzerinde doğrulanmadı**. Bu paket canlı kullanım öncesi sentetik pilot sürümdür. Sentetik beklenen sonuçlar mevcut hesap motorundan doğrulandı; bu, VBA'nın çalıştırılmış olduğu anlamına gelmez.
+VBA kaynak kodu, kurulum aracı, ayar Excel'i ve sentetik kaynaklar hazırdır. **Windows 11 + masaüstü Excel'de doğrulananlar (2 Aralık 2026):** 13 modül hatasız derlendi, sentetik hesap testi 188/188 geçti, `Rapor oluştur` örnek ayarlarla 5 rapor üretti ve toplam gider (3.449.383.390,31 TL) beklenen sonuçlarla birebir tuttu. **Henüz elle denenmeyenler:** düğme/listbox etkileşiminin tamamı ve kaynak yollarını kaydedip geri yükleme. Bu paket canlı kullanım öncesi sentetik pilot sürümdür; gerçek kurum verisiyle pilot yapılmadı.
 
 Paketin içinde önceden derlenmiş, hazır `.xlsm` bulunmaz. `Kurulum.vbs`, gerçek Excel'i kullanarak `Kontrol_Sablonu.xlsx` ve on üç VBA modülünden **Butce_Kontrol_Makro_V5.xlsm** oluşturur. Şablonu doğrudan açınca çalışan makro veya listbox beklemeyin.
 
 ## 1. İlk kurulum
 
-1. ZIP'i yeni bir klasöre **tamamen çıkarın**. ZIP'in içinden çalıştırmayın.
+1. ZIP'i yeni bir klasöre **tamamen çıkarın**. ZIP'in içinden çalıştırmayın. **İnternetten indirdiyseniz önce engeli kaldırın:** ZIP'e sağ tık → **Özellikler** → altta **Engellemeyi kaldır** kutusu → **Tamam**, sonra çıkarın. Engel kalırsa Windows çıkan dosyaları da "internetten geldi" sayar: `Kurulum.vbs` güvenlik uyarısı verir ya da hiç açılmaz, Excel dosyaları **Korumalı Görünüm**'de açılır ve makrolar engellenir. Klasör zaten çıkarıldıysa PowerShell'de: `Get-ChildItem -Recurse "C:\yol\makro" | Unblock-File` (2 Aralık 2026'da Windows 11'de yaşandı; elle kurulum yolu sorunsuz çalıştı).
 2. `Kurulum.vbs` dosyasına çift tıklayın.
 3. Windows masaüstü Excel açılır; modüller eklenir ve aynı klasöre `Butce_Kontrol_Makro_V5.xlsm` kaydedilir. Dosya zaten varsa kurulum modülleri güncellemeyi önerir: önce `Kurulum_Yedekleri` klasörüne yedek alınır, eski Makro* modülleri yenileriyle değiştirilir; panel seçimleri, yorumlar ve çalışma geçmişi korunur. Klasörde yalnız V4 dosyası varsa onun kopyası V5 olarak güncellenir. Windows kod sayfası Türkçe (1254) değilse kurulum uyarır. Ay listesi ve düğmeler oluşturulur.
 4. Sonraki açılışlarda yalnız bu `.xlsm` dosyasını açmanız yeterli olur. Kurulum, var olan kontrol dosyasını değiştirmez.
