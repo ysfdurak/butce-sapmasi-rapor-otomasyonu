@@ -16,6 +16,7 @@ Uygulama, farklı dosyalardaki bölüm giderlerini tek bir kapanışta toplar. G
 | Excel VBA | Excel kontrol paneli, direktörlük ve müdürlük raporları | [Windows Excel kurulumu](docs/BASLANGIC.md#excel-vba) |
 | Python | Yedi sayfalık yerel dashboard ve Excel raporları | [Python kurulumu](docs/BASLANGIC.md#python) |
 | Excel Power Query (makrosuz) | Python ve makro kullanılamayan bilgisayarlarda aynı raporlar ve pano: hazır şablon + tek sorgu, tek tuşla yenileme | [Power Query rehberi](docs/POWER_QUERY.md) |
+| Excel Power Pivot + Power BI | Aynı veriden yıldız şema veri modeli ve 25 DAX ölçüsü: PivotTable, dilimleyici ve KPI kartlı pano; aynı model Power BI projesi olarak (`powerbi/`) | [Power Pivot ve Power BI](docs/POWER_PIVOT.md) |
 
 Her iki sürümde kaynak yolları, bölüm ve gider eşleştirmeleri ve rapor eşikleri Excel'deki ayar dosyasından yönetilir. İki sürüm aynı hesap kurallarıyla aynı rapor sayfalarını üretir ([Veri ve hesap](docs/VERI_VE_HESAP.md)). Python arayüzü tarayıcıda kendi bilgisayarınızda açılır. VBA paketi masaüstü Excel'de rapor üretir.
 
@@ -56,12 +57,13 @@ Görsel, kontrol paneli tasarım önizlemesidir.
 
 ## Doğrulama durumu
 
-- Python'un **121 otomatik testi** ve VBA kaynak denetimi (`tools/vba_araclari.py`) GitHub Actions'ta her gönderimde çalışır.
+- Python'un **133 otomatik testi** ve VBA kaynak denetimi (`tools/vba_araclari.py`) GitHub Actions'ta her gönderimde çalışır.
 - Aynı sentetik beklenen değerler Python testlerinde ve makrodaki **Sentetik hesap testi**nde kontrol edilir.
 - V4'te kaydedilen **72 JavaScript/API kontrolü**, arayüzün çizim ve olay mantığının benzetimini ve canlı yerel API'yi kapsar.
+- Veri modeli: model sorguları gerçek M motoruyla Python benzetimine karşı, Power BI modeli Microsoft'un TOM kütüphanesiyle, rapor dosyaları Microsoft'un JSON şemalarıyla denetlenir; DAX ölçülerinin anlamı Python motorunun sonuçlarıyla karşılaştırılır ([Power Pivot doğrulaması](docs/POWER_PIVOT.md#6-doğrulama-neler-otomatik-neler-elle)).
 - Windows Excel'de VBA derlemesi, gerçek tarayıcı yerleşimi ve Windows dosya pencereleri [canlı kabul listesiyle](docs/CANLI_KONTROL.md) doğrulanır.
 
-[Hesap ve veri akışı](docs/VERI_VE_HESAP.md) · [Açıklamalar](docs/YORUM_KULLANIMI.md) · [Doğrulama](docs/DOGRULAMA.md) · [Canlı kontrol](docs/CANLI_KONTROL.md) · [Sürüm notları](docs/SURUM_NOTLARI.md) · [Ortak kararlar](docs/ORTAK_KARARLAR.md)
+[Hesap ve veri akışı](docs/VERI_VE_HESAP.md) · [Ölçü kataloğu](docs/OLCULER.md) · [Açıklamalar](docs/YORUM_KULLANIMI.md) · [Doğrulama](docs/DOGRULAMA.md) · [Canlı kontrol](docs/CANLI_KONTROL.md) · [Sürüm notları](docs/SURUM_NOTLARI.md) · [Ortak kararlar](docs/ORTAK_KARARLAR.md)
 
 Depodaki çalışma kitapları sentetik örnekler ve şablonlardır. Gerçek kaynakları, ayar kopyalarını, raporları, günlükleri ve yerel kayıtları kendi bilgisayarınızda veya kurumunuzun onaylı depolama alanında tutun.
 

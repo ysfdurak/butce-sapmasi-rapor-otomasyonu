@@ -1,5 +1,15 @@
 # Sürüm notları
 
+## V5.8.0 — Aralık 2026 (Power Pivot veri modeli ve Power BI projesi)
+
+- **Yeni yol: Power Pivot + Power BI** ([POWER_PIVOT.md](POWER_PIVOT.md)). Power Query'nin okuduğu veri yıldız şema bir veri modeline dönüşür: 1 olgu tablosu (Gider: bölüm × kalem × ay), 3 boyut (Bölüm, Kalem, Takvim), işlem adedi, ciro ve eşikler. Model 6 ilişki ve 25 DAX ölçüsünden oluşur: gerçekleşen, bütçe, sapma, yön, ilk bütçe ve bütçe değişimi, önceki yıl (aynı aylar), yıl sonu tahmini (iki yöntem), birim maliyet, gider/ciro, önemli sapma sayısı. Var olan raporlara dokunulmadı.
+- **Excel:** `powerpivot/Model_Kur.ps1` modeli, ölçüleri ve KÜPDEĞERİ kartlı, dilimleyicili Pano'yu yeni bir çalışma kitabına kurar. Çıkan dosyada makro yoktur. Betik çalışmazsa elle kurulum adımları belgede.
+- **Power BI:** `powerbi/Butce_Sapma.pbip` (TMDL model + PBIR rapor, 2 sayfa). Ayarlar yolu bir parametredir.
+- **Tek tanım:** Excel ve Power BI aynı tanımdan üretilir (`tools/model_tanim.py` → `tools/model_uret.py`); ölçü kataloğu [OLCULER.md](OLCULER.md).
+- **Kurallar aynı:** boş ay ve eksik kaynak toplamı boşaltır; önemlilik tutar **ve** oran; önceki yıl yalnız seçili aylarla. Ölçülerin Python karşılığı motorun yıl sonu tahmini ve 150 önemli sapmasıyla bölüm bölüm aynı (`python/tests/test_model.py`).
+- **CI:** Model sorguları gerçek M motoruyla iki senaryoda hücre hücre karşılaştırılıyor. TMDL Microsoft TOM ile okunup yazılıyor, rapor JSON'u Microsoft şemalarıyla doğrulanıyor, üretilen dosyaların güncelliği denetleniyor.
+- **Elle doğrulanacak:** DAX'ın kendisi Excel ve Power BI Desktop dışında çalıştırılamaz; Windows'ta [MODEL_BEKLENEN.md](MODEL_BEKLENEN.md) ile bir kez kontrol edilmeli.
+
 ## V5.7.6 — Kasım 2026 (kurulum sonrası ilk açılış, anlaşılır hata metinleri)
 
 - **Panel "Kurulum bekleniyor"da kalmıyor:** Kurulum.vbs, makrolar kapalı ya da VBA projesine erişim kapalıyken paneli hazırlayamıyordu; kullanıcı Alt+F8 › PanelHazirla'yı bilmezse ay listesi ve düğmeler hiç gelmiyordu. Artık `MakroPanel.Auto_Open` dosya her açıldığında ay listesinin varlığına bakar, yoksa paneli kendisi hazırlar; olmazsa nedenini durum satırına yazar. Windows Excel'de denendi: liste silinip dosya kapatıldı, normal açılışta panel kendiliğinden kuruldu, durum "Hazır" oldu.
