@@ -1,0 +1,182 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
+  "name": "718d86cd77ccacc7c9fd",
+  "position": {
+    "x": 16,
+    "y": 456,
+    "z": 4000,
+    "height": 252,
+    "width": 1248,
+    "tabOrder": 4000
+  },
+  "visual": {
+    "visualType": "pivotTable",
+    "query": {
+      "queryState": {
+        "Rows": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Bölüm"
+                    }
+                  },
+                  "Property": "Müdürlük"
+                }
+              },
+              "queryRef": "Bölüm.Müdürlük",
+              "active": true
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Bölüm"
+                    }
+                  },
+                  "Property": "Bölüm"
+                }
+              },
+              "queryRef": "Bölüm.Bölüm",
+              "active": true
+            }
+          ]
+        },
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Gider"
+                    }
+                  },
+                  "Property": "Gerçekleşen"
+                }
+              },
+              "queryRef": "Gider.Gerçekleşen"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Gider"
+                    }
+                  },
+                  "Property": "Bütçe"
+                }
+              },
+              "queryRef": "Gider.Bütçe"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Gider"
+                    }
+                  },
+                  "Property": "Sapma"
+                }
+              },
+              "queryRef": "Gider.Sapma"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Gider"
+                    }
+                  },
+                  "Property": "Sapma %"
+                }
+              },
+              "queryRef": "Gider.Sapma %"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Gider"
+                    }
+                  },
+                  "Property": "Yön"
+                }
+              },
+              "queryRef": "Gider.Yön"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Gider"
+                    }
+                  },
+                  "Property": "Önemli Sapma Sayısı"
+                }
+              },
+              "queryRef": "Gider.Önemli Sapma Sayısı"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Gider"
+                    }
+                  },
+                  "Property": "Önceki Yıl Gerçekleşen"
+                }
+              },
+              "queryRef": "Gider.Önceki Yıl Gerçekleşen"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Gider"
+                    }
+                  },
+                  "Property": "Yıllık Değişim %"
+                }
+              },
+              "queryRef": "Gider.Yıllık Değişim %"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Müdürlük ve bölüm'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

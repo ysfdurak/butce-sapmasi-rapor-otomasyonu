@@ -1,0 +1,156 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
+  "name": "738ab7208cc42640b8a5",
+  "position": {
+    "x": 16,
+    "y": 192,
+    "z": 3000,
+    "height": 250,
+    "width": 1248,
+    "tabOrder": 3000
+  },
+  "visual": {
+    "visualType": "pivotTable",
+    "query": {
+      "queryState": {
+        "Rows": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Bölüm"
+                    }
+                  },
+                  "Property": "Müdürlük"
+                }
+              },
+              "queryRef": "Bölüm.Müdürlük",
+              "active": true
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Bölüm"
+                    }
+                  },
+                  "Property": "Bölüm"
+                }
+              },
+              "queryRef": "Bölüm.Bölüm",
+              "active": true
+            }
+          ]
+        },
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Gider"
+                    }
+                  },
+                  "Property": "Yıl Başından Gerçekleşen"
+                }
+              },
+              "queryRef": "Gider.Yıl Başından Gerçekleşen"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Gider"
+                    }
+                  },
+                  "Property": "Yıllık Bütçe"
+                }
+              },
+              "queryRef": "Gider.Yıllık Bütçe"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Gider"
+                    }
+                  },
+                  "Property": "Yıl Sonu Tahmini"
+                }
+              },
+              "queryRef": "Gider.Yıl Sonu Tahmini"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Gider"
+                    }
+                  },
+                  "Property": "Yıl Sonu Farkı"
+                }
+              },
+              "queryRef": "Gider.Yıl Sonu Farkı"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Gider"
+                    }
+                  },
+                  "Property": "Gidişe Göre Yıl Sonu"
+                }
+              },
+              "queryRef": "Gider.Gidişe Göre Yıl Sonu"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Gider"
+                    }
+                  },
+                  "Property": "Bütçe Değişimi"
+                }
+              },
+              "queryRef": "Gider.Bütçe Değişimi"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Yıl sonu tahmini ve bütçe değişimi'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

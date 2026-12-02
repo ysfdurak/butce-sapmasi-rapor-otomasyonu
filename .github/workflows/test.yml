@@ -99,6 +99,27 @@ jobs:
             python tools/pqtest/karsilastir.py @p
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
+      - name: Veri modeli sorguları (Power Pivot / Power BI), Python benzetimiyle karşılaştır
+        shell: pwsh
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          $ornek = "$env:GITHUB_WORKSPACE\python\ornek\Ayarlar.xlsx"
+          $durumlar = @(
+            @{ Ad = "en son · direktörlük"; Arg = @{} },
+            @{ Ad = "2026-09 · Depolama müdürlük dosyası"; Arg = @{ Kapanis = "2026-09"; Mudurluk = "Depolama" } }
+          )
+          foreach ($d in $durumlar) {
+            Write-Host "== Model: $($d.Ad)"
+            $a = $d.Arg
+            $klasor = "$env:RUNNER_TEMP\model_" + [guid]::NewGuid().ToString("N")
+            ./tools/pqtest/model_calistir.ps1 -Ayar $ornek -Klasor $klasor @a
+            $p = @($klasor, $ornek)
+            if ($a.Kapanis) { $p += @("--kapanis", $a.Kapanis) }
+            if ($a.Mudurluk) { $p += @("--mudurluk", $a.Mudurluk) }
+            python tools/pqtest/model_karsilastir.py @p
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
       - name: Açıklama sorgusu (3 yenileme adımı), Python benzetimiyle karşılaştır
         shell: pwsh
         env:
@@ -142,3 +163,36 @@ jobs:
           name: pq-aciklama-ornek
           path: python/ornek/pq_aciklama
           retention-days: 3
+
+  model:
+    name: Veri modeli (Power Pivot / Power BI) tanımı ve rapor şeması
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Üretilen dosyalar güncel mi (model.json, TMDL, PBIR, OLCULER.md, MODEL_BEKLENEN.md)
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          python tools/model_uret.py
+          python tools/model_beklenen.py --yaz
+          git status --porcelain
+          test -z "$(git status --porcelain)"
+      - name: Power BI rapor dosyaları Microsoft JSON şemalarına uygun mu
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          pip install --quiet jsonschema
+          git clone --quiet --depth 1 https://github.com/microsoft/json-schemas "$RUNNER_TEMP/json-schemas"
+          python tools/pbi/pbir_dogrula.py "$RUNNER_TEMP/json-schemas"
+
+  tmdl:
+    name: Power BI anlamsal modeli (TMDL, Microsoft TOM ile)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: TMDL okunuyor mu, model.json ile aynı mı (runner'daki .NET 8 SDK)
+        shell: pwsh
+        run: dotnet run --project tools/pbi/TmdlDogrula -- powerbi/Butce_Sapma.SemanticModel/definition powerpivot/model.json

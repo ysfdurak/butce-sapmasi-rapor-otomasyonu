@@ -1,0 +1,37 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
+  "name": "5851325b7f91e14b1242",
+  "position": {
+    "x": 436,
+    "y": 84,
+    "z": 2002,
+    "height": 96,
+    "width": 200,
+    "tabOrder": 2002
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Gider"
+                    }
+                  },
+                  "Property": "Sapma"
+                }
+              },
+              "queryRef": "Gider.Sapma"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

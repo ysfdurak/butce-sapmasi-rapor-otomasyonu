@@ -1,0 +1,90 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
+  "name": "bc1a8c28322ab8c8177f",
+  "position": {
+    "x": 16,
+    "y": 192,
+    "z": 3000,
+    "height": 250,
+    "width": 760,
+    "tabOrder": 3000
+  },
+  "visual": {
+    "visualType": "clusteredColumnChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Takvim"
+                    }
+                  },
+                  "Property": "Ay Kısa"
+                }
+              },
+              "queryRef": "Takvim.Ay Kısa",
+              "active": true
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Gider"
+                    }
+                  },
+                  "Property": "Gerçekleşen"
+                }
+              },
+              "queryRef": "Gider.Gerçekleşen"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Gider"
+                    }
+                  },
+                  "Property": "Bütçe"
+                }
+              },
+              "queryRef": "Gider.Bütçe"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Aylık gerçekleşen ve bütçe'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

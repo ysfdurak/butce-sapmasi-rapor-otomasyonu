@@ -1,0 +1,20 @@
+model Model
+	culture: tr-TR
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+	sourceQueryCulture: tr-TR
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_ProTooling = ["TMDL"]
+
+ref table Gider
+ref table 'Bölüm'
+ref table Kalem
+ref table Takvim
+ref table Adet
+ref table Ciro
+ref table Ayar

@@ -1,0 +1,23 @@
+relationship b8eb91c7-b14d-5bbd-aaed-63413115711e
+	fromColumn: Gider.'Bölüm'
+	toColumn: 'Bölüm'.'Bölüm'
+
+relationship 87b7d15c-093f-56a2-b9fa-592cbf14e2e5
+	fromColumn: Gider.Kod
+	toColumn: Kalem.Kod
+
+relationship 6b1be4cb-f2b6-5003-96a0-28c96f16feae
+	fromColumn: Gider.AyNo
+	toColumn: Takvim.AyNo
+
+relationship a3197b7f-409b-574e-b74d-340535fc3de1
+	fromColumn: Adet.'Bölüm'
+	toColumn: 'Bölüm'.'Bölüm'
+
+relationship 8f9749c2-726b-56fa-a2c9-32490157307e
+	fromColumn: Adet.AyNo
+	toColumn: Takvim.AyNo
+
+relationship 6ec06f6f-2b6b-5132-a893-01101f398b15
+	fromColumn: Ciro.AyNo
+	toColumn: Takvim.AyNo
