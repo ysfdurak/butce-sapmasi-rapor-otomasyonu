@@ -17,6 +17,11 @@ import pq_veri  # noqa: E402
 from karsilastir import esit  # noqa: E402
 
 
+# Olgu tablolarında satır sırası anlamsızdır (Butce_Veri'nin Gider bloğu M'de ve Python'da farklı sırada gelir);
+# bu tablolar anahtara göre sıralanıp karşılaştırılır. Boyutlarda sıra korunur (Kalem Sırası vb. ona bağlı).
+SIRALA = {"Gider": ("Bölüm", "Kod", "AyNo"), "Adet": ("Bölüm", "AyNo")}
+
+
 def tablo_bul(nesne, sutunlar):
     """PQTest çıktısında başlığı `sutunlar` olan tablo metnini bulur. Json.FromValue Türkçe harfleri \\u00f6
     biçiminde kaçırabildiği için metin önekiyle değil, ayrıştırıp başlığa bakarak aranır."""
@@ -66,6 +71,10 @@ def main():
             continue
         pq = tablo[1:]
         bek = [[r[s] for s in sutunlar] for r in beklenen[ad]]
+        if ad in SIRALA:
+            ix = [sutunlar.index(k) for k in SIRALA[ad]]
+            pq.sort(key=lambda r: tuple(str(r[i]) for i in ix))
+            bek.sort(key=lambda r: tuple(str(r[i]) for i in ix))
         farkli = 0
         for i, (x, y) in enumerate(zip(pq, bek)):
             for s, u, v in zip(sutunlar, x, y):
