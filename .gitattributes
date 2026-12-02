@@ -3,3 +3,5 @@ makro/vba_elle/*.bas -text whitespace=cr-at-eol
 # Windows komut dosyaları CRLF olmalı (LF ile goto/etiketler bozulabilir).
 *.bat text eol=crlf
 *.vbs text eol=crlf
+# Windows PowerShell 5.1 BOM'suz dosyayı ANSI okur: Türkçe harfler bozulmasın diye UTF-8 BOM + CRLF.
+powerpivot/*.ps1 text eol=crlf

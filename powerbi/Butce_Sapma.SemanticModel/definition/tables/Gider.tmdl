@@ -1,0 +1,258 @@
+/// Olgu tablosu: bölüm × gider kodu × ay. Gerçekleşen, güncel bütçe ve ilk (yıl başı) bütçe.
+table Gider
+
+	/// Seçili aylarda gerçekleşen gider. Kapanışı geçmiş bir ayda tutar boşsa veya kapsamdaki bir bölümün kapanış dosyası yoksa sonuç boştur (sıfır sayılmaz).
+	measure 'Gerçekleşen' =
+			VAR EksikKaynak = CALCULATE ( COUNTROWS ( 'Bölüm' ), 'Bölüm'[Kaynak Var] = 0 )
+			VAR EksikAy = CALCULATE ( COUNTROWS ( Gider ), Gider[Kapandı] = 1, ISBLANK ( Gider[Gerçekleşen Tutar] ) )
+			RETURN
+			    IF ( EksikKaynak > 0 || EksikAy > 0, BLANK (), SUM ( Gider[Gerçekleşen Tutar] ) )
+		formatString: #,0
+		displayFolder: 1 Sapma
+
+	/// Seçili aylarda güncel bütçe (kapanış dosyasındaki bütçe). Bütçe yalnız kapanış yılı için vardır.
+	measure 'Bütçe' =
+			VAR EksikKaynak = CALCULATE ( COUNTROWS ( 'Bölüm' ), 'Bölüm'[Kaynak Var] = 0 )
+			VAR EksikAy = CALCULATE ( COUNTROWS ( Gider ), ISBLANK ( Gider[Bütçe Tutar] ) )
+			RETURN
+			    IF ( EksikKaynak > 0 || EksikAy > 0, BLANK (), SUM ( Gider[Bütçe Tutar] ) )
+		formatString: #,0
+		displayFolder: 1 Sapma
+
+	/// Gerçekleşen − bütçe. Pozitif = bütçe aşımı (Aleyhte), negatif = bütçe altı (Lehte).
+	measure Sapma =
+			IF (
+			    ISBLANK ( [Gerçekleşen] ) || ISBLANK ( [Bütçe] ),
+			    BLANK (),
+			    [Gerçekleşen] - [Bütçe]
+			)
+		formatString: #,0
+		displayFolder: 1 Sapma
+
+	/// Sapma / bütçe. Bütçe sıfır veya boşsa boş.
+	measure 'Sapma %' = DIVIDE ( [Sapma], [Bütçe] )
+		formatString: 0.0%
+		displayFolder: 1 Sapma
+
+	/// Aleyhte (sapma > 0), Lehte (sapma < 0) veya Bütçede.
+	measure 'Yön' =
+			VAR S = [Sapma]
+			RETURN
+			    IF ( ISBLANK ( S ), BLANK (), IF ( S > 0, "Aleyhte", IF ( S < 0, "Lehte", "Bütçede" ) ) )
+		displayFolder: 1 Sapma
+
+	/// Bölümün bu yıl okunan ilk kapanış dosyasındaki bütçe (yıl başı bütçesi).
+	measure 'İlk Bütçe' =
+			VAR EksikKaynak = CALCULATE ( COUNTROWS ( 'Bölüm' ), 'Bölüm'[Kaynak Var] = 0 )
+			VAR EksikAy = CALCULATE ( COUNTROWS ( Gider ), ISBLANK ( Gider[İlk Bütçe Tutar] ) )
+			RETURN
+			    IF ( EksikKaynak > 0 || EksikAy > 0, BLANK (), SUM ( Gider[İlk Bütçe Tutar] ) )
+		formatString: #,0
+		displayFolder: 2 Bütçe sürümleri
+
+	/// Güncel bütçe − ilk bütçe: yıl içindeki bütçe revizyonlarının toplam etkisi.
+	measure 'Bütçe Değişimi' =
+			IF (
+			    ISBLANK ( [Bütçe] ) || ISBLANK ( [İlk Bütçe] ),
+			    BLANK (),
+			    [Bütçe] - [İlk Bütçe]
+			)
+		formatString: #,0
+		displayFolder: 2 Bütçe sürümleri
+
+	/// Seçili ayların bir yıl önceki aynı aylarındaki gerçekleşen (Ocak, Mart, Mayıs seçiliyse önceki yılın da yalnız bu üç ayı).
+	measure 'Önceki Yıl Gerçekleşen' =
+			VAR Aylar = VALUES ( Takvim[AyNo] )
+			RETURN
+			    CALCULATE (
+			        [Gerçekleşen],
+			        FILTER ( ALL ( Takvim ), CONTAINS ( Aylar, Takvim[AyNo], Takvim[AyNo] + 12 ) )
+			    )
+		formatString: #,0
+		displayFolder: 3 Önceki yıl
+
+	/// Gerçekleşen − önceki yıl gerçekleşen.
+	measure 'Yıllık Değişim' =
+			IF (
+			    ISBLANK ( [Gerçekleşen] ) || ISBLANK ( [Önceki Yıl Gerçekleşen] ),
+			    BLANK (),
+			    [Gerçekleşen] - [Önceki Yıl Gerçekleşen]
+			)
+		formatString: #,0
+		displayFolder: 3 Önceki yıl
+
+	/// Yıllık değişim / önceki yıl gerçekleşen.
+	measure 'Yıllık Değişim %' = DIVIDE ( [Yıllık Değişim], [Önceki Yıl Gerçekleşen] )
+		formatString: 0.0%
+		displayFolder: 3 Önceki yıl
+
+	/// Kapanış ayının numarası (1–12). Ay seçiminden bağımsızdır.
+	measure 'Kapanış Ayı No' = CALCULATE ( MAX ( Takvim[Ay] ), ALL ( Takvim ), Takvim[Kapanış Ayı] = 1 )
+		formatString: 0
+		displayFolder: 9 Yardımcı
+
+	/// Kapanış yılının 12 aylık bütçesi. Ay seçiminden bağımsızdır; bölüm ve kalem seçimine uyar.
+	measure 'Yıllık Bütçe' = CALCULATE ( [Bütçe], ALL ( Takvim ), Takvim[Dönem] = "Bu yıl" )
+		formatString: #,0
+		displayFolder: 4 Yıl sonu
+
+	/// Ocak–kapanış ayı gerçekleşen (kapanış yılı). Ay seçiminden bağımsızdır.
+	measure 'Yıl Başından Gerçekleşen' = CALCULATE ( [Gerçekleşen], ALL ( Takvim ), Takvim[Dönem] = "Bu yıl", Takvim[Ay Durumu] = "Kapandı" )
+		formatString: #,0
+		displayFolder: 4 Yıl sonu
+
+	/// Yöntem 1: Ocak–kapanış gerçekleşen + kalan ayların bütçesi.
+	measure 'Yıl Sonu Tahmini' =
+			VAR Gerceklesen = [Yıl Başından Gerçekleşen]
+			VAR Kalan = CALCULATE ( [Bütçe], ALL ( Takvim ), Takvim[Dönem] = "Bu yıl", Takvim[Ay Durumu] = "Açık" )
+			RETURN
+			    IF ( ISBLANK ( Gerceklesen ), BLANK (), Gerceklesen + Kalan )
+		formatString: #,0
+		displayFolder: 4 Yıl sonu
+
+	/// Yıl sonu tahmini − yıllık bütçe. Pozitif = yıl sonunda bütçe aşımı bekleniyor.
+	measure 'Yıl Sonu Farkı' =
+			IF (
+			    ISBLANK ( [Yıl Sonu Tahmini] ) || ISBLANK ( [Yıllık Bütçe] ),
+			    BLANK (),
+			    [Yıl Sonu Tahmini] - [Yıllık Bütçe]
+			)
+		formatString: #,0
+		displayFolder: 4 Yıl sonu
+
+	/// Yöntem 2 (aylık ortalama gidiş): Ocak–kapanış gerçekleşen / kapanış ayı × 12.
+	measure 'Gidişe Göre Yıl Sonu' = DIVIDE ( [Yıl Başından Gerçekleşen] * 12, [Kapanış Ayı No] )
+		formatString: #,0
+		displayFolder: 4 Yıl sonu
+
+	/// Gerçekleşen gider / gerçekleşen işlem adedi (TL / işlem).
+	measure 'Birim Maliyet' = DIVIDE ( [Gerçekleşen], [Gerçekleşen Adet] )
+		formatString: #,0.00
+		displayFolder: 5 Birim maliyet
+
+	/// Bütçe / bütçe işlem adedi.
+	measure 'Bütçe Birim Maliyet' = DIVIDE ( [Bütçe], [Bütçe Adet] )
+		formatString: #,0.00
+		displayFolder: 5 Birim maliyet
+
+	/// Kapsamdaki gerçekleşen gider / şirket cirosu.
+	measure 'Gider / Ciro' = DIVIDE ( [Gerçekleşen], [Ciro Tutarı] )
+		formatString: 0.0%
+		displayFolder: 6 Ciro
+
+	/// Ayarlar › onemlilik_tutari (TL).
+	measure 'Önemlilik Tutarı' = CALCULATE ( MAX ( Ayar[Değer] ), Ayar[Ad] = "onemlilik_tutari" )
+		formatString: #,0
+		displayFolder: 9 Yardımcı
+
+	/// Ayarlar › onemlilik_orani (0,10 = %10).
+	measure 'Önemlilik Oranı' = CALCULATE ( MAX ( Ayar[Değer] ), Ayar[Ad] = "onemlilik_orani" )
+		formatString: 0.0%
+		displayFolder: 9 Yardımcı
+
+	/// Bölüm × gider kalemi düzeyinde |sapma| ≥ önemlilik tutarı VE |sapma / bütçe| ≥ önemlilik oranı olan kalem sayısı. Bütçe sıfırsa yalnız tutar eşiği uygulanır; bütçe yoksa kalem sayılmaz.
+	measure 'Önemli Sapma Sayısı' =
+			VAR Tutar = [Önemlilik Tutarı]
+			VAR Oran = [Önemlilik Oranı]
+			VAR Kalemler =
+			    FILTER (
+			        SUMMARIZE ( Gider, 'Bölüm'[Bölüm], Kalem[Kod] ),
+			        VAR S = [Sapma]
+			        VAR B = [Bütçe]
+			        RETURN
+			            NOT ISBLANK ( S ) && NOT ISBLANK ( B )
+			                && ABS ( S ) >= Tutar
+			                && ( B = 0 || ABS ( DIVIDE ( S, B ) ) >= Oran )
+			    )
+			RETURN
+			    COUNTROWS ( Kalemler ) + 0
+		formatString: #,0
+		displayFolder: 1 Sapma
+
+	column 'Bölüm'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Bölüm
+
+	column Kod
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Kod
+
+	column AyNo
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: AyNo
+
+	column 'Gerçekleşen Tutar'
+		dataType: double
+		isHidden
+		formatString: #,0.00
+		summarizeBy: sum
+		sourceColumn: Gerçekleşen Tutar
+
+	column 'Bütçe Tutar'
+		dataType: double
+		isHidden
+		formatString: #,0.00
+		summarizeBy: sum
+		sourceColumn: Bütçe Tutar
+
+	column 'İlk Bütçe Tutar'
+		dataType: double
+		isHidden
+		formatString: #,0.00
+		summarizeBy: sum
+		sourceColumn: İlk Bütçe Tutar
+
+	column 'Kapandı'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Kapandı
+
+	partition Gider = m
+		mode: import
+		source = ```
+				// Model_Gider — Power Pivot / Power BI veri modelinin olgu (fact) tablosu.
+				// Butce_Veri sorgusunun Gider bloğunu "uzun" biçime çevirir: bölüm × gider kodu × ay başına tek satır.
+				// Kurulum: docs/POWER_PIVOT.md. Bu sorgu yalnız bağlantı olarak oluşturulur ve Veri Modeline eklenir.
+				// Kural (Python/makro ile aynı): kapanış ayından sonraki aylar henüz gerçekleşmediği için Gerçekleşen boş bırakılır;
+				// bütçe 12 ay kalır. Sütun adları ölçü adlarıyla çakışmasın diye "… Tutar" ile biter (yıl sonu tahmini kalan ayların bütçesini kullanır).
+				let
+				    Kaynak = Butce_Veri,
+				    Kapanis = Table.SelectRows(Kaynak, each [Tablo] = "Kapanis"){0},
+				    KapanisYili = Kapanis[#"Yıl"],
+				    KapanisAyi = Kapanis[#"Sayı"],
+				    Gider = Table.SelectRows(Kaynak, each [Tablo] = "Gider"),
+				    Aylar = Table.AddColumn(Gider, "Aylar", (r) => List.Transform({1 .. 12}, (m) =>
+				        [Ay = m,
+				         G = Record.Field(r, "G" & Text.From(m)),
+				         B = Record.Field(r, "B" & Text.From(m)),
+				         R = Record.Field(r, "R" & Text.From(m))])),
+				    Sec = Table.SelectColumns(Aylar, {"Bölüm", "Kod", "Yıl", "Aylar"}),
+				    Ac = Table.ExpandRecordColumn(Table.ExpandListColumn(Sec, "Aylar"), "Aylar", {"Ay", "G", "B", "R"}),
+				    Kapandi = Table.AddColumn(Ac, "Kapandı", each
+				        if [#"Yıl"] < KapanisYili or ([#"Yıl"] = KapanisYili and [Ay] <= KapanisAyi) then 1 else 0, Int64.Type),
+				    Satirlar = Table.FromRecords(Table.TransformRows(Kapandi, (r) =>
+				        [#"Bölüm" = r[#"Bölüm"],
+				         Kod = r[Kod],
+				         AyNo = r[#"Yıl"] * 12 + r[Ay] - 1,
+				         #"Gerçekleşen Tutar" = if r[#"Kapandı"] = 1 then r[G] else null,
+				         #"Bütçe Tutar" = r[B],
+				         #"İlk Bütçe Tutar" = r[R],
+				         #"Kapandı" = r[#"Kapandı"]]),
+				        type table [#"Bölüm" = text, Kod = Int64.Type, AyNo = Int64.Type, #"Gerçekleşen Tutar" = nullable number,
+				            #"Bütçe Tutar" = nullable number, #"İlk Bütçe Tutar" = nullable number, #"Kapandı" = Int64.Type]),
+				    // Hiç değeri olmayan satır modele girmez (geçmiş yıllarda bütçe yok, gelecek aylarda gerçekleşen yok).
+				    Sonuc = Table.SelectRows(Satirlar, each [#"Gerçekleşen Tutar"] <> null or [#"Bütçe Tutar"] <> null or [#"İlk Bütçe Tutar"] <> null
+				        or [#"Kapandı"] = 1)
+				in
+				    Sonuc
+			```

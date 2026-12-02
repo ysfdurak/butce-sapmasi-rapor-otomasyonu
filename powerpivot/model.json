@@ -1,0 +1,279 @@
+{
+  "aciklama": "tools/model_uret.py ile üretildi; elle düzenlemeyin. Kaynak: tools/model_tanim.py",
+  "tablolar": [
+    {
+      "ad": "Gider",
+      "sorgu": "powerquery/model/Model_Gider.pq",
+      "aciklama": "Olgu tablosu: bölüm × gider kodu × ay. Gerçekleşen, güncel bütçe ve ilk (yıl başı) bütçe."
+    },
+    {
+      "ad": "Bölüm",
+      "sorgu": "powerquery/model/Model_Bolum.pq",
+      "aciklama": "Direktörlük › Müdürlük › Bölüm hiyerarşisi. Kaynak Var = 0: bölümün kapanış dosyası yok."
+    },
+    {
+      "ad": "Kalem",
+      "sorgu": "powerquery/model/Model_Kalem.pq",
+      "aciklama": "Gider kalemi ve gider grubu (Ayarlar › Gider Eşleştirme, Gider Grupları)."
+    },
+    {
+      "ad": "Takvim",
+      "sorgu": "powerquery/model/Model_Takvim.pq",
+      "aciklama": "Ay düzeyinde takvim. AyNo = Yıl × 12 + Ay − 1; önceki yılın aynı ayı AyNo − 12."
+    },
+    {
+      "ad": "Adet",
+      "sorgu": "powerquery/model/Model_Adet.pq",
+      "aciklama": "Bölüm × ay işlem adedi (gerçekleşen ve bütçe)."
+    },
+    {
+      "ad": "Ciro",
+      "sorgu": "powerquery/model/Model_Ciro.pq",
+      "aciklama": "Şirket cirosu, ay düzeyinde (gerçekleşen ve bütçe)."
+    },
+    {
+      "ad": "Ayar",
+      "sorgu": "powerquery/model/Model_Ayar.pq",
+      "aciklama": "Ayarlar.xlsx'teki sayısal eşikler (önemlilik tutarı ve oranı…)."
+    }
+  ],
+  "iliskiler": [
+    {
+      "cok": {
+        "tablo": "Gider",
+        "sutun": "Bölüm"
+      },
+      "tek": {
+        "tablo": "Bölüm",
+        "sutun": "Bölüm"
+      }
+    },
+    {
+      "cok": {
+        "tablo": "Gider",
+        "sutun": "Kod"
+      },
+      "tek": {
+        "tablo": "Kalem",
+        "sutun": "Kod"
+      }
+    },
+    {
+      "cok": {
+        "tablo": "Gider",
+        "sutun": "AyNo"
+      },
+      "tek": {
+        "tablo": "Takvim",
+        "sutun": "AyNo"
+      }
+    },
+    {
+      "cok": {
+        "tablo": "Adet",
+        "sutun": "Bölüm"
+      },
+      "tek": {
+        "tablo": "Bölüm",
+        "sutun": "Bölüm"
+      }
+    },
+    {
+      "cok": {
+        "tablo": "Adet",
+        "sutun": "AyNo"
+      },
+      "tek": {
+        "tablo": "Takvim",
+        "sutun": "AyNo"
+      }
+    },
+    {
+      "cok": {
+        "tablo": "Ciro",
+        "sutun": "AyNo"
+      },
+      "tek": {
+        "tablo": "Takvim",
+        "sutun": "AyNo"
+      }
+    }
+  ],
+  "olculer": [
+    {
+      "ad": "Gerçekleşen",
+      "tablo": "Gider",
+      "bicim": "tutar",
+      "aciklama": "Seçili aylarda gerçekleşen gider. Kapanışı geçmiş bir ayda tutar boşsa veya kapsamdaki bir bölümün kapanış dosyası yoksa sonuç boştur (sıfır sayılmaz).",
+      "dax": "VAR EksikKaynak = CALCULATE ( COUNTROWS ( 'Bölüm' ), 'Bölüm'[Kaynak Var] = 0 )\nVAR EksikAy = CALCULATE ( COUNTROWS ( Gider ), Gider[Kapandı] = 1, ISBLANK ( Gider[Gerçekleşen Tutar] ) )\nRETURN\n    IF ( EksikKaynak > 0 || EksikAy > 0, BLANK (), SUM ( Gider[Gerçekleşen Tutar] ) )"
+    },
+    {
+      "ad": "Bütçe",
+      "tablo": "Gider",
+      "bicim": "tutar",
+      "aciklama": "Seçili aylarda güncel bütçe (kapanış dosyasındaki bütçe). Bütçe yalnız kapanış yılı için vardır.",
+      "dax": "VAR EksikKaynak = CALCULATE ( COUNTROWS ( 'Bölüm' ), 'Bölüm'[Kaynak Var] = 0 )\nVAR EksikAy = CALCULATE ( COUNTROWS ( Gider ), ISBLANK ( Gider[Bütçe Tutar] ) )\nRETURN\n    IF ( EksikKaynak > 0 || EksikAy > 0, BLANK (), SUM ( Gider[Bütçe Tutar] ) )"
+    },
+    {
+      "ad": "Sapma",
+      "tablo": "Gider",
+      "bicim": "tutar",
+      "aciklama": "Gerçekleşen − bütçe. Pozitif = bütçe aşımı (Aleyhte), negatif = bütçe altı (Lehte).",
+      "dax": "IF (\n    ISBLANK ( [Gerçekleşen] ) || ISBLANK ( [Bütçe] ),\n    BLANK (),\n    [Gerçekleşen] - [Bütçe]\n)"
+    },
+    {
+      "ad": "Sapma %",
+      "tablo": "Gider",
+      "bicim": "yuzde",
+      "aciklama": "Sapma / bütçe. Bütçe sıfır veya boşsa boş.",
+      "dax": "DIVIDE ( [Sapma], [Bütçe] )"
+    },
+    {
+      "ad": "Yön",
+      "tablo": "Gider",
+      "bicim": "metin",
+      "aciklama": "Aleyhte (sapma > 0), Lehte (sapma < 0) veya Bütçede.",
+      "dax": "VAR S = [Sapma]\nRETURN\n    IF ( ISBLANK ( S ), BLANK (), IF ( S > 0, \"Aleyhte\", IF ( S < 0, \"Lehte\", \"Bütçede\" ) ) )"
+    },
+    {
+      "ad": "İlk Bütçe",
+      "tablo": "Gider",
+      "bicim": "tutar",
+      "aciklama": "Bölümün bu yıl okunan ilk kapanış dosyasındaki bütçe (yıl başı bütçesi).",
+      "dax": "VAR EksikKaynak = CALCULATE ( COUNTROWS ( 'Bölüm' ), 'Bölüm'[Kaynak Var] = 0 )\nVAR EksikAy = CALCULATE ( COUNTROWS ( Gider ), ISBLANK ( Gider[İlk Bütçe Tutar] ) )\nRETURN\n    IF ( EksikKaynak > 0 || EksikAy > 0, BLANK (), SUM ( Gider[İlk Bütçe Tutar] ) )"
+    },
+    {
+      "ad": "Bütçe Değişimi",
+      "tablo": "Gider",
+      "bicim": "tutar",
+      "aciklama": "Güncel bütçe − ilk bütçe: yıl içindeki bütçe revizyonlarının toplam etkisi.",
+      "dax": "IF (\n    ISBLANK ( [Bütçe] ) || ISBLANK ( [İlk Bütçe] ),\n    BLANK (),\n    [Bütçe] - [İlk Bütçe]\n)"
+    },
+    {
+      "ad": "Önceki Yıl Gerçekleşen",
+      "tablo": "Gider",
+      "bicim": "tutar",
+      "aciklama": "Seçili ayların bir yıl önceki aynı aylarındaki gerçekleşen (Ocak, Mart, Mayıs seçiliyse önceki yılın da yalnız bu üç ayı).",
+      "dax": "VAR Aylar = VALUES ( Takvim[AyNo] )\nRETURN\n    CALCULATE (\n        [Gerçekleşen],\n        FILTER ( ALL ( Takvim ), CONTAINS ( Aylar, Takvim[AyNo], Takvim[AyNo] + 12 ) )\n    )"
+    },
+    {
+      "ad": "Yıllık Değişim",
+      "tablo": "Gider",
+      "bicim": "tutar",
+      "aciklama": "Gerçekleşen − önceki yıl gerçekleşen.",
+      "dax": "IF (\n    ISBLANK ( [Gerçekleşen] ) || ISBLANK ( [Önceki Yıl Gerçekleşen] ),\n    BLANK (),\n    [Gerçekleşen] - [Önceki Yıl Gerçekleşen]\n)"
+    },
+    {
+      "ad": "Yıllık Değişim %",
+      "tablo": "Gider",
+      "bicim": "yuzde",
+      "aciklama": "Yıllık değişim / önceki yıl gerçekleşen.",
+      "dax": "DIVIDE ( [Yıllık Değişim], [Önceki Yıl Gerçekleşen] )"
+    },
+    {
+      "ad": "Kapanış Ayı No",
+      "tablo": "Gider",
+      "bicim": "sayi",
+      "aciklama": "Kapanış ayının numarası (1–12). Ay seçiminden bağımsızdır.",
+      "dax": "CALCULATE ( MAX ( Takvim[Ay] ), ALL ( Takvim ), Takvim[Kapanış Ayı] = 1 )"
+    },
+    {
+      "ad": "Yıllık Bütçe",
+      "tablo": "Gider",
+      "bicim": "tutar",
+      "aciklama": "Kapanış yılının 12 aylık bütçesi. Ay seçiminden bağımsızdır; bölüm ve kalem seçimine uyar.",
+      "dax": "CALCULATE ( [Bütçe], ALL ( Takvim ), Takvim[Dönem] = \"Bu yıl\" )"
+    },
+    {
+      "ad": "Yıl Başından Gerçekleşen",
+      "tablo": "Gider",
+      "bicim": "tutar",
+      "aciklama": "Ocak–kapanış ayı gerçekleşen (kapanış yılı). Ay seçiminden bağımsızdır.",
+      "dax": "CALCULATE ( [Gerçekleşen], ALL ( Takvim ), Takvim[Dönem] = \"Bu yıl\", Takvim[Ay Durumu] = \"Kapandı\" )"
+    },
+    {
+      "ad": "Yıl Sonu Tahmini",
+      "tablo": "Gider",
+      "bicim": "tutar",
+      "aciklama": "Yöntem 1: Ocak–kapanış gerçekleşen + kalan ayların bütçesi.",
+      "dax": "VAR Gerceklesen = [Yıl Başından Gerçekleşen]\nVAR Kalan = CALCULATE ( [Bütçe], ALL ( Takvim ), Takvim[Dönem] = \"Bu yıl\", Takvim[Ay Durumu] = \"Açık\" )\nRETURN\n    IF ( ISBLANK ( Gerceklesen ), BLANK (), Gerceklesen + Kalan )"
+    },
+    {
+      "ad": "Yıl Sonu Farkı",
+      "tablo": "Gider",
+      "bicim": "tutar",
+      "aciklama": "Yıl sonu tahmini − yıllık bütçe. Pozitif = yıl sonunda bütçe aşımı bekleniyor.",
+      "dax": "IF (\n    ISBLANK ( [Yıl Sonu Tahmini] ) || ISBLANK ( [Yıllık Bütçe] ),\n    BLANK (),\n    [Yıl Sonu Tahmini] - [Yıllık Bütçe]\n)"
+    },
+    {
+      "ad": "Gidişe Göre Yıl Sonu",
+      "tablo": "Gider",
+      "bicim": "tutar",
+      "aciklama": "Yöntem 2 (aylık ortalama gidiş): Ocak–kapanış gerçekleşen / kapanış ayı × 12.",
+      "dax": "DIVIDE ( [Yıl Başından Gerçekleşen] * 12, [Kapanış Ayı No] )"
+    },
+    {
+      "ad": "Gerçekleşen Adet",
+      "tablo": "Adet",
+      "bicim": "adet",
+      "aciklama": "Seçili aylarda gerçekleşen işlem adedi.",
+      "dax": "SUM ( Adet[İşlem Adedi] )"
+    },
+    {
+      "ad": "Bütçe Adet",
+      "tablo": "Adet",
+      "bicim": "adet",
+      "aciklama": "Seçili aylarda bütçe işlem adedi.",
+      "dax": "SUM ( Adet[Bütçe İşlem Adedi] )"
+    },
+    {
+      "ad": "Birim Maliyet",
+      "tablo": "Gider",
+      "bicim": "birim",
+      "aciklama": "Gerçekleşen gider / gerçekleşen işlem adedi (TL / işlem).",
+      "dax": "DIVIDE ( [Gerçekleşen], [Gerçekleşen Adet] )"
+    },
+    {
+      "ad": "Bütçe Birim Maliyet",
+      "tablo": "Gider",
+      "bicim": "birim",
+      "aciklama": "Bütçe / bütçe işlem adedi.",
+      "dax": "DIVIDE ( [Bütçe], [Bütçe Adet] )"
+    },
+    {
+      "ad": "Ciro Tutarı",
+      "tablo": "Ciro",
+      "bicim": "tutar",
+      "aciklama": "Seçili aylarda şirket cirosu (gerçekleşen).",
+      "dax": "SUM ( Ciro[Ciro] )"
+    },
+    {
+      "ad": "Gider / Ciro",
+      "tablo": "Gider",
+      "bicim": "yuzde",
+      "aciklama": "Kapsamdaki gerçekleşen gider / şirket cirosu.",
+      "dax": "DIVIDE ( [Gerçekleşen], [Ciro Tutarı] )"
+    },
+    {
+      "ad": "Önemlilik Tutarı",
+      "tablo": "Gider",
+      "bicim": "tutar",
+      "aciklama": "Ayarlar › onemlilik_tutari (TL).",
+      "dax": "CALCULATE ( MAX ( Ayar[Değer] ), Ayar[Ad] = \"onemlilik_tutari\" )"
+    },
+    {
+      "ad": "Önemlilik Oranı",
+      "tablo": "Gider",
+      "bicim": "yuzde",
+      "aciklama": "Ayarlar › onemlilik_orani (0,10 = %10).",
+      "dax": "CALCULATE ( MAX ( Ayar[Değer] ), Ayar[Ad] = \"onemlilik_orani\" )"
+    },
+    {
+      "ad": "Önemli Sapma Sayısı",
+      "tablo": "Gider",
+      "bicim": "adet",
+      "aciklama": "Bölüm × gider kalemi düzeyinde |sapma| ≥ önemlilik tutarı VE |sapma / bütçe| ≥ önemlilik oranı olan kalem sayısı. Bütçe sıfırsa yalnız tutar eşiği uygulanır; bütçe yoksa kalem sayılmaz.",
+      "dax": "VAR Tutar = [Önemlilik Tutarı]\nVAR Oran = [Önemlilik Oranı]\nVAR Kalemler =\n    FILTER (\n        SUMMARIZE ( Gider, 'Bölüm'[Bölüm], Kalem[Kod] ),\n        VAR S = [Sapma]\n        VAR B = [Bütçe]\n        RETURN\n            NOT ISBLANK ( S ) && NOT ISBLANK ( B )\n                && ABS ( S ) >= Tutar\n                && ( B = 0 || ABS ( DIVIDE ( S, B ) ) >= Oran )\n    )\nRETURN\n    COUNTROWS ( Kalemler ) + 0"
+    }
+  ]
+}

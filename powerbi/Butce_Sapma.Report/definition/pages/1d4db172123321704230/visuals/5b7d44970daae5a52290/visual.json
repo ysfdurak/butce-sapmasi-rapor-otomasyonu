@@ -1,0 +1,37 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
+  "name": "5b7d44970daae5a52290",
+  "position": {
+    "x": 226,
+    "y": 84,
+    "z": 2001,
+    "height": 96,
+    "width": 200,
+    "tabOrder": 2001
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Gider"
+                    }
+                  },
+                  "Property": "Bütçe"
+                }
+              },
+              "queryRef": "Gider.Bütçe"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

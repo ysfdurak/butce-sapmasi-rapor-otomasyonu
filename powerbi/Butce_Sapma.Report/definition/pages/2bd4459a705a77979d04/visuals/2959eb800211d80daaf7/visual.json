@@ -1,0 +1,143 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
+  "name": "2959eb800211d80daaf7",
+  "position": {
+    "x": 16,
+    "y": 456,
+    "z": 3001,
+    "height": 252,
+    "width": 1248,
+    "tabOrder": 3001
+  },
+  "visual": {
+    "visualType": "pivotTable",
+    "query": {
+      "queryState": {
+        "Rows": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Bölüm"
+                    }
+                  },
+                  "Property": "Müdürlük"
+                }
+              },
+              "queryRef": "Bölüm.Müdürlük",
+              "active": true
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Bölüm"
+                    }
+                  },
+                  "Property": "Bölüm"
+                }
+              },
+              "queryRef": "Bölüm.Bölüm",
+              "active": true
+            }
+          ]
+        },
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Gider"
+                    }
+                  },
+                  "Property": "Gerçekleşen"
+                }
+              },
+              "queryRef": "Gider.Gerçekleşen"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Adet"
+                    }
+                  },
+                  "Property": "Gerçekleşen Adet"
+                }
+              },
+              "queryRef": "Adet.Gerçekleşen Adet"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Gider"
+                    }
+                  },
+                  "Property": "Birim Maliyet"
+                }
+              },
+              "queryRef": "Gider.Birim Maliyet"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Adet"
+                    }
+                  },
+                  "Property": "Bütçe Adet"
+                }
+              },
+              "queryRef": "Adet.Bütçe Adet"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Gider"
+                    }
+                  },
+                  "Property": "Bütçe Birim Maliyet"
+                }
+              },
+              "queryRef": "Gider.Bütçe Birim Maliyet"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Birim maliyet (seçili aylar: bu yıl, kapanmış aylar)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
+  "name": "b4ce6332157015bdd01e",
+  "position": {
+    "x": 792,
+    "y": 192,
+    "z": 3001,
+    "height": 250,
+    "width": 472,
+    "tabOrder": 3001
+  },
+  "visual": {
+    "visualType": "clusteredBarChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Kalem"
+                    }
+                  },
+                  "Property": "Gider Grubu"
+                }
+              },
+              "queryRef": "Kalem.Gider Grubu",
+              "active": true
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Gider"
+                    }
+                  },
+                  "Property": "Sapma"
+                }
+              },
+              "queryRef": "Gider.Sapma"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Gider grubuna göre sapma (+ aleyhte)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

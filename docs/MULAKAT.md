@@ -33,10 +33,25 @@ Kontrol ve finans ekipleri; aylık kapanışta elle yapılan raporu dakikalara i
 Pano ile rapor arasındaki tutarlılık testini ilk günden koyardım.
 
 
+**Power Pivot / Power BI veri modeli (V5.8)**
+
+**Neden ayrıca bir veri modeli?** Şablon formülleri sabit rapor sayfaları için iyi, ama "Depolama'nın Mart'taki personel gideri geçen yıla göre?" gibi serbest bir soru için yeni formül gerekiyor. Veri modelinde aynı soru dilimleyiciyle cevaplanıyor. Şirkette Power BI lisansı yok; Power Pivot Excel'in içinde. Aynı DAX lisans gelince Power BI'da değişmeden çalışıyor.
+
+**Yıldız şemayı nasıl kurdun?** Olgu tablosu Gider (bölüm × kalem × ay), boyutlar Bölüm, Kalem ve Takvim. Power Query'nin geniş tablosundaki 12 ay sütununu satıra açtım, çünkü DAX satır toplar. Takvim anahtarı AyNo = Yıl×12+Ay−1, böylece "geçen yıl" AyNo−12 oluyor.
+
+**DAX'ta boş ay kuralını nasıl korudun?** SUM boşları atlar, sıfır gibi davranır. Gerçekleşen ölçüsü önce kapanmış ayda boş tutar ya da kapanış dosyası olmayan bölüm var mı diye sayıyor; varsa toplam boş. Kapanmamış aylar ayrı işaretli, "henüz gelmedi" ile "eksik geldi" karışmıyor.
+
+**Önemli sapmayı DAX'ta nasıl saydın?** Veride var olan bölüm × kalem çiftlerini SUMMARIZE ile alıp her çift için [Sapma] ve [Bütçe] ölçüsünü çağırıyorum; bu bağlam geçişi. Eşik Ayarlar'dan geliyor. Sonuç Python motoruyla aynı: 150 kalem.
+
+**DAX'ı nasıl test ettin?** DAX motoru CI'da yok. Bu yüzden üç katman kurdum: ölçülerin anlamını Python'da yazıp motorla karşılaştırdım; model sorgularını gerçek M motorunda çalıştırıp hücre hücre karşılaştırdım; Power BI modelini Microsoft'un kendi kütüphanesiyle okuttum. Kalan tek adım, DAX'ın gerçek programda aynı sayıyı verdiğini bir kez elle görmek. Beklenen değer tablosu hazır.
+
+**Excel ile Power BI'ı nasıl aynı tuttun?** Tablolar, ilişkiler ve ölçüler tek bir tanım dosyasında. Excel kurulumu da Power BI projesi de buradan üretiliyor ve CI eskimiş üretimi yakalıyor.
+
 ## Bu projede verdiğim kararlar (sorun → karar → bedel)
 
 - **Tek hesap katmanı:** Arayüz ve Excel ayrışabilirdi → hesap yalnız Python'da → JavaScript tarafı hesap yapamıyor.
+- **Veri modeli tek tanımdan:** Excel ve Power BI ayrı ayrı yazılsa ayrışırdı → ikisi tek tanımdan üretiliyor → rapor görselleri de koddan üretildiği için Desktop'ta yapılan görsel değişiklik üreticiye taşınmalı.
 - **Pano = rapor testi:** Temel farkı gözden kaçmıştı → toplamlar her sürümde karşılaştırılıyor → örnek veri dışındaki durumları sınamıyor.
 
 ---
-Son güncelleme: 19 Kasım 2026.
+Son güncelleme: 2 Aralık 2026.
