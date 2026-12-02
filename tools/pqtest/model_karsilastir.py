@@ -14,7 +14,35 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import model_beklenen  # noqa: E402
 import model_tanim as T  # noqa: E402
 import pq_veri  # noqa: E402
-from karsilastir import bul, esit  # noqa: E402
+from karsilastir import esit  # noqa: E402
+
+
+def tablo_bul(nesne, sutunlar):
+    """PQTest çıktısında başlığı `sutunlar` olan tablo metnini bulur. Json.FromValue Türkçe harfleri \\u00f6
+    biçiminde kaçırabildiği için metin önekiyle değil, ayrıştırıp başlığa bakarak aranır."""
+    if isinstance(nesne, str) and nesne.startswith("[["):
+        try:
+            tablo = json.loads(nesne)
+        except ValueError:
+            return None
+        return tablo if tablo and tablo[0] == sutunlar else None
+    degerler = nesne.values() if isinstance(nesne, dict) else nesne if isinstance(nesne, list) else []
+    for x in degerler:
+        bulunan = tablo_bul(x, sutunlar)
+        if bulunan:
+            return bulunan
+    return None
+
+
+def hata_ozeti(ham):
+    """Sorgu metnini (Details) atlayıp M motorunun hata iletisini gösterir."""
+    def temizle(x):
+        if isinstance(x, dict):
+            return {k: temizle(v) for k, v in x.items() if k not in ("Details", "DataSourceAnalysis")}
+        if isinstance(x, list):
+            return [temizle(v) for v in x]
+        return x
+    return json.dumps(temizle(ham), ensure_ascii=False, indent=1)[:4000]
 
 
 def main():
@@ -30,15 +58,10 @@ def main():
     for ad, tanim in T.TABLOLAR.items():
         sutunlar = [s[0] for s in tanim["sutunlar"]]
         ham = json.loads((Path(a.klasor) / f"{ad}.json").read_text(encoding="utf-8-sig"))
-        metin = bul(ham, '[["' + sutunlar[0] + '"')
-        if metin is None:
-            print(json.dumps(ham, ensure_ascii=False, indent=1)[:4000])
-            print(f"HATA {ad}: sorgu sonucu bulunamadı")
-            hata += 1
-            continue
-        tablo = json.loads(metin)
-        if tablo[0] != sutunlar:
-            print(f"HATA {ad}: sütunlar {tablo[0]} ≠ {sutunlar}")
+        tablo = tablo_bul(ham, sutunlar)
+        if tablo is None:
+            print(hata_ozeti(ham))
+            print(f"HATA {ad}: başlığı {sutunlar} olan sorgu sonucu bulunamadı")
             hata += 1
             continue
         pq = tablo[1:]
