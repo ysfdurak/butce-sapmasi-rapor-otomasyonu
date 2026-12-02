@@ -145,7 +145,7 @@
   "hidden original draft is literal",
   "reports call note writer"
  ],
- "modules": 10,
+ "modules": 13,
  "windows_excel_compilation": "PASS (02.12.2026, Windows 11 + masaüstü Excel; 13 modül vba_elle ile elle kurulum, Debug > Compile hatasız; ilk: 22.11.2026)",
  "windows_source_path_save_and_restore": "NOT_RUN",
  "windows_report_generation": "PASS (02.12.2026): ornek/Ayarlar.xlsx, 2026 Ocak–Ekim, Ekim kapanışı → 5 rapor (1 direktörlük + 4 müdürlük). Direktörlük Genel Özet'te 12 bölüm/müdürlük satırı ve gerçekleşen toplam 3.449.383.390,31 TL Beklenen_Sonuclar.json ile birebir; Kontrol ve Revizyon'da Ürün Kabul toplamları kontrol tutarlarıyla eşit. Uyarı sayısı 96 (Ocak–Ağustos kapanış dosyaları olmadığı için beklenen eksik kapanış uyarıları).",
