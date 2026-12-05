@@ -24,3 +24,8 @@ body { padding-bottom: 44px; }
 }
 .demo-busy { background: rgba(248, 250, 252, 0.7); }
 @keyframes spin { to { transform: rotate(360deg); } }
+.demo-overlay.bekliyor .spinner { display: none; }
+.demo-overlay .demo-start {
+  margin: 14px auto 10px; display: block; padding: 11px 22px; border: 0; border-radius: 10px;
+  background: #1e3a8a; color: #fff; font: 600 15px/1.2 system-ui, sans-serif; cursor: pointer;
+}
