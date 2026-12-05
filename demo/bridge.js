@@ -1,9 +1,10 @@
 /* Masaüstü arayüzünün (python/web/app.js) /api isteklerini tarayıcıdaki Python'a yönlendirir. */
 (function () {
   const params = new URL(location.href).searchParams;
-  const worker = new Worker("worker.js" + (params.get("pyodide") ? "?pyodide=" + encodeURIComponent(params.get("pyodide")) : ""), {
-    type: "module",
-  });
+  // Python motoru (Pyodide, ~7 MB) masaüstünde hemen başlar; telefonda ve veri tasarrufu açıkken
+  // kullanıcı "Demoyu başlat" deyince. O zamana kadar arayüzün istekleri sırada bekler.
+  const otomatik = matchMedia("(pointer: fine) and (min-width: 900px)").matches && !(navigator.connection && navigator.connection.saveData);
+  let worker = null;
   const pending = new Map();
   let seq = 0;
   let lastPick = null;
@@ -16,45 +17,80 @@
     if (text) el.querySelector("span").textContent = text;
   };
 
-  worker.onerror = (e) => {
-    const el = loader();
-    if (el) {
-      el.querySelector("p").textContent = "Demo başlatılamadı: " + (e.message || "tarayıcı desteklemiyor");
-      el.classList.add("error");
-    }
-  };
-
-  worker.onmessage = ({ data }) => {
-    if (data.type === "progress") {
-      const el = loader();
-      if (el) el.querySelector("p").textContent = data.text;
-      return;
-    }
-    if (data.type === "ready") {
-      const el = loader();
-      if (el) el.hidden = true;
-      return;
-    }
-    if (data.type === "fatal") {
+  function baslat() {
+    if (worker) return;
+    worker = new Worker("worker.js" + (params.get("pyodide") ? "?pyodide=" + encodeURIComponent(params.get("pyodide")) : ""), {
+      type: "module",
+    });
+    worker.onerror = (e) => {
       const el = loader();
       if (el) {
-        el.querySelector("p").textContent = "Demo başlatılamadı: " + data.text;
+        el.querySelector("p").textContent = "Demo başlatılamadı: " + (e.message || "tarayıcı desteklemiyor");
         el.classList.add("error");
       }
-      return;
-    }
-    const p = pending.get(data.id);
-    if (!p) return;
-    pending.delete(data.id);
-    data.ok ? p.resolve(data) : p.reject(new Error(data.error));
-  };
+    };
+
+    worker.onmessage = ({ data }) => {
+      if (data.type === "progress") {
+        const el = loader();
+        if (el) el.querySelector("p").textContent = data.text;
+        return;
+      }
+      if (data.type === "ready") {
+        const el = loader();
+        if (el) el.hidden = true;
+        return;
+      }
+      if (data.type === "fatal") {
+        const el = loader();
+        if (el) {
+          el.querySelector("p").textContent = "Demo başlatılamadı: " + data.text;
+          el.classList.add("error");
+        }
+        return;
+      }
+      const p = pending.get(data.id);
+      if (!p) return;
+      pending.delete(data.id);
+      data.ok ? p.resolve(data) : p.reject(new Error(data.error));
+    };
+
+  }
+
+  const izin = otomatik
+    ? Promise.resolve()
+    : new Promise((resolve) => {
+        const kur = () => {
+          const el = loader();
+          if (!el) return resolve();
+          el.classList.add("bekliyor");
+          el.querySelector("p").textContent = "Demo, Python motorunu tarayıcına indirir (yaklaşık 7 MB). Wi-Fi'de açman önerilir.";
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "demo-start";
+          btn.textContent = "Demoyu başlat";
+          btn.addEventListener("click", () => {
+            el.classList.remove("bekliyor");
+            el.querySelector("p").textContent = "Hazırlanıyor…";
+            btn.remove();
+            resolve();
+          });
+          el.querySelector("p").after(btn);
+        };
+        if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", kur, { once: true });
+        else kur();
+      });
+  izin.then(baslat);
 
   const call = (msg, transfer) =>
-    new Promise((resolve, reject) => {
-      const id = ++seq;
-      pending.set(id, { resolve, reject });
-      worker.postMessage({ id, ...msg }, transfer || []);
-    });
+    izin.then(
+      () =>
+        new Promise((resolve, reject) => {
+          const id = ++seq;
+          pending.set(id, { resolve, reject });
+          worker.postMessage({ id, ...msg }, transfer || []);
+        }),
+    );
 
   const json = (status, value) =>
     new Response(JSON.stringify(value), { status, headers: { "Content-Type": "application/json" } });
