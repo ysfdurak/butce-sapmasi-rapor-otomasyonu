@@ -114,10 +114,10 @@ Public Sub YorumGetir()
         End If
     Next sourceRow
     WorkRunning = False: YorumListele
-    MsgBox created & " geçmiþ yorum getirildi. Mevcut kayýtlar korundu. Yerel geçmiþte yoksa Önceki dosyalarý seç düðmesini kullanýn. Birden fazla ay seçimi varsa ilgili dosyayý seçin.", vbInformation
+    MsgBox T(created & " geçmiþ yorum getirildi. Mevcut kayýtlar korundu. Yerel geçmiþte yoksa Önceki dosyalarý seç düðmesini kullanýn. Birden fazla ay seçimi varsa ilgili dosyayý seçin."), vbInformation
 Done:
     WorkRunning = False: Application.AutomationSecurity = security: Application.StatusBar = False
-    If message <> "" Then MsgBox message, vbExclamation
+    If message <> "" Then MsgBox T(message), vbExclamation
     Exit Sub
 Bad:
     message = Err.Description: Resume Done
@@ -138,7 +138,7 @@ Private Sub ImportMemoFiles(ByVal current As Boolean)
     Dim security As Long, message As String, status As String, a As Variant, b As Variant, backup As Variant, touched As Boolean, sourcePending As Boolean
     If WorkRunning Then Exit Sub
     security = Application.AutomationSecurity
-    If MemoDirty() Then MsgBox "Önce düzenlenen taslaklarý kaydedin veya onaylayýn.", vbInformation: Exit Sub
+    If MemoDirty() Then MsgBox T("Önce düzenlenen taslaklarý kaydedin veya onaylayýn."), vbInformation: Exit Sub
     files = Application.GetOpenFilename("Excel raporu (*.xlsx),*.xlsx", , IIf(current, "Bu dönemin açýklamalý müdürlük dosyalarý", "Bir önceki kapanýþýn açýklamalý müdürlük dosyalarý"), MultiSelect:=True)
     If VarType(files) = vbBoolean Then Exit Sub
     WorkRunning = True: StopRequested = False: Application.AutomationSecurity = 3
@@ -147,7 +147,7 @@ Private Sub ImportMemoFiles(ByVal current As Boolean)
     Set store = MemoStore(): Set existing = CurrentRows(store): Set staged = Dict(): Set names = ItemNames()
     For Each file In files
         WorkGate "Yorum dosyasý: " & CStr(file)
-        Set book = ReadBook(CStr(file)): Set meta = Nothing
+        Set book = ReadBook(CStr(file)): Set meta = Nothing: RaporuTurkceAc book
         On Error Resume Next
         Set meta = book.Worksheets("_Rapor Kimliði")
         On Error GoTo Bad
@@ -209,14 +209,14 @@ Private Sub ImportMemoFiles(ByVal current As Boolean)
         End If
     Next item
     WorkRunning = False: YorumListele
-    If Not SaveController() Then MsgBox "Yorumlar bellekte; Ctrl+S ile kaydedin.", vbInformation
-    MsgBox count & " yorum getirildi; " & skipped & " mevcut kayýt korundu; " & unknown & " eþleþmeyen kayýt alýnmadý.", vbInformation
+    If Not SaveController() Then MsgBox T("Yorumlar bellekte; Ctrl+S ile kaydedin."), vbInformation
+    MsgBox T(count & " yorum getirildi; " & skipped & " mevcut kayýt korundu; " & unknown & " eþleþmeyen kayýt alýnmadý."), vbInformation
 Done:
     On Error Resume Next
     If Not book Is Nothing Then book.Close False
     WorkRunning = False: Application.AutomationSecurity = security: Application.StatusBar = False
     On Error GoTo 0
-    If message <> "" Then MsgBox message, vbExclamation
+    If message <> "" Then MsgBox T(message), vbExclamation
     Exit Sub
 Bad:
     message = Err.Description
@@ -248,7 +248,7 @@ Public Sub YorumListele()
     Dim buttonActions As Variant, button As Object, i As Long
     If WorkRunning Then Exit Sub
     If MemoDirty() Then
-        If MsgBox("Kaydedilmemiþ taslaklar var. Kaydetmeden liste yenilensin mi?", vbYesNo + vbQuestion + vbDefaultButton2) <> vbYes Then Exit Sub
+        If MsgBox(T("Kaydedilmemiþ taslaklar var. Kaydetmeden liste yenilensin mi?"), vbYesNo + vbQuestion + vbDefaultButton2) <> vbYes Then Exit Sub
     End If
     security = Application.AutomationSecurity: Application.AutomationSecurity = 3
     WorkRunning = True: StopRequested = False
@@ -311,7 +311,7 @@ Public Sub YorumListele()
     ws.Activate: ActiveWindow.FreezePanes = False: ws.Range("F11").Select: ActiveWindow.FreezePanes = True
 Done:
     WorkRunning = False: Application.AutomationSecurity = security: Application.StatusBar = False
-    If message <> "" Then MsgBox message, vbExclamation
+    If message <> "" Then MsgBox T(message), vbExclamation
     Exit Sub
 Bad:
     message = Err.Description: Resume Done
@@ -345,7 +345,7 @@ Public Sub YorumOrtakMetin()
     Dim ws As Worksheet, r As Long, text As String
     If WorkRunning Then Exit Sub
     Set ws = WorkspaceSheet("Yorum Ýnceleme"): text = CStr(ws.Range("B3").Value2)
-    If Trim$(text) = "" Then MsgBox "B3 alanýna ortak metni yazýn.", vbInformation: Exit Sub
+    If Trim$(text) = "" Then MsgBox T("B3 alanýna ortak metni yazýn."), vbInformation: Exit Sub
     For r = ReviewStart To ws.Cells(ws.Rows.Count, 4).End(xlUp).Row
         If Not ws.Rows(r).Hidden And K(ws.Cells(r, 1).Value2) = "evet" And ws.Cells(r, 10).Value2 <> "Bu dönem" Then
             ws.Cells(r, 7).NumberFormat = "@": ws.Cells(r, 7).Value2 = text
@@ -416,11 +416,11 @@ Private Sub ApplyMemos(ByVal action As String)
             If action = "Bekliyor" Then ws.Cells(r, 7).Font.Color = RGB(190, 48, 58) Else ws.Cells(r, 7).Font.Color = RGB(35, 55, 70)
         End If
     Next r
-    If Not SaveController() Then MsgBox "Yorumlar bellekte; Ctrl+S ile kaydedin.", vbInformation
-    MsgBox staged.Count & " yorum iþlendi. Diðer taslaklar korundu.", vbInformation
+    If Not SaveController() Then MsgBox T("Yorumlar bellekte; Ctrl+S ile kaydedin."), vbInformation
+    MsgBox T(staged.Count & " yorum iþlendi. Diðer taslaklar korundu."), vbInformation
 Done:
     WorkRunning = False: Application.AutomationSecurity = security: Application.StatusBar = False
-    If message <> "" Then MsgBox message, vbExclamation
+    If message <> "" Then MsgBox T(message), vbExclamation
     Exit Sub
 Bad:
     message = Err.Description

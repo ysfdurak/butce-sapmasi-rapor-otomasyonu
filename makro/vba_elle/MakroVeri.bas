@@ -337,7 +337,7 @@ Public Sub LoadSnapshots()
         If period = "" Then
             Warn "", CStr(file), "Dosya adýnda tek yýl ve ay bulunamadý; okunmadý."
         ElseIf InClosingScope(period) Then
-            Application.StatusBar = "Kaynak okunuyor: " & file
+            Application.StatusBar = T("Kaynak okunuyor: " & file)
             ReadSnapshotFile CStr(file), period, bad
         End If
     Next file

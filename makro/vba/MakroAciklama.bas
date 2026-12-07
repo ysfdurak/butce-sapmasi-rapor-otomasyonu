@@ -42,19 +42,21 @@ Public Sub AciklamaBirlestir()
     Dim merged As Object, names As Object, code As Variant, dept As Variant, id As String, text As String, signature As String
     Dim r As Long, c As Long, i As Long, value As Variant, note As String, errText As String, target As Variant
     Dim output As Workbook, ws As Worksheet, display As Boolean, security As Long, didSave As Boolean, accepted As Object
-    Dim frozen As Boolean, savePath As String, meta As Worksheet, exists As Boolean, fso As Object
+    Dim frozen As Boolean, savePath As String, meta As Worksheet, exists As Boolean, fso As Object, generalLang As String
     If WorkRunning Then Exit Sub
     Set fso = CreateObject("Scripting.FileSystemObject")
     display = Application.DisplayAlerts: security = Application.AutomationSecurity
     On Error GoTo Bad
-    generalPath = Application.GetOpenFilename("Excel raporu (*.xlsx),*.xlsx", , "Açıklamalar eklenecek direktörlük raporunu seçin")
+    generalPath = Application.GetOpenFilename(T("Excel raporu (*.xlsx),*.xlsx"), , T("Açıklamalar eklenecek direktörlük raporunu seçin"))
     If VarType(generalPath) = vbBoolean Then Exit Sub
     Set fd = Application.FileDialog(3): fd.AllowMultiSelect = True
-    fd.Title = "Açıklama yazılan müdürlük raporlarını seçin"
+    fd.Title = T("Açıklama yazılan müdürlük raporlarını seçin")
     fd.Filters.Clear: fd.Filters.Add "Excel", "*.xlsx"
     If fd.Show <> -1 Then Exit Sub
     Application.AutomationSecurity = 3: Application.DisplayAlerts = False
     Set general = ReadBook(CStr(generalPath)): signature = Identity(general)
+    ' İngilizce rapor bellekte Türkçe adlara döner; birleşik rapor genel raporun dilinde kaydedilir.
+    generalLang = RaporDili(general): RaporuTurkceAc general
     If general.Worksheets("_Rapor Kimliği").Range("B1").Value2 <> "Direktörlük" Then Fail "İlk seçilen dosya direktörlük raporu olmalı."
     Set gs = ExpensePositions(general, gr, gc, gn)
     Set merged = Dict(): Set accepted = Dict(): Set names = Dict()
@@ -64,7 +66,7 @@ Public Sub AciklamaBirlestir()
     Next r
     For Each file In fd.SelectedItems
         If LCase$(CStr(file)) = LCase$(CStr(generalPath)) Then Fail "Genel raporu müdürlük dosyası olarak seçmeyin."
-        Set manager = ReadBook(CStr(file))
+        Set manager = ReadBook(CStr(file)): RaporuTurkceAc manager
         If Identity(manager) <> signature Then Fail "Dönem, kapanış veya ay seçimi farklı: " & manager.Name
         If manager.Worksheets("_Rapor Kimliği").Range("B1").Value2 <> "Müdürlük" Then Fail "Müdürlük raporu bekleniyor: " & manager.Name
         Set ms = ExpensePositions(manager, mr, mc, mn)
@@ -89,7 +91,7 @@ Public Sub AciklamaBirlestir()
         manager.Close False: Set manager = Nothing
     Next file
     If accepted.Count <> gc.Count Then Fail "Tüm bölümleri kapsayan müdürlük raporlarını seçin. Eksik bölüm sayısı: " & gc.Count - accepted.Count
-    target = Application.GetSaveAsFilename(InitialFileName:=fso.BuildPath(fso.GetParentFolderName(CStr(generalPath)), fso.GetBaseName(CStr(generalPath)) & "_Aciklamali_" & Format$(Now, "yyyymmdd_hhnnss") & ".xlsx"), FileFilter:="Excel (*.xlsx),*.xlsx", Title:="Birleştirilmiş yeni raporu kaydedin")
+    target = Application.GetSaveAsFilename(InitialFileName:=fso.BuildPath(fso.GetParentFolderName(CStr(generalPath)), fso.GetBaseName(CStr(generalPath)) & "_Aciklamali_" & Format$(Now, "yyyymmdd_hhnnss") & ".xlsx"), FileFilter:="Excel (*.xlsx),*.xlsx", Title:=T("Birleştirilmiş yeni raporu kaydedin"))
     If VarType(target) = vbBoolean Then GoTo Done
     savePath = CStr(target)
     If LCase$(Right$(savePath, 5)) <> ".xlsx" Then savePath = savePath & ".xlsx"
@@ -123,6 +125,7 @@ Public Sub AciklamaBirlestir()
     Next code
     Header ws.Range("A1:D1"): ws.Columns("A:C").AutoFit: ws.Columns("D").ColumnWidth = 100
     ws.UsedRange.WrapText = True: ws.UsedRange.Rows.AutoFit
+    If generalLang = "en" Then RaporuCevir output
     output.Save: output.Close False: Set output = Nothing: didSave = True
 Done:
     On Error Resume Next
@@ -135,9 +138,9 @@ Done:
     Application.DisplayAlerts = display: Application.AutomationSecurity = security
     On Error GoTo 0
     If didSave Then
-        MsgBox "Açıklamalar bölüm adlarıyla birleştirildi:" & vbCrLf & savePath, vbInformation
+        MsgBox T("Açıklamalar bölüm adlarıyla birleştirildi:" & vbCrLf & savePath), vbInformation
     ElseIf errText <> "" Then
-        MsgBox "Açıklamalar birleştirilemedi: " & errText, vbExclamation
+        MsgBox T("Açıklamalar birleştirilemedi: " & errText), vbExclamation
     End If
     Exit Sub
 Bad:

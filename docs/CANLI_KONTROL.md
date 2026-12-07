@@ -29,8 +29,11 @@ Kutular Windows'ta kullanıcı tarafından işaretlenmek üzere bilerek boştur.
 ## Excel makro
 
 - [ ] `Kurulum.vbs` Türkçe mesajlarla `Butce_Kontrol_Makro_V5.xlsm` oluşturuyor. Tekrar çalıştırınca "güncelle" seçeneği yedek alıp modülleri değiştiriyor; panel seçimleri ve yorumlar korunuyor.
-- [ ] Alt+F11 › Debug › Compile VBAProject hatasız; on üç modül (MakroAnaliz, MakroSurum ve MakroKonum dahil) yüklü.
+- [ ] Alt+F11 › Debug › Compile VBAProject hatasız; on beş modül (MakroAnaliz, MakroSurum, MakroKonum, MakroDil ve MakroDilSozluk dahil) yüklü.
 - [ ] **Sentetik hesap testi** tüm kontrolleri geçiriyor (V5 analiz değerleri dahil).
+- [ ] **İngilizce (V5.8):** Paneldeki "English / Türkçe" düğmesine basınca düğme yazıları ve iletiler İngilizce oluyor; Türkçeye dönünce eski hâline geliyor. Çalışma sayfalarının hücre etiketleri bilerek Türkçe kalır.
+- [ ] İngilizcede Rapor oluştur: sayfa adları İngilizce (Expenses, Executive Summary…); Genel Özet ve Giderler toplamları Türkçe raporla aynı (3.449.383.390,31 TL); Pano filtreleri ("All") ve formüllü sütunlar (Favourable/Unfavourable) çalışıyor; grafikler boş değil. Süreyi not edin (çeviri yüz binlerce formülü dolaşır).
+- [ ] İngilizce müdürlük raporlarına açıklama yazıp Açıklamaları birleştir: birleşik dosya İngilizce, "Cost Line Explanations" sayfası açıklamaları içeriyor. Python'un ürettiği İngilizce raporlarla da deneyin.
 - [ ] Türkçe Excel'de Genel Özet ve Giderler'in renkli sapma biçimleri hatasız uygulanıyor.
 - [ ] Rapor sırasında bir hata oluşturun (ör. çıktı klasörünü silin): hata mesajından sonra Excel otomatik hesaplama ve ekran güncellemesi geri gelmiş.
 - [ ] Çalıştırma Geçmişi'nden bir satırı yeniden üretin: paneldeki yıl/ay seçimi değişmeden kalıyor.

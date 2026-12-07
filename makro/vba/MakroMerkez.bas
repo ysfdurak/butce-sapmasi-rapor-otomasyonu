@@ -16,7 +16,7 @@ Public Function WorkspaceSheet(ByVal title As String) As Worksheet
 End Function
 
 Public Sub WorkGate(ByVal message As String)
-    Application.StatusBar = message
+    Application.StatusBar = T(message)
     PanelDurum message
     DoEvents
     If StopRequested Then Fail "Kullanıcı isteğiyle güvenli adım sınırında durduruldu. Önceki raporlar korundu."
@@ -25,7 +25,7 @@ End Sub
 Public Sub Durdur()
     If WorkRunning Then
         StopRequested = True
-        Application.StatusBar = "Durdurma istendi; mevcut dosya adımının bitmesi bekleniyor."
+        Application.StatusBar = T("Durdurma istendi; mevcut dosya adımının bitmesi bekleniyor.")
     End If
 End Sub
 
@@ -107,7 +107,7 @@ Public Sub MerkezKontrol()
     ws.Activate
 Done:
     WorkRunning = False: Application.StatusBar = False: Application.AutomationSecurity = security
-    If message <> "" Then MsgBox message, vbExclamation
+    If message <> "" Then MsgBox T(message), vbExclamation
     Exit Sub
 Bad:
     message = Err.Description: Resume Done
@@ -146,7 +146,7 @@ Public Sub EslesmeIncele()
     ws.Columns("A:D").ColumnWidth = 38: ws.Columns("C").ColumnWidth = 65: ws.UsedRange.WrapText = True: ws.UsedRange.Rows.AutoFit
     ws.Activate: Exit Sub
 Bad:
-    MsgBox Err.Description, vbExclamation
+    MsgBox T(Err.Description), vbExclamation
 End Sub
 
 Public Sub EslesmeOnayla()
@@ -179,10 +179,10 @@ Public Sub EslesmeOnayla()
         RowValues reg, dest, Array(SettingsPath, uid, meta(0), meta(1), meta(2), meta(3), meta(4), meta(5), meta(6), "Etkin", Now)
     Next n
     If Not SaveController() Then Fail "Onay bellekte tutuldu; kontrol dosyasını Ctrl+S ile kaydedin."
-    MsgBox "Eşleştirmeler ve kalıcı bölüm kimlikleri kaydedildi. Eski raporlar korunur; açıklama birleştirmede aynı kimliğin onaylı adları tanınır.", vbInformation
+    MsgBox T("Eşleştirmeler ve kalıcı bölüm kimlikleri kaydedildi. Eski raporlar korunur; açıklama birleştirmede aynı kimliğin onaylı adları tanınır."), vbInformation
     Exit Sub
 Bad:
-    MsgBox Err.Description, vbExclamation
+    MsgBox T(Err.Description), vbExclamation
 End Sub
 
 Public Function CanonicalDept(ByVal name As String) As String
@@ -204,7 +204,7 @@ Public Sub AddWorkButton(ByVal ws As Worksheet, ByVal caption As String, ByVal a
         If ws.Shapes(i).Name = "MC_" & action Then ws.Shapes(i).Delete
     Next i
     Set b = ws.Buttons.Add(ws.Range(address).Left, ws.Range(address).Top, 200, 25)
-    b.Name = "MC_" & action: b.Caption = caption: b.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!" & action
+    b.Name = "MC_" & action: b.Caption = T(caption): b.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!" & action
 End Sub
 
 Public Sub GorunumKaydet()
@@ -212,7 +212,7 @@ Public Sub GorunumKaydet()
     If WorkRunning Then Exit Sub
     On Error GoTo Bad
     ReadPanel
-    title = Trim$(InputBox("Görünüm adı (rapor yılı, aylar, kaynak ve çıktı konumu kaydedilir):"))
+    title = Trim$(InputBox(T("Görünüm adı (rapor yılı, aylar, kaynak ve çıktı konumu kaydedilir):")))
     If title = "" Then Exit Sub
     Set ws = WorkspaceSheet("Kayıtlı Görünümler")
     r = 2
@@ -221,17 +221,17 @@ Public Sub GorunumKaydet()
     Loop
     RowValues ws, r, Array(title, SettingsPath, CloseYear, CloseMonth, ReportYear, OutputPath, Signature())
     ws.Columns("A:G").AutoFit
-    If Not SaveController() Then MsgBox "Ctrl+S ile kaydedin.", vbInformation
+    If Not SaveController() Then MsgBox T("Ctrl+S ile kaydedin."), vbInformation
     Exit Sub
 Bad:
-    MsgBox Err.Description, vbExclamation
+    MsgBox T(Err.Description), vbExclamation
 End Sub
 
 Public Sub GorunumAc()
     Dim ws As Worksheet, panel As Worksheet, title As String, r As Long, i As Long, lb As Object, chosen As String
     If WorkRunning Then Exit Sub
     Set ws = WorkspaceSheet("Kayıtlı Görünümler"): ws.Activate
-    title = Trim$(InputBox("Açılacak görünümün A sütunundaki adı:"))
+    title = Trim$(InputBox(T("Açılacak görünümün A sütunundaki adı:")))
     If title = "" Then Exit Sub
     On Error GoTo Bad
     For r = 2 To ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
@@ -250,7 +250,7 @@ Public Sub GorunumAc()
     Next r
     Fail "Görünüm bulunamadı."
 Bad:
-    MsgBox Err.Description, vbExclamation
+    MsgBox T(Err.Description), vbExclamation
 End Sub
 
 Public Sub GecmiseGit()
@@ -288,7 +288,7 @@ Public Sub GecmisiYenidenUret()
     RestorePanel panel, lb, savedValues, savedMonths
     Exit Sub
 Bad:
-    ReplayInput = "": MsgBox Err.Description, vbExclamation
+    ReplayInput = "": MsgBox T(Err.Description), vbExclamation
     On Error GoTo -1
     On Error Resume Next
     If saved Then RestorePanel panel, lb, savedValues, savedMonths
@@ -548,7 +548,7 @@ Done:
     If Not wb Is Nothing Then wb.Close False
     WorkRunning = False: Application.StatusBar = False: Application.AutomationSecurity = security
     On Error GoTo 0
-    If message <> "" Then MsgBox message, vbExclamation
+    If message <> "" Then MsgBox T(message), vbExclamation
     Exit Sub
 Bad:
     message = Err.Description: Resume Done
@@ -603,7 +603,7 @@ Done:
     If Not book Is Nothing Then book.Close False
     WorkRunning = False: Application.AutomationSecurity = security: Application.StatusBar = False
     On Error GoTo 0
-    If message <> "" Then MsgBox message, vbExclamation
+    If message <> "" Then MsgBox T(message), vbExclamation
     Exit Sub
 Bad:
     message = Err.Description: Resume Done
@@ -655,8 +655,8 @@ Done:
     If target <> "" Then SettingsPath = target: LoadSettings
     WorkRunning = False: Application.AutomationSecurity = security: Application.StatusBar = False
     On Error GoTo 0
-    If committed Then MsgBox "Tablo düzeni kaydedildi. Yedek: " & backup, vbInformation
-    If message <> "" Then MsgBox "Kaydedilemedi: " & message, vbExclamation
+    If committed Then MsgBox T("Tablo düzeni kaydedildi. Yedek: " & backup), vbInformation
+    If message <> "" Then MsgBox T("Kaydedilemedi: " & message), vbExclamation
     Exit Sub
 Bad:
     message = Err.Description: Resume Done
@@ -715,7 +715,7 @@ Public Sub KaynakFarklari()
     Next n
     Header ws.Range("A1:D1"): ws.Columns("A:D").AutoFit: ws.Activate: Exit Sub
 Bad:
-    MsgBox Err.Description, vbExclamation
+    MsgBox T(Err.Description), vbExclamation
 End Sub
 
 Public Sub KaynakHucresindenSec()
@@ -736,7 +736,7 @@ Public Sub KaynakHucresindenSec()
     security = Application.AutomationSecurity: Application.AutomationSecurity = 3
     Set wb = ReadBook(CStr(file))
     On Error Resume Next
-    Set picked = Application.InputBox("Kaynak sayfadan hücre veya aralığı seçin: " & section & " / " & code, "Kaynak alanını işaretle", Type:=8)
+    Set picked = Application.InputBox(T("Kaynak sayfadan hücre veya aralığı seçin: " & section & " / " & code), T("Kaynak alanını işaretle"), Type:=8)
     On Error GoTo Bad
     If Not picked Is Nothing Then
         If Not (picked.Parent.Parent Is wb) Then Fail "Seçimi açılan kaynak dosyasında yapın."
@@ -758,7 +758,7 @@ Done:
     If Not wb Is Nothing Then wb.Close False
     Application.AutomationSecurity = security: WorkRunning = False: target.Activate
     On Error GoTo 0
-    If message <> "" Then MsgBox message, vbExclamation
+    If message <> "" Then MsgBox T(message), vbExclamation
     Exit Sub
 Bad:
     message = Err.Description: Resume Done

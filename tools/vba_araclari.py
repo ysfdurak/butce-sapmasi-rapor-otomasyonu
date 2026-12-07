@@ -115,7 +115,69 @@ def modules():
     return sorted(SOURCE.glob("*.bas"))
 
 
+DICTIONARY_TSV = ROOT / "makro" / "dil" / "arayuz_en.tsv"
+DICTIONARY_MODULE = SOURCE / "MakroDilSozluk.bas"
+
+
+def vba_literal(text):
+    """VBA dize ifadesi: Windows-1254'te olmayan karakterler (−, ≥, →) ChrW ile yazılır."""
+    parts, run = [], ""
+    for ch in text:
+        try:
+            ch.encode("cp1254")
+            run += '""' if ch == '"' else ch
+        except UnicodeEncodeError:
+            if run:
+                parts.append(f'"{run}"')
+                run = ""
+            parts.append(f"ChrW({ord(ch)})")
+    if run or not parts:
+        parts.append(f'"{run}"')
+    return " & ".join(parts)
+
+
+def dictionary_entries():
+    """İngilizce sözlük: Python rapor etiketleri (python/rapor_dili.py) + makro iletileri (makro/dil/arayuz_en.tsv)."""
+    sys.path.insert(0, str(ROOT / "python"))
+    import rapor_dili
+
+    entries = dict(rapor_dili.MONTHS)
+    entries.update(rapor_dili.LABELS)
+    for line in DICTIONARY_TSV.read_text(encoding="utf-8").splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        tr, en = line.split("\t")
+        entries[tr] = en
+    return entries, dict(rapor_dili.SHEETS)
+
+
+def dictionary_module():
+    entries, sheets = dictionary_entries()
+    items = list(entries.items())
+    lines = [
+        'Attribute VB_Name = "MakroDilSozluk"',
+        "Option Explicit",
+        "",
+        "' ÜRETİLDİ, elle düzenlemeyin: python tools/vba_araclari.py uret",
+        "' Kaynak: makro/dil/arayuz_en.tsv (iletiler) ve python/rapor_dili.py (rapor etiketleri, sayfa adları).",
+        "' Bir yordamda en çok 80 girdi: VBA'da yordam boyutu sınırlıdır.",
+        "",
+        "Public Sub SozlukDoldur(ByVal d As Object, ByVal sayfalar As Object)",
+    ]
+    chunks = [items[i:i + 80] for i in range(0, len(items), 80)]
+    lines += [f"    Parca{n + 1} d" for n in range(len(chunks))]
+    for tr, en in sheets.items():
+        lines.append(f"    sayfalar({vba_literal(tr)}) = {vba_literal(en)}")
+    lines.append("End Sub")
+    for n, chunk in enumerate(chunks):
+        lines += ["", f"Private Sub Parca{n + 1}(ByVal d As Object)"]
+        lines += [f"    d({vba_literal(tr)}) = {vba_literal(en)}" for tr, en in chunk]
+        lines.append("End Sub")
+    return "\n".join(lines) + "\n"
+
+
 def generate():
+    DICTIONARY_MODULE.write_text(dictionary_module(), encoding="utf-8")
     TARGET.mkdir(exist_ok=True)
     for path in modules():
         (TARGET / path.name).write_bytes(encoded(path.read_text(encoding="utf-8")))
@@ -139,6 +201,8 @@ def check():
             problems.append(f"vba_elle/{path.name} yok: python tools/vba_araclari.py uret")
         except UnicodeEncodeError:
             pass  # lint zaten bildirdi
+    if not DICTIONARY_MODULE.exists() or DICTIONARY_MODULE.read_text(encoding="utf-8") != dictionary_module():
+        problems.append("makro/vba/MakroDilSozluk.bas güncel değil: python tools/vba_araclari.py uret")
     problems += project_checks()
     extra = {p.stem for p in TARGET.glob("*.bas")} - names
     problems += [f"vba_elle/{n}.bas kaynakta yok" for n in sorted(extra)]
