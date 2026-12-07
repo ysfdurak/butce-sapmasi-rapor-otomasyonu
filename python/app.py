@@ -518,8 +518,9 @@ class Handler(BaseHTTPRequestHandler):
                 mode = args.get("mode", "file")
                 if mode not in ("file", "files", "folder"):
                     raise ValueError("Geçersiz dosya seçimi.")
+                title = " ".join(str(args.get("title") or "").split())[:80]
                 result = subprocess.run(
-                    [sys.executable, str(BASE / "dialog.py"), mode],
+                    [sys.executable, str(BASE / "dialog.py"), mode, title],
                     capture_output=True,
                     text=True,
                     encoding="utf-8",

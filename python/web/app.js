@@ -900,7 +900,9 @@ document.addEventListener("click", async (e) => {
     }
     if (b.dataset.pick) {
       b.disabled = true;
-      const result = await api("pick", { mode: b.dataset.pickMode });
+      const title = b.closest("label")?.querySelector("span")?.textContent || "";
+      const result = await api("pick", { mode: b.dataset.pickMode, title });
+      b.disabled = false;
       if (result.value) {
         $("#" + b.dataset.pick).value = result.value;
         if (b.dataset.pick === "settingPath") await readSettingsPreview();
