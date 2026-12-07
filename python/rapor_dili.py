@@ -50,6 +50,7 @@ SHEETS = {
     "Kontrol ve Revizyon": "Checks and Revisions",
     "Alt Gider Açıklamaları": "Cost Line Explanations",
     "Açıklama Durumu": "Explanation Status",
+    "Kalem Ayrıntısı": "Line Detail",  # yalnız makro raporunda
 }
 
 # Etiketler. Anahtar rapordaki Türkçe metindir; {n} sayı, {m} ay adı ya da ay listesi yerine geçer.
@@ -146,6 +147,20 @@ LABELS = {
     "Bir veya daha fazla ay seç. Bir ayı kaldırmak için hücreyi Delete ile temizle.":
     "Choose one or more months. To remove a month, clear its cell with Delete.",
     "Aylar": "Months",
+    # Makro raporunun seçim başlıkları ve Hacim sayfası sütunları (Windows Excel denemesinde Türkçe kaldı)
+    "Aylar {n}": "Months {n}",
+    "Aylar {n} Bütçe TL": "Months {n} Budget TL",
+    "Aylar {n} Gerçekleşen TL": "Months {n} Actual TL",
+    "Kaynak kapanış: {n}": "Source close: {n}",
+    "Gösterge sırası": "Indicator order",
+    "Kaynak Excel başlığı": "Source Excel heading",
+    "Önce TL": "Before TL",
+    "Sonra TL": "After TL",
+    "Yeni kaynak": "New source",
+    "Önceki kaynak": "Previous source",
+    "Birim": "Unit",
+    "Kaynak dosya": "Source file",
+    "Pano": "Dashboard",
     "En az bir ay seçin.": "Choose at least one month.",
     "Kapsam seçimleri eşleşmiyor.": "The scope selections do not match.",
     "Seçilen aylardan en az biri kaynakta yok. Seçimi kontrol edin.":

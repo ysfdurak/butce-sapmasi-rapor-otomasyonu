@@ -42,7 +42,7 @@ Public Sub MerkezHazirla()
     Next i
     For i = 0 To UBound(actions)
         Set b = ws.Buttons.Add(ws.Cells(5 + (i \ 3) * 2, 1 + (i Mod 3) * 3).Left, ws.Cells(5 + (i \ 3) * 2, 1 + (i Mod 3) * 3).Top, 185, 26)
-        b.Caption = labels(i): b.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!" & actions(i)
+        b.Caption = T(labels(i)): b.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!" & actions(i)
     Next i
     AddWorkButton ws, "Dönem ve çýktý seçimi", "DonemPanelineGit", "J5"
     AddWorkButton ws, "Önceki ayýn yorumlarýný getir", "YorumGetir", "J7"

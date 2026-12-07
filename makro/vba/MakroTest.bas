@@ -200,16 +200,16 @@ Public Sub SentetikTest()
     CloseYear = 2026: CloseMonth = 10
     Expect "Ekim kapanışında önceki yılın Aralık dosyası kapsam dışı", InClosingScope("2025-12"), False
     If failures = "" Then
-        text = CStr(passed) & " kontrol geçti. Rapor oluştur ile dosya üretimini ve Excel görünümünü ayrıca kontrol edin."
+        text = T(CStr(passed) & " kontrol geçti. Rapor oluştur ile dosya üretimini ve Excel görünümünü ayrıca kontrol edin.")
     Else
-        text = CStr(passed) & " kontrol geçti; başarısız kontroller:" & failures
+        text = T(CStr(passed) & " kontrol geçti; başarısız kontroller:") & failures
     End If
     Set ws = ThisWorkbook.Worksheets("Test Sonuçları")
-    ws.Range("A1").Value2 = "Windows Excel sentetik hesap testi"
+    ws.Range("A1").Value2 = T("Windows Excel sentetik hesap testi")
     ws.Range("A2").Value = Now: ws.Range("A2").NumberFormat = "dd.mm.yyyy hh:mm"
     ws.Range("A4").Value2 = text: ws.Range("A4").WrapText = True
     ws.Columns("A").ColumnWidth = 115: ws.Rows(4).AutoFit: ws.Activate
-    MsgBox text, vbInformation
+    MsgBox text, vbInformation  ' metin yukarıda T() ile çevrildi
 Done:
     Application.AutomationSecurity = security: Application.EnableEvents = events: Application.StatusBar = False
     Exit Sub
@@ -218,6 +218,6 @@ Bad:
     On Error Resume Next
     If Not testBook Is Nothing Then testBook.Close False
     On Error GoTo 0
-    MsgBox "Sentetik test çalıştırılamadı: " & text, vbExclamation
+    MsgBox T("Sentetik test çalıştırılamadı:") & " " & text, vbExclamation
     GoTo Done
 End Sub

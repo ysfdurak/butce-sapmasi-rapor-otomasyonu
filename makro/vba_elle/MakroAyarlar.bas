@@ -85,7 +85,7 @@ Public Sub PaintSources(ByVal loaded As Boolean)
     cells = Array("J6", "J7", "J8", "A10", "D10", "G10", "J10")
     For i = 0 To UBound(actions)
         Set button = ws.Buttons.Add(ws.Range(cells(i)).Left, ws.Range(cells(i)).Top, 150, 24)
-        button.Name = "MRA_Dugme" & i: button.Caption = labels(i)
+        button.Name = "MRA_Dugme" & i: button.Caption = T(labels(i))
         button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!" & actions(i)
     Next i
     r = 15

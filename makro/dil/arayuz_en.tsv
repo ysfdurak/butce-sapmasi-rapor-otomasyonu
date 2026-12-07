@@ -340,3 +340,10 @@ Mükerrer gider kodu {n}	Duplicate cost code {n}
 {m}–{m} {n}	{m}–{m} {n}
 Kaynak kapanış {n}	Source close {n}
 Giderler, satır {n}	Expenses, row {n}
+Kontrolleri yenile	Refresh checks
+Dönem ve çıktı seçimi	Period and output
+{n} {m}	{n} {m}
+{n} kontrol geçti. Rapor oluştur ile dosya üretimini ve Excel görünümünü ayrıca kontrol edin.	{n} checks passed. Check file creation and the Excel layout separately with Create report.
+{n} kontrol geçti; başarısız kontroller:	{n} checks passed; failed checks:
+Windows Excel sentetik hesap testi	Windows Excel synthetic calculation test
+Sentetik test çalıştırılamadı:	The synthetic test could not be run:

@@ -33,6 +33,7 @@ Public Sub SozlukDoldur(ByVal d As Object, ByVal sayfalar As Object)
     sayfalar("Kontrol ve Revizyon") = "Checks and Revisions"
     sayfalar("Alt Gider Açıklamaları") = "Cost Line Explanations"
     sayfalar("Açıklama Durumu") = "Explanation Status"
+    sayfalar("Kalem Ayrıntısı") = "Line Detail"
 End Sub
 
 Private Sub Parca1(ByVal d As Object)
@@ -149,6 +150,19 @@ Private Sub Parca2(ByVal d As Object)
     d("Seçtiğin aylar gerçekleşen, bütçe ve önceki yıl için aynı şekilde toplanır.") = "The months you choose are summed the same way for actual, budget and previous year."
     d("Bir veya daha fazla ay seç. Bir ayı kaldırmak için hücreyi Delete ile temizle.") = "Choose one or more months. To remove a month, clear its cell with Delete."
     d("Aylar") = "Months"
+    d("Aylar {n}") = "Months {n}"
+    d("Aylar {n} Bütçe TL") = "Months {n} Budget TL"
+    d("Aylar {n} Gerçekleşen TL") = "Months {n} Actual TL"
+    d("Kaynak kapanış: {n}") = "Source close: {n}"
+    d("Gösterge sırası") = "Indicator order"
+    d("Kaynak Excel başlığı") = "Source Excel heading"
+    d("Önce TL") = "Before TL"
+    d("Sonra TL") = "After TL"
+    d("Yeni kaynak") = "New source"
+    d("Önceki kaynak") = "Previous source"
+    d("Birim") = "Unit"
+    d("Kaynak dosya") = "Source file"
+    d("Pano") = "Dashboard"
     d("En az bir ay seçin.") = "Choose at least one month."
     d("Kapsam seçimleri eşleşmiyor.") = "The scope selections do not match."
     d("Seçilen aylardan en az biri kaynakta yok. Seçimi kontrol edin.") = "At least one of the selected months is not in the source. Check the selection."
@@ -186,6 +200,9 @@ Private Sub Parca2(ByVal d As Object)
     d("Gerçekleşen işlem adedi") = "Actual transactions"
     d("Bütçe işlem adedi") = "Budget transactions"
     d("Gerçekleşen birim maliyet (TL/işlem)") = "Actual unit cost (TL/transaction)"
+End Sub
+
+Private Sub Parca3(ByVal d As Object)
     d("Bütçe birim maliyet (TL/işlem)") = "Budget unit cost (TL/transaction)"
     d("Hacim etkisi (TL)") = "Volume effect (TL)"
     d("Birim maliyet etkisi (TL)") = "Unit cost effect (TL)"
@@ -199,9 +216,6 @@ Private Sub Parca2(ByVal d As Object)
     d("İlk bütçe: bölümün bu yıl okunan ilk kapanış dosyasındaki bütçe. Klasörde Ocak dosyası yoksa ilk bulunan ay alınır (Girdi Kaydı).") = "Original budget: the budget in the department's first closing file read this year. If there is no January file in the folder, the first month found is used (Input Log)."
     d("Bölüm bütçeleri · {n} (kapanış {n} dosyasındaki güncel bütçe)") = "Department budgets · {n} (current budget in the {n} closing file)"
     d("Müdürlük bütçeleri · {n} (kapanış {n} dosyasındaki güncel bütçe)") = "Division budgets · {n} (current budget in the {n} closing file)"
-End Sub
-
-Private Sub Parca3(ByVal d As Object)
     d("Direktörlük bütçeleri · {n} (kapanış {n} dosyasındaki güncel bütçe)") = "Directorate budgets · {n} (current budget in the {n} closing file)"
     d("Ay boşsa bütçe verisi eksiktir; yıl toplamı yalnız {n} ay doluysa hesaplanır.") = "An empty month means budget data is missing; the year total is calculated only when all {n} months are filled."
     d("Yıl toplamı") = "Year total"
@@ -269,6 +283,9 @@ Private Sub Parca3(ByVal d As Object)
     d("Bütçe ciro") = "Budget revenue"
     d("Ana gider") = "Cost group"
     d("Alt gider kodu") = "Cost line code"
+End Sub
+
+Private Sub Parca4(ByVal d As Object)
     d("Bölüm açıklamaları") = "Department explanations"
     d("Birleşik bölüm açıklaması") = "Combined department explanation"
     d("Önceki kapanış") = "Previous close"
@@ -282,9 +299,6 @@ Private Sub Parca3(ByVal d As Object)
     d("Mükerrer gider kodu") = "Duplicate cost code"
     d("Bölüm başlığı boş") = "Department heading is empty"
     d("Aynı bölüm iki kez okunuyor") = "The same department is read twice"
-End Sub
-
-Private Sub Parca4(ByVal d As Object)
     d("Aynı bölümde iki açıklama sütunu var") = "The department has two explanation columns"
     d("Rapor başlıkları değişmiş olabilir; sürüm notlarına bakın.") = "The report headings may have changed; see the release notes."
     d("Açıklamalar eklenecek direktörlük raporunu seçin") = "Choose the directorate report to add the explanations to"
@@ -352,6 +366,9 @@ Private Sub Parca4(ByVal d As Object)
     d("Mükerrer konum ayarı") = "Duplicate location setting"
     d("Üç kaynak konumu ayar Excel'inde bulunamadı.") = "The three source locations were not found in the settings Excel."
     d("Yeni konumlarda kapanış giderleri okunamadı.") = "Closing costs could not be read at the new locations."
+End Sub
+
+Private Sub Parca5(ByVal d As Object)
     d("Ayar dosyası işlem sırasında değişti; üzerine yazılmadı.") = "The settings file changed during the action; it was not overwritten."
     d("Konumlar kaydedildi. Ayar yedeği") = "Locations saved. Settings backup"
     d("Konumlar ayar Excel'ine kaydedildi. Kontrol dosyasını ayrıca Ctrl+S ile kaydedin. Yedek") = "Locations saved to the settings Excel. Also save the control file with Ctrl+S. Backup"
@@ -365,9 +382,6 @@ Private Sub Parca4(ByVal d As Object)
     d("Endeks eşleşmesi yok; birim maliyet kapsamına alınmadı.") = "No index match; not included in the unit cost scope."
     d("Gerçekleşen giderlerden en az biri eksik.") = "At least one actual cost is missing."
     d("Önceki yıl giderlerinden en az biri eksik.") = "At least one previous-year cost is missing."
-End Sub
-
-Private Sub Parca5(ByVal d As Object)
     d("Bütçe giderlerinden en az biri eksik.") = "At least one budget cost is missing."
     d("Şirket cirosu eksik.") = "Company revenue is missing."
     d("Bütçe cirosu eksik.") = "Budget revenue is missing."
@@ -435,6 +449,9 @@ Private Sub Parca5(ByVal d As Object)
     d("İnceledim, kaydet") = "Reviewed, save"
     d("Bütçe Raporu") = "Budget Report"
     d("Kaynak sayfası bulunamadı") = "Source sheet not found"
+End Sub
+
+Private Sub Parca6(ByVal d As Object)
     d("Dosya bulunamadı") = "File not found"
     d("Geçersiz tarih") = "Invalid date"
     d("Mükerrer dönem") = "Duplicate period"
@@ -448,9 +465,6 @@ Private Sub Parca5(ByVal d As Object)
     d("Sentetik hesap testi") = "Synthetic calculation test"
     d("Son çıktı klasörünü aç") = "Open the last output folder"
     d("English / Türkçe") = "English / Türkçe"
-End Sub
-
-Private Sub Parca6(ByVal d As Object)
     d("Hazır. Ayları seçin, kaynakları kontrol edin ve Rapor oluştur'a basın.") = "Ready. Choose the months, check the sources and press Create report."
     d("Excel ayar dosyası (*.xlsx),*.xlsx") = "Excel settings file (*.xlsx),*.xlsx"
     d("Ayarlar Excel'ini seçin") = "Choose the settings Excel"
@@ -518,6 +532,9 @@ Private Sub Parca6(ByVal d As Object)
     d("Bölüm/müdürlük/direktörlük eksik") = "Department/division/directorate missing"
     d("Mükerrer, dışlanan veya geçersiz bölüm") = "Duplicate, excluded or invalid department"
     d("En az bir bölüm eşleştirmesi gerekiyor.") = "At least one department mapping is required."
+End Sub
+
+Private Sub Parca7(ByVal d As Object)
     d("Gider gruplarında sabit değer kullanın") = "Use fixed values in the cost groups"
     d("Geçersiz gider aralığı") = "Invalid cost range"
     d("Gider grubu aralıkları çakışıyor") = "Cost group ranges overlap"
@@ -531,9 +548,6 @@ Private Sub Parca6(ByVal d As Object)
     d("Tek 12 aylık kapanış yılı bütçe bloğu bulunamadı") = "No single 12-month budget block for the closing year found"
     d("Yıl başlığı geçersiz") = "Invalid year heading"
     d("Ay başlığı geçersiz") = "Invalid month heading"
-End Sub
-
-Private Sub Parca7(ByVal d As Object)
     d("Mükerrer gerçekleşen ayı") = "Duplicate actual month"
     d("Mükerrer bütçe ayı") = "Duplicate budget month"
     d("Bütçe yılı/ayları eksik") = "Budget year/months missing"
@@ -594,15 +608,16 @@ Private Sub Parca7(ByVal d As Object)
     d("Yakalanan kapanış") = "Captured close"
     d("Etkilenen dönem") = "Affected period"
     d("Veri türü") = "Data type"
-    d("Önce TL") = "Before TL"
     d("Değişiklik TL") = "Change TL"
-    d("Önceki kaynak") = "Previous source"
     d("Şirket cirosu TL") = "Company revenue TL"
     d("Bütçe cirosu TL") = "Budget revenue TL"
     d("{n} aynı aylar gerçekleşen adet") = "{n} same months actual count"
     d("{n} seçili aylar gerçekleşen adet") = "{n} selected months actual count"
     d("{n} seçili aylar bütçe adet") = "{n} selected months budget count"
     d("İlk bütçe") = "Original budget"
+End Sub
+
+Private Sub Parca8(ByVal d As Object)
     d("Güncel bütçe") = "Current budget"
     d("Seçili yıl bütçe yılı değil.") = "The selected year is not the budget year."
     d("Ocak kapanışında önceki ay farklı yılın bütçesidir; karşılaştırma yapılmaz.") = "At the January close the previous month is another year's budget; no comparison is made."
@@ -614,9 +629,6 @@ Private Sub Parca7(ByVal d As Object)
     d("Karşılaştırma yok (Ocak kapanışı veya önceki ay dosyası yok)") = "No comparison (January close or no previous-month file)"
     d("Gerçekleşen gider, güncel bütçeyi {n} TL aştı") = "Actual cost exceeded the current budget by TL {n}"
     d("Ay boşsa bütçe verisi eksiktir; yıl toplamı yalnız 12 ay doluysa hesaplanır.") = "An empty month means budget data is missing; the year total is calculated only when all 12 months are filled."
-End Sub
-
-Private Sub Parca8(ByVal d As Object)
     d("Excel raporu (*.xlsx),*.xlsx") = "Excel report (*.xlsx),*.xlsx"
     d("Dil değiştirildi. İletiler, düğmeler ve raporlar bu dilde olur; çalışma sayfalarındaki etiketler Türkçe kalır. Seçimi saklamak için kontrol dosyasını Ctrl+S ile kaydedin.") = "Language changed. Messages, buttons and reports use this language; labels on the work sheets stay in Turkish. Save the control file with Ctrl+S to keep the choice."
     d("Tablo düzeni kaydedildi.") = "Table layout saved."
@@ -628,4 +640,11 @@ Private Sub Parca8(ByVal d As Object)
     d("{m}–{m} {n}") = "{m}–{m} {n}"
     d("Kaynak kapanış {n}") = "Source close {n}"
     d("Giderler, satır {n}") = "Expenses, row {n}"
+    d("Kontrolleri yenile") = "Refresh checks"
+    d("Dönem ve çıktı seçimi") = "Period and output"
+    d("{n} {m}") = "{n} {m}"
+    d("{n} kontrol geçti. Rapor oluştur ile dosya üretimini ve Excel görünümünü ayrıca kontrol edin.") = "{n} checks passed. Check file creation and the Excel layout separately with Create report."
+    d("{n} kontrol geçti; başarısız kontroller:") = "{n} checks passed; failed checks:"
+    d("Windows Excel sentetik hesap testi") = "Windows Excel synthetic calculation test"
+    d("Sentetik test çalıştırılamadı:") = "The synthetic test could not be run:"
 End Sub

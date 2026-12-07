@@ -34,10 +34,10 @@ Public Sub PanelHazirla()
         If Left$(ws.Shapes(i).Name, 4) = "MRV_" Then ws.Shapes(i).Delete
     Next i
     names = Split("Ocak Şubat Mart Nisan Mayıs Haziran Temmuz Ağustos Eylül Ekim Kasım Aralık", " ")
-    Set lb = ws.ListBoxes.Add(ws.Range("H7").Left, ws.Range("H7").Top, 170, 215)
+    Set lb = ws.ListBoxes.Add(ws.Range("H7").Left, ws.Range("H7").Top, 170, 200)  ' 215 altındaki Kaynaklar notunun üstüne biniyordu
     lb.Name = "MRV_Aylar": lb.MultiSelect = xlSimple
     For i = 0 To 11
-        lb.AddItem Format$(i + 1, "00") & " " & names(i)
+        lb.AddItem T(Format$(i + 1, "00") & " " & names(i))  ' seçim sırayla okunur, metin çevrilebilir
         If hadList Then
             lb.Selected(i + 1) = keep(i + 1)
         Else
@@ -51,11 +51,11 @@ Public Sub PanelHazirla()
     For i = 0 To UBound(labels)
         j = 17 + i * 2
         Set button = ws.Buttons.Add(ws.Cells(j, 2).Left, ws.Cells(j, 2).Top, 280, 24)
-        button.Name = "MRV_Dugme" & i: button.Caption = labels(i)
+        button.Name = "MRV_Dugme" & i: button.Caption = T(labels(i))
         button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!" & actions(i)
     Next i
-    ' Dil düğmesi ay listesinin altında (MakroDil.DilDegistir)
-    Set button = ws.Buttons.Add(ws.Range("H7").Left, ws.Range("H7").Top + 225, 170, 24)
+    ' Dil düğmesi ay listesinin sağında (MakroDil.DilDegistir); altına konunca Kaynaklar notunun üstüne biniyordu
+    Set button = ws.Buttons.Add(ws.Range("H7").Left + 180, ws.Range("H7").Top, 130, 24)
     button.Name = "MRV_Dil": button.Caption = "English / Türkçe"
     button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!DilDegistir"
     AyarKaynakOku
