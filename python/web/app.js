@@ -370,8 +370,19 @@ function renderGeneral() {
   return (
     topThree() +
     cards(data.general.cards) +
+    opexStrip() +
     `<div class="general-grid">${panel("Müdürlük bazında gerçekleşen gider", bars(data.general.managers), "Seçili yıl ve ayların toplamı")}${panel("Müdürlük bazında bütçe sapması", bars(data.general.managers, { field: "gap", signedColor: true }), "Bütçe − gerçekleşen · Milyon TL")}<section class="panel trend-panel"><div class="panel-head"><div><h3>Aylık bütçe ve gerçekleşen</h3><div class="panel-subtitle">Her ayın kendi değeri · Milyon TL</div></div></div>${legend(series.map((s) => [s.name, s.color]))}${chart}<div class="zoom-controls"><span>Dikey aralık</span><input id="ymin" type="number" aria-label="Grafik alt sınırı" placeholder="Alt" value="${trendBounds?.[0] ?? ""}"><input id="ymax" type="number" aria-label="Grafik üst sınırı" placeholder="Üst" value="${trendBounds?.[1] ?? ""}"><button data-zoom="apply">Uygula</button><button data-zoom="in" aria-label="Yakınlaştır">+</button><button data-zoom="out" aria-label="Uzaklaştır">−</button><button data-zoom="up" aria-label="Aralığı yukarı kaydır">↑</button><button data-zoom="down" aria-label="Aralığı aşağı kaydır">↓</button><button data-zoom="reset">Sıfırla</button></div></section></div>`
   );
+}
+// OPEX / ciro özeti: Bölüm analizindeki oranın genel toplamı. Önceden yalnız Bölüm analizi sekmesinde
+// ikinci düğmenin arkasındaydı; kullanıcı bulamadı. Kart, tam tabloya tek tıkla götürür.
+function opexStrip() {
+  const total = (data.departments?.opex || []).find((r) => r.kind === "total"),
+    v = total?.values.find((x) => x.year === meta.budgetYear) || total?.values.at(-1);
+  const head = `<div class="panel-head"><div><h3>OPEX / şirket cirosu</h3><div class="panel-subtitle">Seçili bölümlerin gideri ÷ şirket cirosu · ${esc(periodText(data.selection.years, data.selection.months))}${state.opexLocal ? " · tablo bölümleri listesine göre" : ""}</div></div><button data-page="departments" data-opex="1">Bölüm bazında OPEX / ciro →</button></div>`;
+  if (!v || v.actual === null || v.actual === undefined)
+    return `<section class="panel">${head}<p class="control-note">Seçili dönem için şirket cirosu ya da karşılaştırılabilir bölüm yok. Ciro kontrol dosyasını Kaynaklar adımında seçin.</p></section>`;
+  return `<section class="panel">${head}<div class="cards">${card("Gerçekleşen OPEX / ciro", pct(v.actual), `${v.year}`)}${card("Bütçe OPEX / ciro", v.budget === null || v.budget === undefined ? "—" : pct(v.budget), `${v.year} bütçe`)}${card("Önceki yıla göre iyileşme", v.annualImprovement === null || v.annualImprovement === undefined ? "—" : pct(v.annualImprovement), "Oran düştükçe olumlu", signed(v.annualImprovement))}${card("Bütçeye göre iyileşme", v.budgetImprovement === null || v.budgetImprovement === undefined ? "—" : pct(v.budgetImprovement), "Bütçe oranının altı olumlu", signed(v.budgetImprovement))}</div></section>`;
 }
 function combo(rows, totals = false) {
   const years = data.selection.years,
@@ -844,6 +855,7 @@ document.addEventListener("click", async (e) => {
     }
     if (b.dataset.page) {
       page = b.dataset.page;
+      if (b.dataset.opex) departmentMode = "opex";
       render();
       return;
     }

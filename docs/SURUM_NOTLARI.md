@@ -1,5 +1,10 @@
 # Sürüm notları
 
+## V5.9.0 — Aralık 2026 (OPEX / ciro öne çıktı, makro bakım modunda)
+
+- **OPEX / ciro Genel durumda:** Oran önceden yalnız Bölüm analizi sekmesinde ikinci düğmenin ("OPEX / ciro oranı") arkasındaydı; kullanıcı bulamadı. Genel durum sayfasına "OPEX / şirket cirosu" bölümü eklendi: gerçekleşen ve bütçe oranı, önceki yıla ve bütçeye göre iyileşme (oran düştükçe olumlu, yeşil). "Bölüm bazında OPEX / ciro →" düğmesi Bölüm analizini doğrudan oran görünümünde açar. Değerler Bölüm analizindeki tablonun genel toplam satırıdır (aynı hesap, ayrı bir hesap yok). Ciro yoksa ne yapılacağını yazar. İngilizcesi sözlükte.
+- **Makro sürümü bakım modunda:** Yeni özellikler yalnız Python sürümüne ve Power Query şablonuna eklenir; makroya yalnız hata düzeltmesi gelir. Neden: (1) Makronun varlık sebebi "Python kurulamayan bilgisayar"dı; bu ihtiyacı artık Power Query şablonu makrosuz karşılıyor (Excel 2016+, kurulum ve makro izni gerekmez, karşılaştırma tablosu [POWER_QUERY.md](POWER_QUERY.md)). (2) Her özellik üç yerde yapılıyordu; yaklaşık 6.300 satır VBA gerçek Excel'de otomatik test edilemiyor. (3) Office internetten gelen dosyalarda makroları varsayılan olarak engelliyor; kurumda en çok takılan yol buydu. Makro çalışmaya devam eder; bir süre kullanan çıkmazsa bir sonraki büyük sürümde depodan kaldırılır (kaldırılmadan önce Power Query'de eksik kalan bir iş varsa önce oraya taşınır).
+
 ## V5.8.0 — Aralık 2026 (İngilizce arayüz)
 
 - **Arayüz İngilizce de açılır:** Masaüstü uygulaması ve tarayıcı demosu `?lang=en` ile İngilizce açılır; kenar çubuğunun altındaki "English / Türkçe" düğmesi dili değiştirir, seçim tarayıcıda saklanır. Sayılar İngilizce biçimde (1,234.56) yazılır. Kaynak kod ve Python hesap kodu değişmedi: `python/web/i18n.js`, ekrana yazılan her metni boyamadan önce `python/web/i18n-en.js` sözlüğüyle çevirir (MutationObserver). Sözlük anahtarı ekrandaki Türkçe metindir; değişen sayılar `{n}`, ay adları ve ay listeleri `{m}` yer tutucusuyla eşleşir. Eşleşme sırası: birebir, şablon, " · " parçaları, cümleler, "a: b". Dosya adı ve yol (".xlsx", "C:\\…") çevrilmez, çünkü kaynak dosyanın gerçek adıdır.

@@ -1,5 +1,7 @@
 # Bütçe raporu — Excel makro sürümü V5
 
+> **Bakım modu (Aralık 2026):** Bu sürüme yeni özellik eklenmez; hatalar düzeltilir. Yeni kurulumda bilgisayarda Python kurulabiliyorsa [Python sürümünü](../python/KULLANIM.md), kurulamıyorsa makrosuz [Power Query şablonunu](../docs/POWER_QUERY.md) kullanın: aynı hesap kurallarıyla aynı raporları üretir, makro izni istemez. Mevcut kullanıcılar için makro çalışmaya devam eder.
+
 > **V5:** Kurulum adı `Butce_Kontrol_Makro_V5.xlsm`, makro modül sayısı **15** (V5.4 ile MakroSurum, V5.5 ile MakroKonum, V5.8 ile MakroDil ve MakroDilSozluk: İngilizce iletiler ve raporlar). Raporlara Yönetici Özeti, Önemli Sapmalar, Yıl Sonu Tahmini ve Hacim ve Birim Maliyet sayfaları eklendi. Hesap kuralları: [Veri ve hesap](../docs/VERI_VE_HESAP.md). Açıklama akışı: [Açıklamalar ve onay izi](../docs/YORUM_KULLANIMI.md). Önceki sürüm notları [docs/arsiv](../docs/arsiv/) klasöründedir.
 
 > **V5.4:** Raporlara Bütçe Sürümleri, Bütçe - Bölüm / Müdürlük / Direktörlük, Bütçe Değişimi, Trend ve Girdi Kaydı sayfaları eklendi; Yönetici Özeti'nde bütçe değişimi ve üst üste aleyhte giden kalem satırları var. İlk bütçeyle karşılaştırmak için Ayarlar › Rapor › `karsilastirma_butcesi` = `İlk bütçe`. Kurallar: [V5.4](../docs/VERI_VE_HESAP.md#v54-bütçe-sürümleri-ve-trend).

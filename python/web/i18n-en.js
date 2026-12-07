@@ -572,5 +572,17 @@ window.BUTCE_EN = {
 "Tarayıcıda hesaplanıyor… Rapor üretimi 15–40 saniye sürebilir.": "Calculating in your browser… Creating reports can take 15–40 seconds.",
 "Python motoru yükleniyor…": "Loading the Python engine…",
 "Uygulama ve örnek veriler hazırlanıyor…": "Preparing the app and sample data…",
-"Örnek kapanış okunuyor…": "Reading the sample close…"
+"Örnek kapanış okunuyor…": "Reading the sample close…",
+"OPEX / şirket cirosu": "OPEX / company revenue",
+"Seçili bölümlerin gideri ÷ şirket cirosu": "Expense of the selected departments ÷ company revenue",
+"tablo bölümleri listesine göre": "per the table departments list",
+"Bölüm bazında OPEX / ciro →": "OPEX / revenue by department →",
+"Seçili dönem için şirket cirosu ya da karşılaştırılabilir bölüm yok. Ciro kontrol dosyasını Kaynaklar adımında seçin.": "No company revenue or comparable department for the selected period. Choose the revenue control file in the Sources step.",
+"Gerçekleşen OPEX / ciro": "Actual OPEX / revenue",
+"Bütçe OPEX / ciro": "Budget OPEX / revenue",
+"Önceki yıla göre iyileşme": "Improvement vs previous year",
+"Oran düştükçe olumlu": "A falling ratio is good",
+"Bütçeye göre iyileşme": "Improvement vs budget",
+"Bütçe oranının altı olumlu": "Below the budget ratio is good",
+"{n} bütçe": "{n} budget",
 };
