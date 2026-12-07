@@ -7,6 +7,8 @@ Uygulama, farklı dosyalardaki bölüm giderlerini tek bir kapanışta toplar. G
 **Kurulumsuz dene:** [Tarayıcı demosu](https://butce.ysfdurak.com/demo/) — Python sürümü sentetik veriyle doğrudan tarayıcıda çalışır; yüklediğiniz dosyalar bilgisayarınızdan çıkmaz. [Nasıl çalışıyor?](docs/TARAYICI_DEMOSU.md)
 
 
+**Proje dokümanı:** kararlar, alternatifler, ders biçiminde hesap ve kod turu, testler, sorun giderme ve alıştırmalar: [docs/PROJE.md](docs/PROJE.md).
+
 **Projeyi anlatırken:** Mülakatta sorulabilecek 10 soru, kısa cevaplar ve verilen kararlar (sorun → karar → bedel): [docs/MULAKAT.md](docs/MULAKAT.md).
 
 ## Çalıştırma seçenekleri
