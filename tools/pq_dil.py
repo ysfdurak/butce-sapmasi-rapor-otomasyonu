@@ -23,6 +23,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 import rapor_dili  # noqa: E402
 
+try:
+    import openpyxl  # noqa: F401
+except ImportError:  # tek başına çalıştırıldığında paketteki wheels'ten yükle (CI'da pip kurulumu yok)
+    from bootstrap import dependencies
+    dependencies()
+
 KEEP_SHEETS = {"Veri", "Açıklamalar", "Açıklama Onayı"}
 SHEETS = {
     **{k: v for k, v in rapor_dili.SHEETS.items() if k not in KEEP_SHEETS},

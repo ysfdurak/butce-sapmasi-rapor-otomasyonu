@@ -14,6 +14,13 @@ import argparse
 import sys
 from pathlib import Path
 
+try:
+    import openpyxl  # noqa: F401
+except ImportError:  # tek başına çalıştırıldığında paketteki wheels'ten yükle (CI'da pip kurulumu yok)
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))
+    from bootstrap import dependencies
+    dependencies()
+
 from openpyxl import Workbook
 from openpyxl.chart import BarChart, LineChart, Reference
 from openpyxl.formatting.rule import FormulaRule

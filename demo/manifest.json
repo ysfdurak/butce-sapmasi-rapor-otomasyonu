@@ -13,6 +13,7 @@
   "note_review.py",
   "notes.py",
   "personel.py",
+  "rapor_dili.py",
   "surum.py",
   "workspace.py",
   "wheels/et_xmlfile-2.0.0-py3-none-any.whl",
