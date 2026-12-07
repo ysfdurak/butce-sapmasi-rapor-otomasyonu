@@ -1,6 +1,8 @@
 # Bütçe raporu — Excel makro sürümü V5
 
-> **V5:** Kurulum adı `Butce_Kontrol_Makro_V5.xlsm`, makro modül sayısı **13** (V5.4 ile MakroSurum, V5.5 ile MakroKonum). Raporlara Yönetici Özeti, Önemli Sapmalar, Yıl Sonu Tahmini ve Hacim ve Birim Maliyet sayfaları eklendi. Hesap kuralları: [Veri ve hesap](../docs/VERI_VE_HESAP.md). Açıklama akışı: [Açıklamalar ve onay izi](../docs/YORUM_KULLANIMI.md). Önceki sürüm notları [docs/arsiv](../docs/arsiv/) klasöründedir.
+> **Bakım modu (Aralık 2026):** Bu sürüme yeni özellik eklenmez; hatalar düzeltilir. Yeni kurulumda bilgisayarda Python kurulabiliyorsa [Python sürümünü](../python/KULLANIM.md), kurulamıyorsa makrosuz [Power Query şablonunu](../docs/POWER_QUERY.md) kullanın: aynı hesap kurallarıyla aynı raporları üretir, makro izni istemez. Mevcut kullanıcılar için makro çalışmaya devam eder.
+
+> **V5:** Kurulum adı `Butce_Kontrol_Makro_V5.xlsm`, makro modül sayısı **15** (V5.4 ile MakroSurum, V5.5 ile MakroKonum, V5.8 ile MakroDil ve MakroDilSozluk: İngilizce iletiler ve raporlar). Raporlara Yönetici Özeti, Önemli Sapmalar, Yıl Sonu Tahmini ve Hacim ve Birim Maliyet sayfaları eklendi. Hesap kuralları: [Veri ve hesap](../docs/VERI_VE_HESAP.md). Açıklama akışı: [Açıklamalar ve onay izi](../docs/YORUM_KULLANIMI.md). Önceki sürüm notları [docs/arsiv](../docs/arsiv/) klasöründedir.
 
 > **V5.4:** Raporlara Bütçe Sürümleri, Bütçe - Bölüm / Müdürlük / Direktörlük, Bütçe Değişimi, Trend ve Girdi Kaydı sayfaları eklendi; Yönetici Özeti'nde bütçe değişimi ve üst üste aleyhte giden kalem satırları var. İlk bütçeyle karşılaştırmak için Ayarlar › Rapor › `karsilastirma_butcesi` = `İlk bütçe`. Kurallar: [V5.4](../docs/VERI_VE_HESAP.md#v54-bütçe-sürümleri-ve-trend).
 
@@ -12,7 +14,7 @@ Bu paket **ilk raporlama motorunun VBA karşılığıdır**. Mevcut Python / das
 
 VBA kaynak kodu, kurulum aracı, ayar Excel'i ve sentetik kaynaklar hazırdır. **Windows 11 + masaüstü Excel'de doğrulananlar (2 Aralık 2026):** 13 modül hatasız derlendi, sentetik hesap testi 188/188 geçti, `Rapor oluştur` örnek ayarlarla 5 rapor üretti ve toplam gider (3.449.383.390,31 TL) beklenen sonuçlarla birebir tuttu. **Henüz elle denenmeyenler:** düğme/listbox etkileşiminin tamamı ve kaynak yollarını kaydedip geri yükleme. Bu paket canlı kullanım öncesi sentetik pilot sürümdür; gerçek kurum verisiyle pilot yapılmadı.
 
-Paketin içinde önceden derlenmiş, hazır `.xlsm` bulunmaz. `Kurulum.vbs`, gerçek Excel'i kullanarak `Kontrol_Sablonu.xlsx` ve on üç VBA modülünden **Butce_Kontrol_Makro_V5.xlsm** oluşturur. Şablonu doğrudan açınca çalışan makro veya listbox beklemeyin.
+Paketin içinde önceden derlenmiş, hazır `.xlsm` bulunmaz. `Kurulum.vbs`, gerçek Excel'i kullanarak `Kontrol_Sablonu.xlsx` ve on beş VBA modülünden **Butce_Kontrol_Makro_V5.xlsm** oluşturur. Şablonu doğrudan açınca çalışan makro veya listbox beklemeyin.
 
 ## 1. İlk kurulum
 
@@ -27,7 +29,7 @@ Kurumsal makro politikası geçerlidir. Kurulum güvenlik ayarı değiştirmez. 
 
 1. `Kontrol_Sablonu.xlsx` dosyasını Excel'de açın; **Farklı Kaydet → Excel Makro İçerebilen Çalışma Kitabı (.xlsm)** ile `Butce_Kontrol_Makro_V5.xlsm` olarak aynı klasöre kaydedin.
 2. `Alt+F11` ile VBA editörünü açın. Bu çalışma kitabının projesini seçin.
-3. **File → Import File** yoluyla `vba_elle` klasöründeki on üç `.bas` modülünün tamamını içeri alın. Bu kopyalar Türkçe Windows (1254) içindir. Türkçe harfler bozulursa UTF-8 `vba` kopyalarını bir metin editöründe açıp metni yeni standart modüllere yapıştırın; `Attribute VB_Name` satırını yapıştırmayın ve modül adlarını dosya adlarıyla aynı yapın.
+3. **File → Import File** yoluyla `vba_elle` klasöründeki on beş `.bas` modülünün tamamını içeri alın. Bu kopyalar Türkçe Windows (1254) içindir. Türkçe harfler bozulursa UTF-8 `vba` kopyalarını bir metin editöründe açıp metni yeni standart modüllere yapıştırın; `Attribute VB_Name` satırını yapıştırmayın ve modül adlarını dosya adlarıyla aynı yapın.
 4. **Debug → Compile VBAProject** seçin. Hata varsa hata metnini ve işaretlenen satırı kaydedin.
 5. Excel'e dönün ve kaydedin. Dosyayı bir sonraki açışınızda panel kendiliğinden hazırlanır; hemen görmek isterseniz `Alt+F8 → PanelHazirla → Çalıştır`.
 
@@ -48,7 +50,7 @@ Bu yöntem programatik VBA proje erişimi gerektirmez. İmzalı dağıtım gerek
 
 Bu güncelleme bağımsız **makro rapor motoruna** uygulanmıştır. Mevcut yedi sayfalık Excel dashboard'unu bu paket sıfırdan oluşturan bir üreticiye dönüştürmez; Python dashboard ayrı sürümdür.
 
-Eski sürümden geçişte `Kurulum.vbs` güncelleme yolunu kullanın. Elle güncellemede önce mevcut tüm `Makro*` modüllerini kaldırın (sağ tık › Remove), sonra `vba_elle/` içindeki 11 dosyanın tamamını ekleyin; yeni ve eski modülleri karıştırmayın. Kendi Ayarlar Excel'inizi yeniden seçebilirsiniz; maliyet ve açıklama kaynakları değiştirilmez. V5 rapor eşiklerini kullanmak için Ayarlar.xlsx'e `Rapor` satırlarını ekleyin (örnek: `ornek/Ayarlar.xlsx`); satır yoksa varsayılanlar kullanılır.
+Eski sürümden geçişte `Kurulum.vbs` güncelleme yolunu kullanın. Elle güncellemede önce mevcut tüm `Makro*` modüllerini kaldırın (sağ tık › Remove), sonra `vba_elle/` içindeki 15 dosyanın tamamını ekleyin; yeni ve eski modülleri karıştırmayın. Kendi Ayarlar Excel'inizi yeniden seçebilirsiniz; maliyet ve açıklama kaynakları değiştirilmez. V5 rapor eşiklerini kullanmak için Ayarlar.xlsx'e `Rapor` satırlarını ekleyin (örnek: `ornek/Ayarlar.xlsx`); satır yoksa varsayılanlar kullanılır.
 
 ## 2. İlk deneme
 
@@ -128,7 +130,7 @@ Tartım: Diğer açıklama
 
 ## 6. Windows canlı kabul kontrolü
 
-- [ ] VBA editöründe Compile VBAProject hatasız; on üç modül yüklü. Ayrıntılı V5 listesi: [canlı kontrol](../docs/CANLI_KONTROL.md).
+- [ ] VBA editöründe Compile VBAProject hatasız; on beş modül yüklü. Ayrıntılı V5 listesi: [canlı kontrol](../docs/CANLI_KONTROL.md).
 - [ ] Kaynakları seçip Konumları kaydet çalıştır; üç yol ayar Excel'inde güncellenmiş, diğer eşleştirmeler aynı ve yedek dosyası oluşmuş.
 - [ ] Kontrol dosyasını kapat/aç; ayar yolu, çıktı yolu ve çoklu ay seçimi korunmuş.
 - [ ] Kaynak önizlemesinde personel/işlem adları gerçek kaynak hücreleriyle aynı; kontrol raporunun sonundaki gösterge tablosunda da bunlar var.

@@ -60,7 +60,7 @@ Done:
     Application.AutomationSecurity = security
     Exit Sub
 Failed:
-    message = Err.Description: MsgBox "Ayarlar okunamadý: " & message, vbExclamation
+    message = Err.Description: MsgBox T("Ayarlar okunamadý: " & message), vbExclamation
     Resume Done
 End Sub
 
@@ -85,7 +85,7 @@ Public Sub PaintSources(ByVal loaded As Boolean)
     cells = Array("J6", "J7", "J8", "A10", "D10", "G10", "J10")
     For i = 0 To UBound(actions)
         Set button = ws.Buttons.Add(ws.Range(cells(i)).Left, ws.Range(cells(i)).Top, 150, 24)
-        button.Name = "MRA_Dugme" & i: button.Caption = labels(i)
+        button.Name = "MRA_Dugme" & i: button.Caption = T(labels(i))
         button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!" & actions(i)
     Next i
     r = 15
@@ -192,9 +192,9 @@ End Function
 
 Public Sub PaneliKaydet()
     If SaveController() Then
-        MsgBox "Ayar yolu, çýktý yolu ve ay seçimleri kaydedildi.", vbInformation
+        MsgBox T("Ayar yolu, çýktý yolu ve ay seçimleri kaydedildi."), vbInformation
     Else
-        MsgBox "Kontrol dosyasý kaydedilemedi. Yazýlabilir bir .xlsm kopyasý kaydedin; sonra Ctrl+S kullanýn.", vbExclamation
+        MsgBox T("Kontrol dosyasý kaydedilemedi. Yazýlabilir bir .xlsm kopyasý kaydedin; sonra Ctrl+S kullanýn."), vbExclamation
     End If
 End Sub
 
@@ -266,8 +266,8 @@ Public Sub KonumlariKaydet()
     On Error GoTo 0
 Done:
     Application.DisplayAlerts = display: Application.EnableEvents = events: Application.AutomationSecurity = security
-    If committed Then MsgBox "Kaynak konumlarý kaydedildi; tüm eþleþtirmeler yenilendi." & vbCrLf & "Yedek: " & backup, vbInformation
-    If message <> "" Then MsgBox "Konumlar kaydedilemedi: " & message, vbExclamation
+    If committed Then MsgBox T("Kaynak konumlarý kaydedildi; tüm eþleþtirmeler yenilendi." & vbCrLf & "Yedek: " & backup), vbInformation
+    If message <> "" Then MsgBox T("Konumlar kaydedilemedi: " & message), vbExclamation
     Exit Sub
 Failed:
     message = Err.Description

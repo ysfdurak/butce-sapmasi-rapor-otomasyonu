@@ -402,6 +402,8 @@ Public Sub WriteOneReport(ByVal path As String, ByVal scope As Object, ByVal gen
         sheet.Calculate
     Next sheet
     wb.Worksheets(1).Activate
+    ' Ýngilizce seçiliyse rapor kaydedilmeden hemen önce çevrilir (MakroDil); Türkçede bir þey yapmaz.
+    If Dil() = "en" Then RaporuCevir wb
     wb.SaveAs Filename:=path, FileFormat:=xlOpenXMLWorkbook
     Application.Calculation = previousCalc
     wb.Close False

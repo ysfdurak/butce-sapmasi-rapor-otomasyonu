@@ -7,6 +7,7 @@
 | Dosya | Görevi |
 | --- | --- |
 | [`powerquery/Butce_Rapor_Sablonu.xlsx`](../powerquery/Butce_Rapor_Sablonu.xlsx) | Raporlar ve panolar (formüllerle). Kontrol Paneli'ndeki seçimler değişince her şey anında güncellenir. |
+| [`powerquery/Butce_Rapor_Sablonu_EN.xlsx`](../powerquery/Butce_Rapor_Sablonu_EN.xlsx) | Aynı şablonun İngilizcesi (`python tools/pq_sablon.py --dil en`). Kurulum adımları aynıdır; sorguların yükleneceği **Veri**, **Açıklamalar** ve **Açıklama Onayı** sayfalarının adı, onay durumları (Bekliyor, Onaylandı…) ve kapsam seçimi "Tümü" bilerek Türkçe kalır: sorgular bunları adıyla okur. |
 | [`powerquery/Butce_Veri.pq`](../powerquery/Butce_Veri.pq) | Ana sorgu. Ayarlar, maliyet, kontrol ve endeks dosyalarını okur; şablonun **Veri** sayfasına tek tablo yükler. Müdürlük dosyası için yalnız o müdürlüğün verisini yükleyebilir. |
 | [`powerquery/Butce_Aciklama.pq`](../powerquery/Butce_Aciklama.pq) | Açıklama sorgusu. Müdürlüklerden dönen dosyalardaki açıklamaları **Açıklama Onayı** sayfasına toplar; onay durumunu ve işlem geçmişini korur. |
 

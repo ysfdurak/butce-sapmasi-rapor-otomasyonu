@@ -13,9 +13,11 @@ Uygulama, farklı dosyalardaki bölüm giderlerini tek bir kapanışta toplar. G
 
 | Sürüm | Çıktı | İlk adım |
 | --- | --- | --- |
-| Excel VBA | Excel kontrol paneli, direktörlük ve müdürlük raporları | [Windows Excel kurulumu](docs/BASLANGIC.md#excel-vba) |
+| Excel VBA *(bakım modunda)* | Excel kontrol paneli, direktörlük ve müdürlük raporları. Yeni özellik eklenmez, yalnız hata düzeltilir; yeni kurulumlarda Python ya da Power Query önerilir | [Windows Excel kurulumu](docs/BASLANGIC.md#excel-vba) |
 | Python | Yedi sayfalık yerel dashboard ve Excel raporları | [Python kurulumu](docs/BASLANGIC.md#python) |
 | Excel Power Query (makrosuz) | Python ve makro kullanılamayan bilgisayarlarda aynı raporlar ve pano: hazır şablon + tek sorgu, tek tuşla yenileme | [Power Query rehberi](docs/POWER_QUERY.md) |
+
+> **Makro sürümü bakım modunda (Aralık 2026).** Python kurulamayan ve makroların kapalı olduğu bilgisayarlar için Power Query şablonu aynı raporları makrosuz üretir; Office internetten gelen dosyalarda makroları varsayılan olarak engellediği için kurumlarda daha az takılır. Makro, kullananlar için çalışmaya devam eder; bir süre kullanan çıkmazsa bir sonraki büyük sürümde kaldırılacak. Gerekçe: [docs/SURUM_NOTLARI.md](docs/SURUM_NOTLARI.md).
 
 Her iki sürümde kaynak yolları, bölüm ve gider eşleştirmeleri ve rapor eşikleri Excel'deki ayar dosyasından yönetilir. İki sürüm aynı hesap kurallarıyla aynı rapor sayfalarını üretir ([Veri ve hesap](docs/VERI_VE_HESAP.md)). Python arayüzü tarayıcıda kendi bilgisayarınızda açılır. VBA paketi masaüstü Excel'de rapor üretir.
 
@@ -42,6 +44,8 @@ Her iki sürümde kaynak yolları, bölüm ve gider eşleştirmeleri ve rapor e�
 Python dashboard sayfaları Genel Durum, Personel, İşlem Adedi, Detay Durum, Bölüm Analizi, Birim Maliyet ve Sapma Öncelikleri. Altı ortak seçim müdürlük, müdürlük altı, lokasyon, bölüm, yıl ve ay kapsamını sayfalar arasında taşır.
 
 ## Sentetik demo
+
+**English:** the browser demo and the desktop app open in English with `?lang=en` (https://butce.ysfdurak.com/demo/?lang=en) or the English button in the sidebar. The Excel reports can be produced in English too (report language in the report window, or `--dil en` on the command line); names from the source files stay as they are.
 
 Örnek set tek direktörlük, dört müdürlük ve 12 bölüm içerir. Eylül ve Ekim 2026 kapanışlarının her birinde beş maliyet dosyası bulunur. Ekim kapanışı ve Ocak–Ekim seçimiyle beklenen gerçekleşen **3.449,38 milyon TL**, bütçe **3.440,94 milyon TL**, fark **−8,44 milyon TL**. Rapor akışı bir direktörlük geneli ve dört müdürlük dosyası üretir. [Başlangıç ve beklenen sonuçlar](docs/BASLANGIC.md)
 

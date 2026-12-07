@@ -32,6 +32,8 @@ const filterNames = {
   year: "Yıl",
   month: "Ay",
 };
+// Ekrandaki dil (python/web/i18n.js); yalnız aramada çevrilmiş adlarla eşleşmek için
+const tx = (s) => (window.BUTCE_T ? window.BUTCE_T(String(s ?? "")) : String(s ?? ""));
 const palette = ["#4b7daf", "#8d6cb0", "#398c82", "#cb8640", "#b95872", "#6b8d45", "#586db5", "#468eaa"];
 let meta,
   data,
@@ -59,7 +61,7 @@ let commentReview = null,
 const fmt = (v, d = 2) =>
   v === null || v === undefined || !Number.isFinite(Number(v))
     ? "—"
-    : Number(v).toLocaleString("tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d });
+    : Number(v).toLocaleString(window.BUTCE_LOCALE || "tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d });
 const pct = (v) => (v === null || v === undefined ? "—" : fmt(v * 100) + "%");
 const esc = (s) =>
   String(s ?? "").replace(
@@ -368,8 +370,19 @@ function renderGeneral() {
   return (
     topThree() +
     cards(data.general.cards) +
+    opexStrip() +
     `<div class="general-grid">${panel("Müdürlük bazında gerçekleşen gider", bars(data.general.managers), "Seçili yıl ve ayların toplamı")}${panel("Müdürlük bazında bütçe sapması", bars(data.general.managers, { field: "gap", signedColor: true }), "Bütçe − gerçekleşen · Milyon TL")}<section class="panel trend-panel"><div class="panel-head"><div><h3>Aylık bütçe ve gerçekleşen</h3><div class="panel-subtitle">Her ayın kendi değeri · Milyon TL</div></div></div>${legend(series.map((s) => [s.name, s.color]))}${chart}<div class="zoom-controls"><span>Dikey aralık</span><input id="ymin" type="number" aria-label="Grafik alt sınırı" placeholder="Alt" value="${trendBounds?.[0] ?? ""}"><input id="ymax" type="number" aria-label="Grafik üst sınırı" placeholder="Üst" value="${trendBounds?.[1] ?? ""}"><button data-zoom="apply">Uygula</button><button data-zoom="in" aria-label="Yakınlaştır">+</button><button data-zoom="out" aria-label="Uzaklaştır">−</button><button data-zoom="up" aria-label="Aralığı yukarı kaydır">↑</button><button data-zoom="down" aria-label="Aralığı aşağı kaydır">↓</button><button data-zoom="reset">Sıfırla</button></div></section></div>`
   );
+}
+// OPEX / ciro özeti: Bölüm analizindeki oranın genel toplamı. Önceden yalnız Bölüm analizi sekmesinde
+// ikinci düğmenin arkasındaydı; kullanıcı bulamadı. Kart, tam tabloya tek tıkla götürür.
+function opexStrip() {
+  const total = (data.departments?.opex || []).find((r) => r.kind === "total"),
+    v = total?.values.find((x) => x.year === meta.budgetYear) || total?.values.at(-1);
+  const head = `<div class="panel-head"><div><h3>OPEX / şirket cirosu</h3><div class="panel-subtitle">Seçili bölümlerin gideri ÷ şirket cirosu · ${esc(periodText(data.selection.years, data.selection.months))}${state.opexLocal ? " · tablo bölümleri listesine göre" : ""}</div></div><button data-page="departments" data-opex="1">Bölüm bazında OPEX / ciro →</button></div>`;
+  if (!v || v.actual === null || v.actual === undefined)
+    return `<section class="panel">${head}<p class="control-note">Seçili dönem için şirket cirosu ya da karşılaştırılabilir bölüm yok. Ciro kontrol dosyasını Kaynaklar adımında seçin.</p></section>`;
+  return `<section class="panel">${head}<div class="cards">${card("Gerçekleşen OPEX / ciro", pct(v.actual), `${v.year}`)}${card("Bütçe OPEX / ciro", v.budget === null || v.budget === undefined ? "—" : pct(v.budget), `${v.year} bütçe`)}${card("Önceki yıla göre iyileşme", v.annualImprovement === null || v.annualImprovement === undefined ? "—" : pct(v.annualImprovement), "Oran düştükçe olumlu", signed(v.annualImprovement))}${card("Bütçeye göre iyileşme", v.budgetImprovement === null || v.budgetImprovement === undefined ? "—" : pct(v.budgetImprovement), "Bütçe oranının altı olumlu", signed(v.budgetImprovement))}</div></section>`;
 }
 function combo(rows, totals = false) {
   const years = data.selection.years,
@@ -637,7 +650,8 @@ function renderUnit() {
 function renderPriority() {
   const p = data.priority,
     filtered = p.rows.filter((r) =>
-      `${r.department} ${r.item} ${r.group}`
+      // Arama ekrandaki (çevrilmiş) adlarla da eşleşir
+      `${r.department} ${r.item} ${r.group} ${tx(r.department)} ${tx(r.item)} ${tx(r.group)}`
         .toLocaleLowerCase("tr")
         .includes(prioritySearch.toLocaleLowerCase("tr")),
     );
@@ -706,7 +720,7 @@ async function readSettingsPreview() {
 function reportDialog() {
   showModal(
     "Excel raporlarını oluştur",
-    `<div class="form-grid">${field("Çıktı klasörü", "outputPath", meta.output, "text", true, "folder")}<label class="form-field"><span>Rapor yılı</span><select id="reportYear">${meta.options.year.map((y) => `<option ${y === (data.selection.years.length === 1 ? data.selection.years[0] : meta.budgetYear) ? "selected" : ""}>${y}</option>`).join("")}</select></label></div><p class="control-note">Aylar: ${esc(data.selection.months.map((m) => months[m - 1]).join(", ") || "Ay seçilmedi")}. Rapor kapsamı: ayar dosyasındaki tüm bölümler. Her müdürlük için ayrı dosya ve bir genel dosya oluşturulur.</p><p class="control-note">Kaynaklar yeniden okunur. Çıktılar seçilen klasör altında tarih/saat içeren yeni bir klasöre kaydedilir.</p><div class="modal-actions"><button id="createReportsBtn" class="primary">Raporları oluştur</button></div>`,
+    `<div class="form-grid">${field("Çıktı klasörü", "outputPath", meta.output, "text", true, "folder")}<label class="form-field"><span>Rapor yılı</span><select id="reportYear">${meta.options.year.map((y) => `<option ${y === (data.selection.years.length === 1 ? data.selection.years[0] : meta.budgetYear) ? "selected" : ""}>${y}</option>`).join("")}</select></label><label class="form-field"><span>Rapor dili</span><select id="reportLang"><option value="tr">Türkçe</option><option value="en"${window.BUTCE_LANG === "en" ? " selected" : ""}>English</option></select></label></div><p class="control-note">Aylar: ${esc(data.selection.months.map((m) => months[m - 1]).join(", ") || "Ay seçilmedi")}. Rapor kapsamı: ayar dosyasındaki tüm bölümler. Her müdürlük için ayrı dosya ve bir genel dosya oluşturulur.</p><p class="control-note">Kaynaklar yeniden okunur. Çıktılar seçilen klasör altında tarih/saat içeren yeni bir klasöre kaydedilir.</p><div class="modal-actions"><button id="createReportsBtn" class="primary">Raporları oluştur</button></div>`,
   );
 }
 async function runJob(kind, args) {
@@ -841,6 +855,7 @@ document.addEventListener("click", async (e) => {
     }
     if (b.dataset.page) {
       page = b.dataset.page;
+      if (b.dataset.opex) departmentMode = "opex";
       render();
       return;
     }
@@ -1096,6 +1111,7 @@ document.addEventListener("click", async (e) => {
           year: Number($("#reportYear").value),
           months: data.selection.months,
           output: $("#outputPath").value,
+          lang: $("#reportLang").value,
         });
         break;
       case "saveNoteBtn":
@@ -1352,7 +1368,11 @@ function commentVisible() {
           " " +
           r.oldNote +
           " " +
-          r.draft
+          r.draft +
+          " " +
+          tx(r.department) +
+          " " +
+          tx(r.item)
         ).toLocaleLowerCase("tr-TR");
       return (
         (!commentSearch || text.includes(commentSearch.toLocaleLowerCase("tr-TR"))) &&

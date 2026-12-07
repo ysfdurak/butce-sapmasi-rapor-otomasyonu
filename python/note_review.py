@@ -202,7 +202,7 @@ class Review:
         if paths:
             identities = set()
             for path in paths:
-                book = load_workbook(path, data_only=False)
+                book = butce.load_report(path, data_only=False)
                 try:
                     if "_Rapor Kimliği" not in book:
                         raise ValueError("Rapor kimliği yok: " + Path(path).name)

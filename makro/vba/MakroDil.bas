@@ -1,0 +1,272 @@
+Attribute VB_Name = "MakroDil"
+Option Explicit
+
+' Dil: Türkçe (varsayılan) ya da İngilizce. Panelde "English / Türkçe" düğmesi seçer; seçim kontrol dosyasında
+' gizli MRV_Dil adıyla saklanır.
+'
+' Türkçede hiçbir şey değişmez: T() metni olduğu gibi döndürür, raporlar çevrilmez.
+' İngilizcede:
+'   - iletiler, düğmeler, dosya pencereleri ve durum çubuğu T() ile çevrilir;
+'   - raporlar önce her zaman Türkçe yazılır (makronun kendi kontrolleri Türkçe adlarla çalışır), kaydetmeden hemen
+'     önce RaporuCevir sayfa adlarını ve sözlükteki etiketleri çevirir. Sayfa adını Excel değiştirdiği için formüller,
+'     grafikler ve tanımlı adlar kendiliğinden yeni adı izler. Kaynak adları (bölüm, gider) ve açıklamalar çevrilmez.
+'   - İngilizce rapor okunurken (açıklama birleştirme) RaporuTurkceAc bellekte Türkçe adlara döndürür.
+' Python sürümüyle aynı işaret kullanılır (_Rapor Kimliği!J1 = "dil=en"); iki sürümün İngilizce raporları birbirine okunur.
+' Çalışma sayfalarının (Çalışma Merkezi, Yorum İnceleme...) hücre etiketleri Türkçe kalır: kod bazı hücreleri
+' metniyle okur ("Bu dönem", "Evet"), çevirmek bu kontrolleri bozardı.
+' Sözlük: MakroDilSozluk (python tools/vba_araclari.py uret ile makro/dil/arayuz_en.tsv ve python/rapor_dili.py'den üretilir).
+
+Private Ileri As Object, Geri As Object, SayfaAd As Object, SayfaGeri As Object, Hazir As Boolean
+Private Const Isaret As String = "dil=en"
+Private Const KimlikSayfasi As String = "_Rapor Kimliği"
+
+Public Function Dil() As String
+    Dim v As String
+    On Error Resume Next
+    v = ThisWorkbook.Names("MRV_Dil").RefersTo
+    On Error GoTo 0
+    If InStr(v, "en") > 0 Then Dil = "en" Else Dil = "tr"
+End Function
+
+Public Sub DilDegistir()
+    Dim yeni As String
+    If WorkRunning Then Exit Sub
+    If Dil() = "en" Then yeni = "tr" Else yeni = "en"
+    On Error Resume Next
+    ThisWorkbook.Names("MRV_Dil").Delete
+    On Error GoTo 0
+    ThisWorkbook.Names.Add Name:="MRV_Dil", RefersTo:="=""" & yeni & """", Visible:=False
+    PanelHazirla
+    MsgBox T("Dil değiştirildi. İletiler, düğmeler ve raporlar bu dilde olur; çalışma sayfalarındaki etiketler Türkçe kalır. Seçimi saklamak için kontrol dosyasını Ctrl+S ile kaydedin."), vbInformation
+End Sub
+
+Private Sub Hazirla()
+    Dim k As Variant
+    If Hazir Then Exit Sub
+    Set Ileri = CreateObject("Scripting.Dictionary"): Ileri.CompareMode = vbBinaryCompare
+    Set SayfaAd = CreateObject("Scripting.Dictionary"): SayfaAd.CompareMode = vbBinaryCompare
+    Set Geri = CreateObject("Scripting.Dictionary"): Geri.CompareMode = vbBinaryCompare
+    Set SayfaGeri = CreateObject("Scripting.Dictionary"): SayfaGeri.CompareMode = vbBinaryCompare
+    SozlukDoldur Ileri, SayfaAd
+    For Each k In Ileri.Keys
+        If Not Geri.Exists(Ileri(k)) Then Geri.Add Ileri(k), k
+    Next k
+    For Each k In SayfaAd.Keys
+        SayfaGeri(SayfaAd(k)) = k
+    Next k
+    Hazir = True
+End Sub
+
+' Ekranda gösterilecek metni seçili dile çevirir. Türkçede ya da karşılığı yoksa olduğu gibi döner.
+Public Function T(ByVal s As String) As String
+    If Dil() <> "en" Then T = s: Exit Function
+    Hazirla
+    T = Cevir(s, Ileri, 0)
+End Function
+
+Private Function AyDeseni() As String
+    Const Aylar As String = "Ocak|Şubat|Mart|Nisan|Mayıs|Haziran|Temmuz|Ağustos|Eylül|Ekim|Kasım|Aralık|Oca|Şub|Mar|Nis|May|Haz|Tem|Ağu|Eyl|Eki|Kas|Ara"
+    Const IngAylar As String = "January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec"
+    AyDeseni = "((?:" & Aylar & "|" & IngAylar & ")(?:, (?:" & Aylar & "|" & IngAylar & "))*)|(\d{4}-\d{2}(?:-\d{2})?|[-+]?\d(?:[\d.,]*\d)?)"
+End Function
+
+' Sayı ({n}) ve ay ya da ay listesi ({m}) yer tutuculu şablon. Eşleşme yoksa boş döner.
+Private Function Sablon(ByVal s As String, ByVal d As Object) As String
+    Dim re As Object, ms As Object, m As Object, anahtar As String, son As Long, aylar As Collection, sayilar As Collection
+    Dim sonuc As String, i As Long, parca As Variant, ay As String
+    Set re = CreateObject("VBScript.RegExp"): re.Global = True: re.Pattern = AyDeseni()
+    Set ms = re.Execute(s)
+    If ms.Count = 0 Then Exit Function
+    Set aylar = New Collection: Set sayilar = New Collection
+    son = 1
+    For Each m In ms
+        anahtar = anahtar & Mid$(s, son, m.FirstIndex + 1 - son)
+        If Len(m.SubMatches(0)) > 0 Then
+            ay = ""
+            For Each parca In Split(m.SubMatches(0), ", ")
+                If ay <> "" Then ay = ay & ", "
+                If d.Exists(CStr(parca)) Then ay = ay & d(CStr(parca)) Else ay = ay & CStr(parca)
+            Next parca
+            aylar.Add ay: anahtar = anahtar & "{m}"
+        Else
+            sayilar.Add m.Value: anahtar = anahtar & "{n}"
+        End If
+        son = m.FirstIndex + m.Length + 1
+    Next m
+    anahtar = anahtar & Mid$(s, son)
+    If Not d.Exists(anahtar) Then Exit Function
+    sonuc = d(anahtar)
+    For i = 1 To aylar.Count
+        sonuc = Replace(sonuc, "{m}", aylar(i), 1, 1)
+    Next i
+    For i = 1 To sayilar.Count
+        sonuc = Replace(sonuc, "{n}", sayilar(i), 1, 1)
+    Next i
+    Sablon = sonuc
+End Function
+
+' Sıra: birebir > satırlar > şablon > sondaki nokta/iki nokta > " · " " | " " / " parçaları > cümleler > "a: b".
+' Dosya adı, yol ve hata ayrıntısı sözlükte olmadığı için olduğu gibi kalır ("Yedek: C:\…" > "Backup: C:\…").
+Private Function Cevir(ByVal s As String, ByVal d As Object, ByVal derinlik As Long) As String
+    Dim parcalar As Variant, i As Long, sonuc As String, bulunan As String, ayrac As Variant, p As Long, ic As String
+    Cevir = s
+    If Len(Trim$(s)) = 0 Or derinlik > 4 Then Exit Function
+    If d.Exists(s) Then Cevir = d(s): Exit Function
+    If InStr(s, vbLf) > 0 Then
+        parcalar = Split(Replace(s, vbCr, ""), vbLf)
+        For i = 0 To UBound(parcalar)
+            parcalar(i) = Cevir(CStr(parcalar(i)), d, derinlik + 1)
+        Next i
+        sonuc = Join(parcalar, vbLf)
+        If InStr(s, vbCrLf) > 0 Then sonuc = Replace(sonuc, vbLf, vbCrLf)
+        Cevir = sonuc: Exit Function
+    End If
+    bulunan = Sablon(s, d)
+    If bulunan <> "" Then Cevir = bulunan: Exit Function
+    ' "Mal Kabul toplamı" gibi ad + toplam satırları: ad veri olduğu için yalnız ek çevrilir (iki yönde)
+    If d Is Ileri And Len(s) > 8 And Right$(s, 8) = " toplamı" Then Cevir = Cevir(Left$(s, Len(s) - 8), d, derinlik + 1) & " total": Exit Function
+    If d Is Geri And Len(s) > 6 And Right$(s, 6) = " total" Then Cevir = Cevir(Left$(s, Len(s) - 6), d, derinlik + 1) & " toplamı": Exit Function
+    If Right$(s, 1) = "." Or Right$(s, 1) = ":" Then
+        ic = Cevir(Left$(s, Len(s) - 1), d, derinlik + 1)
+        If ic <> Left$(s, Len(s) - 1) Then Cevir = ic & Right$(s, 1): Exit Function
+    End If
+    For Each ayrac In Array(" " & ChrW(183) & " ", " | ", " / ")
+        If InStr(s, ayrac) > 0 Then
+            parcalar = Split(s, ayrac)
+            For i = 0 To UBound(parcalar)
+                parcalar(i) = Cevir(CStr(parcalar(i)), d, derinlik + 1)
+            Next i
+            Cevir = Join(parcalar, ayrac): Exit Function
+        End If
+    Next ayrac
+    If InStr(s, ". ") > 0 Then
+        parcalar = Split(s, ". ")
+        For i = 0 To UBound(parcalar)
+            If i < UBound(parcalar) Then
+                parcalar(i) = Cevir(CStr(parcalar(i)) & ".", d, derinlik + 1)
+            Else
+                parcalar(i) = Cevir(CStr(parcalar(i)), d, derinlik + 1)
+            End If
+        Next i
+        sonuc = parcalar(0)
+        For i = 1 To UBound(parcalar)
+            If Right$(sonuc, 1) = "." Then sonuc = sonuc & " " & parcalar(i) Else sonuc = sonuc & ". " & parcalar(i)
+        Next i
+        Cevir = sonuc: Exit Function
+    End If
+    p = InStr(s, ": ")
+    If p > 1 Then Cevir = Cevir(Left$(s, p - 1), d, derinlik + 1) & ": " & Cevir(Mid$(s, p + 2), d, derinlik + 1)
+End Function
+
+' Formüldeki "…" sabit metinlerini çevirir (ör. IF(E6>0,"Aleyhte","Lehte")).
+Private Function FormulMetni(ByVal f As String, ByVal d As Object) As String
+    Dim re As Object, ms As Object, m As Object, son As Long, sonuc As String, ic As String
+    Set re = CreateObject("VBScript.RegExp"): re.Global = True: re.Pattern = """(?:[^""]|"""")*"""
+    Set ms = re.Execute(f)
+    son = 1
+    For Each m In ms
+        sonuc = sonuc & Mid$(f, son, m.FirstIndex + 1 - son)
+        ic = Replace(Mid$(m.Value, 2, m.Length - 2), """""", """")
+        If d.Exists(ic) Then ic = d(ic)
+        sonuc = sonuc & """" & Replace(ic, """", """""") & """"
+        son = m.FirstIndex + m.Length + 1
+    Next m
+    FormulMetni = sonuc & Mid$(f, son)
+End Function
+
+Public Function RaporDili(ByVal wb As Workbook) As String
+    RaporDili = "tr"
+    On Error Resume Next
+    If CStr(wb.Worksheets(KimlikSayfasi).Range("J1").Value2) = Isaret Then RaporDili = "en"
+End Function
+
+' Hücre alanlarını dizi olarak okur; yalnız değişen hücreyi yazar (yüz binlerce formülde hücre hücre okumak yavaştı).
+Private Sub AlaniCevir(ByVal alan As Range, ByVal formul As Boolean, ByVal d As Object)
+    Dim bolge As Range, v As Variant, r As Long, c As Long, eski As String, yeni As String
+    For Each bolge In alan.Areas
+        If formul Then v = bolge.Formula Else v = bolge.Value2
+        If bolge.Cells.CountLarge = 1 Then
+            eski = CStr(v)
+            If formul Then
+                If InStr(eski, """") > 0 Then yeni = FormulMetni(eski, d) Else yeni = eski
+                If yeni <> eski Then bolge.Formula = yeni
+            Else
+                yeni = Cevir(eski, d, 0)
+                If yeni <> eski Then bolge.Value2 = yeni
+            End If
+        Else
+            For r = 1 To UBound(v, 1)
+                For c = 1 To UBound(v, 2)
+                    eski = CStr(v(r, c))
+                    If formul Then
+                        If InStr(eski, """") > 0 Then
+                            yeni = FormulMetni(eski, d)
+                            If yeni <> eski Then bolge.Cells(r, c).Formula = yeni
+                        End If
+                    ElseIf Len(eski) > 0 Then
+                        yeni = Cevir(eski, d, 0)
+                        If yeni <> eski Then bolge.Cells(r, c).Value2 = yeni
+                    End If
+                Next c
+            Next r
+        End If
+    Next bolge
+End Sub
+
+' Türkçe yazılmış raporu İngilizceye çevirir (kaydetmeden önce). Türkçe seçiliyse bir şey yapmaz.
+Public Sub RaporuCevir(ByVal wb As Workbook)
+    Dim ws As Worksheet, alan As Range, co As ChartObject, c As Range
+    If RaporDili(wb) = "en" Then Exit Sub
+    Hazirla
+    For Each ws In wb.Worksheets
+        If SayfaAd.Exists(ws.Name) Then ws.Name = SayfaAd(ws.Name)
+    Next ws
+    For Each ws In wb.Worksheets
+        If ws.Name <> KimlikSayfasi Then
+            Set alan = Nothing
+            On Error Resume Next
+            Set alan = ws.UsedRange.SpecialCells(xlCellTypeConstants, xlTextValues)
+            On Error GoTo 0
+            If Not alan Is Nothing Then AlaniCevir alan, False, Ileri
+            Set alan = Nothing
+            On Error Resume Next
+            Set alan = ws.UsedRange.SpecialCells(xlCellTypeFormulas)
+            On Error GoTo 0
+            If Not alan Is Nothing Then AlaniCevir alan, True, Ileri
+            For Each co In ws.ChartObjects
+                If co.Chart.HasTitle Then co.Chart.ChartTitle.Text = Cevir(co.Chart.ChartTitle.Text, Ileri, 0)
+            Next co
+            Set alan = Nothing
+            On Error Resume Next
+            Set alan = ws.UsedRange.SpecialCells(xlCellTypeAllValidation)
+            On Error GoTo 0
+            If Not alan Is Nothing Then
+                On Error Resume Next
+                For Each c In alan.Cells
+                    c.Validation.InputMessage = Cevir(c.Validation.InputMessage, Ileri, 0)
+                    c.Validation.ErrorMessage = Cevir(c.Validation.ErrorMessage, Ileri, 0)
+                    c.Validation.ErrorTitle = Cevir(c.Validation.ErrorTitle, Ileri, 0)
+                Next c
+                On Error GoTo 0
+            End If
+        End If
+    Next ws
+    wb.Worksheets(KimlikSayfasi).Range("J1").Value2 = Isaret
+End Sub
+
+' İngilizce raporu okumak için bellekte Türkçe adlara döndürür (dosya kaydedilmez). Türkçe raporda bir şey yapmaz.
+' Okuyan kodun aradığı yerler: sayfa adları ve Giderler sayfasının 4.-5. satır başlıkları.
+Public Sub RaporuTurkceAc(ByVal wb As Workbook)
+    Dim ws As Worksheet, alan As Range
+    If RaporDili(wb) <> "en" Then Exit Sub
+    Hazirla
+    For Each ws In wb.Worksheets
+        If SayfaGeri.Exists(ws.Name) Then ws.Name = SayfaGeri(ws.Name)
+    Next ws
+    Set alan = Nothing
+    On Error Resume Next
+    Set alan = wb.Worksheets("Giderler").Range("A4:XFD5").SpecialCells(xlCellTypeConstants, xlTextValues)
+    On Error GoTo 0
+    If Not alan Is Nothing Then AlaniCevir alan, False, Geri
+    wb.Worksheets(KimlikSayfasi).Range("J1").Value2 = Empty
+End Sub

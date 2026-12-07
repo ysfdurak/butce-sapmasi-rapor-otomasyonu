@@ -30,6 +30,8 @@ jobs:
           python-version: "3.13"
       - name: manifest.json güncel mi
         run: python tools/demo_manifest.py && git diff --exit-code demo/manifest.json
+      - name: İngilizce arayüz sözlüğü ve çeviri kuralları
+        run: node tools/dil-kontrol.mjs
 
   python:
     name: Python ${{ matrix.python }} / ${{ matrix.os }}
@@ -133,6 +135,13 @@ jobs:
         env:
           PYTHONIOENCODING: utf-8
         run: python tools/pqtest/sablon_dogrula.py --aciklama python/ornek/pq_aciklama
+      - name: İngilizce şablon = Türkçe şablon (aynı örnek veri, LibreOffice ile aynı formül sonuçları)
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          python tools/pq_sablon.py --ornek "$RUNNER_TEMP/tr.xlsx"
+          python tools/pq_sablon.py --ornek "$RUNNER_TEMP/en.xlsx" --dil en
+          python tools/pq_dil.py --dogrula "$RUNNER_TEMP/tr.xlsx" "$RUNNER_TEMP/en.xlsx"
       - name: Kalem hesap izi = Python ile Excel yan yana (docs/KALEM_IZI.md güncel mi?)
         env:
           PYTHONIOENCODING: utf-8

@@ -1,0 +1,349 @@
+# Excel makro sürümünün İngilizce sözlüğü (iletiler, düğmeler, makronun yazdığı rapor etiketleri).
+# Biçim: Türkçe<TAB>İngilizce. {n} sayı, {m} ay adı ya da ay listesi. "a: b" biçimindeki iletilerde yalnız "a" yazılır;
+# ":" sonrası (dosya adı, bölüm) olduğu gibi kalır. Rapor etiketlerinin çoğu python/rapor_dili.py'den gelir.
+# MakroDil.bas bu dosyadan üretilir: python tools/vba_araclari.py uret
+Rapor kimliği tanınmadı	Report identity not recognised
+Mükerrer gider kodu	Duplicate cost code
+Bölüm başlığı boş	Department heading is empty
+Aynı bölüm iki kez okunuyor	The same department is read twice
+Aynı bölümde iki açıklama sütunu var	The department has two explanation columns
+Rapor başlıkları değişmiş olabilir; sürüm notlarına bakın.	The report headings may have changed; see the release notes.
+Açıklamalar eklenecek direktörlük raporunu seçin	Choose the directorate report to add the explanations to
+Açıklama yazılan müdürlük raporlarını seçin	Choose the division reports with explanations
+İlk seçilen dosya direktörlük raporu olmalı.	The first file chosen must be the directorate report.
+Genel raporu müdürlük dosyası olarak seçmeyin.	Do not choose the general report as a division file.
+Dönem, kapanış veya ay seçimi farklı	Period, close or month selection differs
+Müdürlük raporu bekleniyor	Division report expected
+Gider/açıklama yapısı farklı	Cost/explanation layout differs
+Bölüm genel raporda yok	Department not in the general report
+Bölüm birden fazla müdürlük dosyasında seçildi	Department selected in more than one division file
+Alt gider kodu eksik	Cost line code missing
+Alt gider adı farklı	Cost line name differs
+Rapor tutarları farklı	Report amounts differ
+Açıklama sabit metin olmalı	The explanation must be plain text
+Açıklama hücresinde hata var.	The explanation cell contains an error.
+Tüm bölümleri kapsayan müdürlük raporlarını seçin. Eksik bölüm sayısı	Choose division reports covering every department. Missing departments
+Birleştirilmiş yeni raporu kaydedin	Save the new merged report
+Var olan dosyanın üzerine yazılmayacak; yeni dosya adı seçin.	An existing file will not be overwritten; choose a new file name.
+Bölümlere ait açıklamalar	Department explanations
+Açıklama Excel hücre sınırını aşıyor	The explanation exceeds the Excel cell limit
+Açıklamalar bölüm adlarıyla birleştirildi:	Explanations merged with department names:
+Açıklamalar birleştirilemedi	Explanations could not be merged
+Tüm direktörlükler	All directorates
+Seçili yıl bütçe yılı değil; önemlilik kontrolü uygulanmadı.	The selected year is not the budget year; the materiality check was not applied.
+Kalem Ayrıntısı	Line Detail
+Kalem bütçe birim maliyeti (TL/işlem)	Line budget unit cost (TL/transaction)
+Kapsamda gider verisi yok.	No cost data in scope.
+Görünen satırların toplamı	Total of the visible rows
+Köprü farkı (TL)	Bridge difference (TL)
+Bir gider kalemini Gider kodu filtresinden seçin. Hacim etkisi = (gerçekleşen adet − bütçe adet) × kalem bütçe birim maliyeti; birim maliyet etkisi = gerçekleşen − kalem bütçe birim maliyeti × gerçekleşen adet. Etkiler bir satırda eksik adet varsa boştur ve toplam satırı o zaman eksik kalır.	Choose a cost line from the Cost code filter. Volume effect = (actual count − budget count) × line budget unit cost; unit cost effect = actual − line budget unit cost × actual count. The effects are empty on a row with a missing count, and the total row is then incomplete.
+Seçili yıl bütçe yılı değil: bütçe, sapma ve etkiler boş.	The selected year is not the budget year: budget, variance and effects are empty.
+direktörlük raporunda yer alır	is in the directorate report
+Uygulanmadı	Not applied
+Karşılaştırma bütçesi: ilk bütçe (yıl başı)	Comparison budget: original budget (start of year)
+Karşılaştırma bütçesi: güncel bütçe	Comparison budget: current budget
+Aylık gerçekleşen ve bütçe (TL)	Monthly actual and budget (TL)
+Gider grubu: gerçekleşen − bütçe	Cost group: actual − budget
+Ayar dosyası okunamadı	The settings file could not be read
+Kaynak Önizleme	Source Preview
+Ayarlar okunamadı	Settings could not be read
+{n} bölüm; {n} müdürlük. Tüm kayıtlar ayar Excel'inden okundu.	{n} departments; {n} divisions. All records were read from the settings Excel.
+Klasör seç	Choose folder
+Dosya seç	Choose file
+Ayarları oku	Read settings
+Konumları kaydet	Save locations
+Kaynakları yenile	Refresh sources
+Seçimleri kaydet	Save selections
+Kaynak önizlemesi bekleniyor	Source preview pending
+Kapanış kaynağı eksik/okunamadı	Closing source missing/unreadable
+Maliyet klasörünü seçip konumları kaydedin.	Choose the cost folder and save the locations.
+Maliyet Excel dosyalarının klasörünü seçin	Choose the folder of the cost Excel files
+Ciro ve tutar kontrol dosyasını seçin	Choose the revenue and amount control file
+Endeks dosyasını seçin	Choose the index file
+Ayar yolu, çıktı yolu ve ay seçimleri kaydedildi.	Settings path, output path and month selections saved.
+Kontrol dosyası kaydedilemedi. Yazılabilir bir .xlsm kopyası kaydedin; sonra Ctrl+S kullanın.	The control file could not be saved. Save a writable .xlsm copy, then use Ctrl+S.
+Ayar dosyası değişti. Önce Ayarları oku düğmesine basın.	The settings file changed. Press Read settings first.
+Ayar Excel'i son okumadan sonra değişti. Ayarları yeniden okuyun.	The settings Excel changed after the last read. Read the settings again.
+Üç kaynak konumunu birlikte seçin.	Choose all three source locations together.
+Maliyet klasörü bulunamadı	Cost folder not found
+Kontrol Excel dosyası bulunamadı	Control Excel file not found
+Endeks Excel dosyası bulunamadı	Index Excel file not found
+Geçici ad çakıştı; işlemi yeniden başlatın.	Temporary name clash; start the action again.
+Geçici ayar dosyası yazılabilir açılamadı.	The temporary settings file could not be opened for writing.
+Mükerrer konum ayarı	Duplicate location setting
+Üç kaynak konumu ayar Excel'inde bulunamadı.	The three source locations were not found in the settings Excel.
+Yeni konumlarda kapanış giderleri okunamadı.	Closing costs could not be read at the new locations.
+Ayar dosyası işlem sırasında değişti; üzerine yazılmadı.	The settings file changed during the action; it was not overwritten.
+Konumlar kaydedildi. Ayar yedeği	Locations saved. Settings backup
+Konumlar ayar Excel'ine kaydedildi. Kontrol dosyasını ayrıca Ctrl+S ile kaydedin. Yedek	Locations saved to the settings Excel. Also save the control file with Ctrl+S. Backup
+Kaynak konumları kaydedildi; tüm eşleştirmeler yenilendi.	Source locations saved; all mappings refreshed.
+Yedek	Backup
+Konumlar kaydedilemedi	Locations could not be saved
+Önceki ayar dosyası korundu	The previous settings file was kept
+Doğrulanmış geçici ayar	Verified temporary settings
+Bölümler arasında gider adı farklı; gider eşleştirmesini tamamlayın	Cost names differ between departments; complete the cost mapping
+Birim maliyet kapsamı dışında: gider/pozitif işlem adedi/önceki yıl veya endeks eksik.	Outside the unit cost scope: cost / positive transactions / previous year or index missing.
+Endeks eşleşmesi yok; birim maliyet kapsamına alınmadı.	No index match; not included in the unit cost scope.
+Gerçekleşen giderlerden en az biri eksik.	At least one actual cost is missing.
+Önceki yıl giderlerinden en az biri eksik.	At least one previous-year cost is missing.
+Bütçe giderlerinden en az biri eksik.	At least one budget cost is missing.
+Şirket cirosu eksik.	Company revenue is missing.
+Bütçe cirosu eksik.	Budget revenue is missing.
+Bölüm eşleşmedi	Department not matched
+Birden fazla kontrol satırı eşleşti	More than one control row matched
+Kaynak toplamı eksik	Source total missing
+Kontrol tutarı/ayı eksik	Control amount/month missing
+Veri doğrulanamadı: tutar farklı	Data not verified: amount differs
+Ardışık kaynak eksik; revizyon karşılaştırılamadı.	Consecutive source missing; revisions could not be compared.
+maliyet klasöründe .xlsx yok	no .xlsx in the cost folder
+Konum dosyadan bulunamadı; Ayarlar > Dosya ve Konum Ayarları'na girin	Location not found in the file; enter it in Settings > File and Location Settings
+Kullanıcı isteğiyle güvenli adım sınırında durduruldu. Önceki raporlar korundu.	Stopped at a safe step at the user's request. Previous reports were kept.
+Durdurma istendi; mevcut dosya adımının bitmesi bekleniyor.	Stop requested; waiting for the current file step to finish.
+Bütçe Sapması | Çalışma merkezi	Budget Variance | Control center
+Kaynakları kontrol et > sorunları incele > rapor oluştur. Rapor kapsamı ayar Excel'indeki tüm bölümlerdir.	Check sources > review issues > create report. The report covers every department in the settings Excel.
+Eşleştirme değişiklikleri	Mapping changes
+Hesap nasıl oluştu?	How was it calculated?
+Tablo düzeni	Table layout
+Görünümü kaydet	Save view
+Görünümü aç	Open view
+Çalıştırma geçmişi	Run history
+Rapor oluştur	Create report
+Güvenli durdur	Stop safely
+Önceki ayın yorumlarını getir	Bring last month's comments
+Açıklamaları toplu düzenle	Edit explanations in bulk
+Maliyet dosyaları okunuyor	Reading cost files
+Ciro ve tutar kontrolleri okunuyor	Reading revenue and amount checks
+Birim maliyet ve revizyonlar hesaplanıyor	Calculating unit cost and revisions
+Eski/yeni bölüm çifti geçersiz veya tekrar ediyor	Old/new department pair is invalid or repeated
+Onay bellekte tutuldu; kontrol dosyasını Ctrl+S ile kaydedin.	The approval is kept in memory; save the control file with Ctrl+S.
+Eşleştirmeler ve kalıcı bölüm kimlikleri kaydedildi. Eski raporlar korunur; açıklama birleştirmede aynı kimliğin onaylı adları tanınır.	Mappings and permanent department identities saved. Old reports are kept; merging explanations recognises approved names of the same identity.
+Görünüm adı (rapor yılı, aylar, kaynak ve çıktı konumu kaydedilir):	View name (report year, months, sources and output location are saved):
+Ctrl+S ile kaydedin.	Save with Ctrl+S.
+Açılacak görünümün A sütunundaki adı:	Name of the view to open (column A):
+Görünüm bulunamadı.	View not found.
+Seçili çalışmayı yeniden üret	Reproduce the selected run
+Kaynak değişikliklerini göster	Show source changes
+Geçmişte yeniden üretilecek satırı seçin.	Select the row to reproduce in the history.
+Girdi kopyalanıyor	Copying input
+Kaynak kopyalanırken değişti	Source changed while being copied
+Arşiv imza listesi geçersiz.	The archive signature list is invalid.
+Arşiv yolu geçersiz.	The archive path is invalid.
+Saklanan girdi değişmiş	A stored input has changed
+Arşive sonradan dosya eklenmiş	A file was added to the archive later
+İncele / yenile	Review / refresh
+Düzeni doğrula ve kaydet	Check and save the layout
+Kaynak hücresinden seç	Pick from a source cell
+Ayar değişti; tablo düzenini yeniden okuyun.	Settings changed; read the table layout again.
+Ayar değişti; eşleştirmeyi yeniden inceleyin.	Settings changed; review the mapping again.
+Düzen parametresi geçersiz veya tekrar ediyor	Layout parameter invalid or repeated
+Yeni düzende gider bulunamadı.	No costs found with the new layout.
+Tablo düzeni doğrulandı	Table layout verified
+Ayar işlem sırasında değişti.	Settings changed during the action.
+Tablo düzeni kaydedildi. Yedek	Table layout saved. Backup
+Kaydedilemedi	Could not be saved
+Arşiv karşılaştırılamadı	The archive could not be compared
+Geçmişten bir çalışma satırı seçin.	Select a run row in the history.
+Tablo Düzeni sayfasında bir parametre satırı seçin.	Select a parameter row on the Table Layout sheet.
+Bir düzen parametresi satırı seçin.	Select a layout parameter row.
+Toleransı doğrudan D sütununa yazın.	Type the tolerance directly in column D.
+İlgili kaynak Excel dosyasını seçin	Choose the related source Excel file
+Kaynak sayfadan hücre veya aralığı seçin	Select the cell or range on the source sheet
+Kaynak alanını işaretle	Mark the source area
+Seçimi açılan kaynak dosyasında yapın.	Make the selection in the source file that opened.
+İnceledim, kaydet	Reviewed, save
+Bütçe Raporu	Budget Report
+Kaynak sayfası bulunamadı	Source sheet not found
+Dosya bulunamadı	File not found
+Geçersiz tarih	Invalid date
+Mükerrer dönem	Duplicate period
+Kaynak başlığı bulunamadı	Source heading not found
+Panel hazırlanamadı	The panel could not be prepared
+Ayar dosyası seç	Choose settings file
+Kaynaklar ve eşleştirmeler	Sources and mappings
+Çıktı klasörü seç	Choose output folder
+Kaynakları önizle	Preview sources
+Açıklamaları birleştir	Merge explanations
+Sentetik hesap testi	Synthetic calculation test
+Son çıktı klasörünü aç	Open the last output folder
+English / Türkçe	English / Türkçe
+Hazır. Ayları seçin, kaynakları kontrol edin ve Rapor oluştur'a basın.	Ready. Choose the months, check the sources and press Create report.
+Excel ayar dosyası (*.xlsx),*.xlsx	Excel settings file (*.xlsx),*.xlsx
+Ayarlar Excel'ini seçin	Choose the settings Excel
+Ayar yolu seçildi. Kontrol dosyasını Ctrl+S ile kaydedin.	Settings path chosen. Save the control file with Ctrl+S.
+Raporların kaydedileceği klasörü seçin	Choose the folder to save the reports in
+Çıktı yolu seçildi. Kontrol dosyasını Ctrl+S ile kaydedin.	Output path chosen. Save the control file with Ctrl+S.
+Henüz çıktı üretilmedi.	No output has been produced yet.
+Klasör bulunamadı	Folder not found
+Ay seçimi listesi yok. Alt+F8 -> PanelHazirla çalıştırın.	The month list is missing. Run Alt+F8 -> PanelHazirla.
+Kapanıştan sonraki ay seçilemez	A month after the close cannot be chosen
+Çıktı klasörü maliyet kaynak klasörünün içinde olamaz.	The output folder cannot be inside the cost source folder.
+Seçili yıl bütçe yılı değil; bütçe karşılaştırmaları boş bırakılacak.	The selected year is not the budget year; budget comparisons will be left empty.
+Girdi kopyaları hazırlanıyor	Preparing input copies
+Seçilen kapanışta raporlanabilir gider bulunamadı. Kaynakları ve eşleştirmeleri kontrol edin.	No reportable costs found in the selected close. Check the sources and mappings.
+Tamamlandı. {n} uyarı.	Done. {n} warnings.
+Tamamlandı. {n} uyarı. Kontrol dosyasını Ctrl+S ile kaydedin.	Done. {n} warnings. Save the control file with Ctrl+S.
+Raporlar kaydedildi:	Reports saved:
+Uyarı sayısı: {n}. Kontrol ve Revizyon sayfasını inceleyin.	Warnings: {n}. Review the Checks and Revisions sheet.
+Rapor oluşturulamadı:	The report could not be created:
+Rapor oluşturulamadı	The report could not be created
+Açıklama	Explanation
+Yorum dosyası	Comment file
+Rapor kimliği yok	No report identity
+Açıklamalı müdürlük raporu bekleniyor.	A division report with explanations is expected.
+Bu dönem raporunun kapanış/ay seçimi farklı.	This period's report has a different close/month selection.
+Yalnız önceki kapanış raporları seçilebilir	Only reports of the previous close can be chosen
+Seçilen raporların ay kümeleri farklı.	The chosen reports have different month sets.
+Açıklama sabit metin olmalı.	The explanation must be plain text.
+Gider adı farklı	Cost name differs
+Açıklama en çok 32.000 karakter olmalı.	An explanation can be at most 32,000 characters.
+Bu dönem rapor tutarı farklı	This period's report amount differs
+Aynı bölüm/gidere farklı açıklamalar seçildi; hiçbir kayıt yüklenmedi.	Different explanations were chosen for the same department/cost; nothing was loaded.
+Yorumlar bellekte; Ctrl+S ile kaydedin.	Comments are in memory; save with Ctrl+S.
+{n} yorum getirildi; {n} mevcut kayıt korundu; {n} eşleşmeyen kayıt alınmadı.	{n} comments brought; {n} existing records kept; {n} unmatched records skipped.
+{n} geçmiş yorum getirildi. Mevcut kayıtlar korundu. Yerel geçmişte yoksa Önceki dosyaları seç düğmesini kullanın. Birden fazla ay seçimi varsa ilgili dosyayı seçin.	{n} past comments brought. Existing records were kept. If they are not in the local history, use the Choose previous files button. If there are several month selections, choose the related file.
+Önce düzenlenen taslakları kaydedin veya onaylayın.	Save or approve the edited drafts first.
+Bu dönemin açıklamalı müdürlük dosyaları	This period's division files with explanations
+Bir önceki kapanışın açıklamalı müdürlük dosyaları	The previous close's division files with explanations
+Kaydedilmemiş taslaklar var. Kaydetmeden liste yenilensin mi?	There are unsaved drafts. Refresh the list without saving?
+Önceki dosyaları seç	Choose previous files
+Görünürleri seç	Select visible
+Seçileni onayla	Approve selected
+Seçileni geçersiz say	Mark selected invalid
+Taslakları kaydet	Save drafts
+Ortak metni seçilene uygula	Apply the common text to the selected
+Bekleyenleri göster	Show pending
+Tümünü göster	Show all
+Bu dönem yorumlarını yükle	Load this period's comments
+B3 alanına ortak metni yazın.	Type the common text in B3.
+Dönem, ay seçimi veya ayar değişti. Listeyi yenileyin; hiçbir yorum değiştirilmedi.	Period, month selection or settings changed. Refresh the list; no comment was changed.
+Yorum kimliği geçersiz; listeyi yenileyin.	Invalid comment identity; refresh the list.
+Mevcut bu dönem açıklaması korunuyor.	The existing explanation for this period is kept.
+Yorum veya tutarlar değişti. Listeyi yenileyin; hiçbir yorum değiştirilmedi.	Comments or amounts changed. Refresh the list; no comment was changed.
+Boş açıklama veya eksik tutar onaylanamaz.	An empty explanation or a missing amount cannot be approved.
+Onaylı metni düzenleyip yeniden onaylayın.	Edit the approved text and approve it again.
+İşlem yapılacak satır seçin veya taslak düzenleyin.	Select a row or edit a draft first.
+{n} yorum işlendi. Diğer taslaklar korundu.	{n} comments processed. Other drafts were kept.
+Açıklama hücre sınırını aşıyor.	The explanation exceeds the cell limit.
+Birleşik açıklama hücre sınırını aşıyor.	The combined explanation exceeds the cell limit.
+Kaydedilmemiş yorum taslakları var. Önce taslakları kaydedin veya onaylayın.	There are unsaved comment drafts. Save or approve the drafts first.
+Yorumlar için bütçe yılını seçin.	Choose the budget year for comments.
+Gider adı değişmiş; önceki rapor dosyasından eşleştirerek yükleyin.	The cost name changed; load it by matching from the previous report file.
+Ayar satırı eksik veya formüllü	Settings row missing or contains a formula
+Mükerrer ayar	Duplicate setting
+Bölüm eşleştirmede sabit değer kullanın	Use fixed values in the department mapping
+Bölüm/müdürlük/direktörlük eksik	Department/division/directorate missing
+Mükerrer, dışlanan veya geçersiz bölüm	Duplicate, excluded or invalid department
+En az bir bölüm eşleştirmesi gerekiyor.	At least one department mapping is required.
+Gider gruplarında sabit değer kullanın	Use fixed values in the cost groups
+Geçersiz gider aralığı	Invalid cost range
+Gider grubu aralıkları çakışıyor	Cost group ranges overlap
+Gider eşleştirmede sabit değer kullanın	Use fixed values in the cost mapping
+Mükerrer kaynak gider	Duplicate source cost
+Hedef gider adı eksik	Target cost name missing
+Konum pozitif tam sayı olmalı	The location must be a positive whole number
+Kontrol toleransı sayı olmalı.	The control tolerance must be a number.
+Kontrol toleransı negatif olamaz.	The control tolerance cannot be negative.
+En az bir gider grubu tanımlayın.	Define at least one cost group.
+Tek 12 aylık kapanış yılı bütçe bloğu bulunamadı	No single 12-month budget block for the closing year found
+Yıl başlığı geçersiz	Invalid year heading
+Ay başlığı geçersiz	Invalid month heading
+Mükerrer gerçekleşen ayı	Duplicate actual month
+Mükerrer bütçe ayı	Duplicate budget month
+Bütçe yılı/ayları eksik	Budget year/months missing
+Kaynak dosya kapanışı gerçekleşen başlıklarında yok	The source file's close is not in the actual headings
+Gider kalem sayısı sıfır olamaz.	The number of cost lines cannot be zero.
+Personel/işlem adetleri gider aralığında olamaz.	Headcount/transaction rows cannot be in the cost range.
+Gider adı bulunamadı	Cost name not found
+Birleştirilen gider adları farklı	Merged cost names differ
+Tanımsız rapor ayarı	Undefined report setting
+Maliyet klasörü yok	No cost folder
+Kaynak dosyası	Source file
+Dosya adında tek yıl ve ay bulunamadı; okunmadı.	No single year and month in the file name; not read.
+Kapanış kaynağı eksik/okunamadı; toplamlar eksikse boş bırakılır.	Closing source missing/unreadable; totals are left empty if missing.
+Bölüm eşleşmedi; rapora alınmadı.	Department not matched; left out of the report.
+Aynı bölüm/kapanış için birden fazla kaynak var; ilgili bölüm kullanılmadı.	More than one source for the same department/close; the department was not used.
+Dosya okunamadı	File could not be read
+Kaynak okunamadı	Source could not be read
+Kaynak okunuyor	Reading source
+Ciro dönemleri bulunamadı.	Revenue periods not found.
+Ciroda tek 12 aylık kapanış yılı bütçe bloğu bulunamadı.	No single 12-month budget block for the closing year in revenue.
+Kontrol/ciro dosyası	Control/revenue file
+İkinci endeks tablosunun başlığı bulunamadı	Heading of the second index table not found
+Endeks tarihleri yok.	No index dates.
+Endeks ayları ardışık değil	Index months are not consecutive
+Mükerrer endeks bölümü	Duplicate index department
+Endeks dosyası	Index file
+Çıktı klasörü yok; panelden klasör seçin.	No output folder; choose one on the panel.
+Müdürlük raporu	Division report
+Tamamlanan raporlar yayımlanıyor	Publishing the finished reports
+Raporlar tamamlanamadı; bu çalışmanın geçici çıktıları kaldırıldı.	The reports could not be completed; this run's temporary outputs were removed.
+Sentetik test çalıştırılamadı	The synthetic test could not run
+Gider özeti — TL	Cost summary — TL
+Düzey	Level
+{n} Gerçekleşen TL	{n} Actual TL
+{n} Bütçe TL	{n} Budget TL
+Bütçe - Gerçekleşen TL	Budget - Actual TL
+Bütçe aşım oranı %	Budget overrun rate %
+OPEX / Şirket Cirosu %	OPEX / Company Revenue %
+Direktörlük genel toplamı	Directorate grand total
+OPEX/ciro: önceki yıl aynı seçili ayları bulunan bölümler; payda şirket cirosudur.	OPEX/revenue: departments with the same selected months in the previous year; the denominator is company revenue.
+Tüm ana giderler toplamı	Total of all cost groups
+Birim maliyet — TL / işlem	Unit cost — TL / transaction
+{n} Gerçekleşen BM	{n} Actual UC
+{n} Bütçe BM	{n} Budget UC
+Dönem enflasyonu %	Period inflation %
+Endekslenmiş önceki yıl BM	Indexed previous-year UC
+Reel iyileşme %	Real improvement %
+Müdürlük ağırlığı %	Division weight %
+Direktörlük ağırlığı %	Directorate weight %
+Seçili dönem gideri TL	Selected period cost TL
+Seçili dönem işlem adedi	Selected period transactions
+Seçilen aylar için karşılaştırılabilir eşleştirilmiş bölüm yok.	No comparable matched departments for the selected months.
+Doğrulama ve geriye dönük değişiklikler	Checks and retroactive changes
+Kaynak toplamı TL	Source total TL
+Kontrol tutarı TL	Control amount TL
+Sonuç	Result
+Birleşen bölümler	Merged departments
+Yakalanan kapanış	Captured close
+Etkilenen dönem	Affected period
+Veri türü	Data type
+Önce TL	Before TL
+Değişiklik TL	Change TL
+Önceki kaynak	Previous source
+Şirket cirosu TL	Company revenue TL
+Bütçe cirosu TL	Budget revenue TL
+{n} aynı aylar gerçekleşen adet	{n} same months actual count
+{n} seçili aylar gerçekleşen adet	{n} selected months actual count
+{n} seçili aylar bütçe adet	{n} selected months budget count
+İlk bütçe	Original budget
+Güncel bütçe	Current budget
+Seçili yıl bütçe yılı değil.	The selected year is not the budget year.
+Ocak kapanışında önceki ay farklı yılın bütçesidir; karşılaştırma yapılmaz.	At the January close the previous month is another year's budget; no comparison is made.
+Seçili yıl bütçe yılı değil; trend hesaplanmadı.	The selected year is not the budget year; the trend was not calculated.
+Kapsam toplamı: aylık sapma (TL)	Scope total: monthly variance (TL)
+Bulunamadı	Not found
+Dönem bulunamadı	Period not found
+Kapsam dışı	Out of scope
+Karşılaştırma yok (Ocak kapanışı veya önceki ay dosyası yok)	No comparison (January close or no previous-month file)
+Gerçekleşen gider, güncel bütçeyi {n} TL aştı	Actual cost exceeded the current budget by TL {n}
+Ay boşsa bütçe verisi eksiktir; yıl toplamı yalnız 12 ay doluysa hesaplanır.	An empty month means budget data is missing; the year total is calculated only when all 12 months are filled.
+Excel raporu (*.xlsx),*.xlsx	Excel report (*.xlsx),*.xlsx
+Dil değiştirildi. İletiler, düğmeler ve raporlar bu dilde olur; çalışma sayfalarındaki etiketler Türkçe kalır. Seçimi saklamak için kontrol dosyasını Ctrl+S ile kaydedin.	Language changed. Messages, buttons and reports use this language; labels on the work sheets stay in Turkish. Save the control file with Ctrl+S to keep the choice.
+Raporlar kaydedildi:	Reports saved:
+Ayar yolu seçildi. Kontrol dosyasını Ctrl+S ile kaydedin.	Settings path chosen. Save the control file with Ctrl+S.
+Tablo düzeni kaydedildi.	Table layout saved.
+Konumlar kaydedildi.	Locations saved.
+Ayar yedeği	Settings backup
+Konumlar ayar Excel'ine kaydedildi.	Locations saved to the settings Excel.
+Kontrol dosyasını ayrıca Ctrl+S ile kaydedin.	Also save the control file with Ctrl+S.
+Mükerrer gider kodu {n}	Duplicate cost code {n}
+{m}–{m} {n}	{m}–{m} {n}
+Kaynak kapanış {n}	Source close {n}
+Giderler, satır {n}	Expenses, row {n}
+Kontrolleri yenile	Refresh checks
+Dönem ve çıktı seçimi	Period and output
+{n} {m}	{n} {m}
+{n} kontrol geçti. Rapor oluştur ile dosya üretimini ve Excel görünümünü ayrıca kontrol edin.	{n} checks passed. Check file creation and the Excel layout separately with Create report.
+{n} kontrol geçti; başarısız kontroller:	{n} checks passed; failed checks:
+Windows Excel sentetik hesap testi	Windows Excel synthetic calculation test
+Sentetik test çalıştırılamadı:	The synthetic test could not be run:

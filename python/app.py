@@ -200,11 +200,13 @@ class Application:
                         original = previous["args"]
                         months = original["months"]
                         year = original["year"]
+                        lang = original.get("lang", "tr")
                         candidate = Dataset(snapshot, previous["closing"], progress=checkpoint)
                         candidate.identity = previous["dataset"]
                     else:
                         months = args["months"]
                         year = args["year"]
+                        lang = args.get("lang", "tr")
                         checkpoint("Güncel kaynaklar okunuyor")
                         candidate = Dataset(self.data.settings, self.data.closing, progress=checkpoint)
                     if (
@@ -214,6 +216,8 @@ class Application:
                         or any(type(m) is not int or not 1 <= m <= 12 for m in months)
                     ):
                         raise ValueError("Rapor yılı ve ayları geçersiz.")
+                    if lang not in ("tr", "en"):
+                        raise ValueError("Rapor dili geçersiz.")
                     # Read sources again so monthly revisions are reflected in the exported reports.
                     frozen_notes = (
                         {
@@ -228,14 +232,14 @@ class Application:
                     run_id, snapshot = self.workspace.capture(
                         candidate,
                         kind,
-                        {"year": year, "months": sorted(set(months)), "output": args["output"]},
+                        {"year": year, "months": sorted(set(months)), "output": args["output"], "lang": lang},
                         checkpoint,
                         notes=frozen_notes,
                     )
                     frozen = Dataset(snapshot, candidate.closing, progress=checkpoint)
                     frozen.identity = candidate.identity
                     result = jobs.report(
-                        frozen, year, sorted(set(months)), args["output"], frozen_notes, checkpoint=checkpoint
+                        frozen, year, sorted(set(months)), args["output"], frozen_notes, checkpoint=checkpoint, lang=lang
                     )
                     result["runId"] = run_id
                     self.workspace.finish(run_id, "done", result)
@@ -331,24 +335,23 @@ class Handler(BaseHTTPRequestHandler):
         if path.path == "/" and self.headers.get("Host") == urlsplit(self.server.origin).netloc:
             token = parse_qs(path.query).get("token", [""])[0]
             if token and secrets.compare_digest(token, app.token):
+                # Anahtar adresten silinir; dil seçimi (?lang=en) korunur
+                lang = parse_qs(path.query).get("lang", [""])[0]
                 return self.send(
                     302,
                     b"",
                     headers={
-                        "Location": "/",
+                        "Location": "/?lang=" + lang if lang in ("tr", "en") else "/",
                         "Set-Cookie": "butce_session=" + app.token + "; HttpOnly; SameSite=Strict; Path=/",
                     },
                 )
         if not self.authorized():
             return self.send(403, {"error": "Yerel uygulamayı Baslat.bat ile açın."})
         try:
-            if path.path in ("/", "/app.js", "/style.css"):
-                name = {"/": "index.html", "/app.js": "app.js", "/style.css": "style.css"}[path.path]
-                kind = {
-                    "/": "text/html; charset=utf-8",
-                    "/app.js": "text/javascript; charset=utf-8",
-                    "/style.css": "text/css; charset=utf-8",
-                }[path.path]
+            static = {"/": "index.html", "/app.js": "app.js", "/style.css": "style.css", "/i18n.js": "i18n.js", "/i18n-en.js": "i18n-en.js"}
+            if path.path in static:
+                name = static[path.path]
+                kind = {"html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8"}[name.rsplit(".", 1)[1]]
                 return self.send(200, (BASE / "web" / name).read_bytes(), kind)
             if path.path == "/api/meta":
                 return self.send(200, app.meta())
