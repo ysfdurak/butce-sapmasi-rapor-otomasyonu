@@ -479,6 +479,7 @@ Private Sub Parca6(ByVal d As Object)
     d("Seçili yıl bütçe yılı değil; bütçe karşılaştırmaları boş bırakılacak.") = "The selected year is not the budget year; budget comparisons will be left empty."
     d("Girdi kopyaları hazırlanıyor") = "Preparing input copies"
     d("Seçilen kapanışta raporlanabilir gider bulunamadı. Kaynakları ve eşleştirmeleri kontrol edin.") = "No reportable costs found in the selected close. Check the sources and mappings."
+    d("Tamamlandı. {n} dosya; {n} uyarı.") = "Done. {n} files; {n} warnings."
     d("Tamamlandı. {n} uyarı.") = "Done. {n} warnings."
     d("Tamamlandı. {n} uyarı. Kontrol dosyasını Ctrl+S ile kaydedin.") = "Done. {n} warnings. Save the control file with Ctrl+S."
     d("Raporlar kaydedildi:") = "Reports saved:"
@@ -531,10 +532,10 @@ Private Sub Parca6(ByVal d As Object)
     d("Bölüm eşleştirmede sabit değer kullanın") = "Use fixed values in the department mapping"
     d("Bölüm/müdürlük/direktörlük eksik") = "Department/division/directorate missing"
     d("Mükerrer, dışlanan veya geçersiz bölüm") = "Duplicate, excluded or invalid department"
-    d("En az bir bölüm eşleştirmesi gerekiyor.") = "At least one department mapping is required."
 End Sub
 
 Private Sub Parca7(ByVal d As Object)
+    d("En az bir bölüm eşleştirmesi gerekiyor.") = "At least one department mapping is required."
     d("Gider gruplarında sabit değer kullanın") = "Use fixed values in the cost groups"
     d("Geçersiz gider aralığı") = "Invalid cost range"
     d("Gider grubu aralıkları çakışıyor") = "Cost group ranges overlap"
@@ -614,10 +615,10 @@ Private Sub Parca7(ByVal d As Object)
     d("{n} aynı aylar gerçekleşen adet") = "{n} same months actual count"
     d("{n} seçili aylar gerçekleşen adet") = "{n} selected months actual count"
     d("{n} seçili aylar bütçe adet") = "{n} selected months budget count"
-    d("İlk bütçe") = "Original budget"
 End Sub
 
 Private Sub Parca8(ByVal d As Object)
+    d("İlk bütçe") = "Original budget"
     d("Güncel bütçe") = "Current budget"
     d("Seçili yıl bütçe yılı değil.") = "The selected year is not the budget year."
     d("Ocak kapanışında önceki ay farklı yılın bütçesidir; karşılaştırma yapılmaz.") = "At the January close the previous month is another year's budget; no comparison is made."
