@@ -58,10 +58,14 @@ let commentReview = null,
   commentFilter = "pending",
   commentSearch = "",
   commentOpen = false;
+// Yuvarlanınca sıfır kalan küçük eksi değerler "-0,00" yazılmasın (7 Aralık 2026 canlı kontrol: 2027 senaryosu).
 const fmt = (v, d = 2) =>
   v === null || v === undefined || !Number.isFinite(Number(v))
     ? "—"
-    : Number(v).toLocaleString(window.BUTCE_LOCALE || "tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d });
+    : (Number(Number(v).toFixed(d)) === 0 ? 0 : Number(v)).toLocaleString(window.BUTCE_LOCALE || "tr-TR", {
+        minimumFractionDigits: d,
+        maximumFractionDigits: d,
+      });
 const pct = (v) => (v === null || v === undefined ? "—" : fmt(v * 100) + "%");
 const esc = (s) =>
   String(s ?? "").replace(
@@ -223,7 +227,9 @@ function render() {
       : page === "unit"
         ? "Birim: TL / işlem"
         : "Tüm tutarlar: Milyon TL";
-  $("#messages").innerHTML = data.messages.map((m) => `<div class="notice">${esc(m)}</div>`).join("");
+  $("#messages").innerHTML = [...(meta.startupNotice ? [meta.startupNotice] : []), ...data.messages]
+    .map((m) => `<div class="notice">${esc(m)}</div>`)
+    .join("");
   $("#sourceStamp").textContent =
     `Kaynak yenileme: ${meta.loadedAt.replace("T", " ")} · Bütçe yılı ${meta.budgetYear}`;
   $("#content").innerHTML = {

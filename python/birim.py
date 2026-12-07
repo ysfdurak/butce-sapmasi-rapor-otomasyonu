@@ -5,7 +5,7 @@ from openpyxl import load_workbook
 
 
 def read_budget_counts(root, config, snapshots, closing):
-    from butce import key, positioned_columns, number
+    from butce import key, sheet_columns, number
 
     books = {}
     result = {}
@@ -19,9 +19,9 @@ def read_budget_counts(root, config, snapshots, closing):
                 books[path] = load_workbook(path, data_only=True)
             # Kaynak sayfa adı ayardaki bölüm adıyla büyük/küçük harf veya Türkçe harf farkıyla eşleşebilir.
             sheet = next(ws for ws in books[path] if key(ws.title) == key(name))
-            _, cols = positioned_columns(sheet, config["maliyet"], closing)
+            local, _, cols = sheet_columns(sheet, config["maliyet"], closing)
             result[name] = {
-                p: number(sheet.cell(config["maliyet"]["islem_adedi_satiri"], c).value)
+                p: number(sheet.cell(local["islem_adedi_satiri"], c).value)
                 for p, c in cols.items()
             }
     finally:
