@@ -11,6 +11,6 @@ Her sürümde ya da doğrulamada güncellenir; `tools/durum-kontrol.mjs` CI'da t
 | **Demo** | https://butce.ysfdurak.com/demo/ |
 | **Yayın** | Tarayıcı demosu Cloudflare; Python/Excel paketleri GitHub Releases |
 | **Bilinen sınır** | Gerçek kurum verisiyle pilot yok. VBA sürümü bakım modunda (yeni özellik yok); hata düzeltmesinden sonra Windows’ta elle denenmeli. |
-| **Sonraki adım** | Makroda Türkçeye geri dönüşü Windows’ta dene; Power Query şablonunu gerçek veriyle dene. |
+| **Sonraki adım** | Makroda Türkçeye geri dönüşü Windows’ta dene; Power Query şablonunu gerçek kurum verisiyle dene (örnek veriyle gerçek Excel'de 7 Aralık 2026'da denendi). |
 
 Commit bilgisi bilerek bu tabloda yok: belge kendi commit'ini yazamaz; doğrulanan commit, CI çalıştırmasının özetinde görünür.
