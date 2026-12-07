@@ -348,3 +348,83 @@ Dönem ve çıktı seçimi	Period and output
 {n} kontrol geçti; başarısız kontroller:	{n} checks passed; failed checks:
 Windows Excel sentetik hesap testi	Windows Excel synthetic calculation test
 Sentetik test çalıştırılamadı:	The synthetic test could not be run:
+# Hata iletileri (7 Aralık 2026 Windows denemesi: İngilizce modda 78 Fail iletisi Türkçe kalıyordu; tools/vba_araclari.py fail_message_checks)
+Rapor başlıkları değişmiş olabilir; sürüm notlarına bakın.	Report headings may have changed; see the release notes.
+İlk seçilen dosya direktörlük raporu olmalı.	The first file selected must be the directorate report.
+Genel raporu müdürlük dosyası olarak seçmeyin.	Do not select the general report as a division file.
+Açıklama hücresinde hata var.	An explanation cell contains an error.
+Var olan dosyanın üzerine yazılmayacak; yeni dosya adı seçin.	The existing file will not be overwritten; choose a new file name.
+Ayar dosyası değişti.	The settings file has changed.
+Önce Ayarları oku düğmesine basın.	First press the Read settings button.
+Üç kaynak konumunu birlikte seçin.	Select all three source locations together.
+Geçici ad çakıştı; işlemi yeniden başlatın.	A temporary name clashed; start the operation again.
+Geçici ayar dosyası yazılabilir açılamadı.	The temporary settings file could not be opened for writing.
+Yeni konumlarda kapanış giderleri okunamadı.	Closing costs could not be read from the new locations.
+Ayar dosyası işlem sırasında değişti; üzerine yazılmadı.	The settings file changed during the operation; it was not overwritten.
+Ayar değişti; eşleştirmeyi yeniden inceleyin.	Settings changed; review the mapping again.
+Onay bellekte tutuldu; kontrol dosyasını Ctrl+S ile kaydedin.	The approval is held in memory; save the control file with Ctrl+S.
+Kullanıcı isteğiyle güvenli adım sınırında durduruldu.	Stopped at a safe step boundary at the user's request.
+Önceki raporlar korundu.	Previous reports were kept.
+Görünüm bulunamadı.	View not found.
+Geçmişte yeniden üretilecek satırı seçin.	Select the history row to reproduce.
+Arşiv imza listesi geçersiz.	The archive signature list is invalid.
+Arşiv yolu geçersiz.	The archive path is invalid.
+Ayar değişti; tablo düzenini yeniden okuyun.	Settings changed; read the table layout again.
+Yeni düzende gider bulunamadı.	No cost lines were found in the new layout.
+Ayar işlem sırasında değişti.	Settings changed during the operation.
+Geçmişten bir çalışma satırı seçin.	Select a run row from the history.
+Tablo Düzeni sayfasında bir parametre satırı seçin.	Select a parameter row on the Table Layout sheet.
+Bir düzen parametresi satırı seçin.	Select a layout parameter row.
+Toleransı doğrudan D sütununa yazın.	Type the tolerance directly in column D.
+Seçimi açılan kaynak dosyasında yapın.	Make the selection in the source file that was opened.
+Ay seçimi listesi yok.	The month selection list is missing.
+Alt+F8 -> PanelHazirla çalıştırın.	Run Alt+F8 -> PanelHazirla.
+En az bir ay seçin.	Select at least one month.
+Çıktı klasörü maliyet kaynak klasörünün içinde olamaz.	The output folder cannot be inside the cost source folder.
+Kapanış yılı tam sayı olmalı.	Closing year must be a whole number.
+Kapanış ayı tam sayı olmalı.	Closing month must be a whole number.
+Rapor yılı tam sayı olmalı.	Report year must be a whole number.
+Kapanış yılı sınır dışında.	Closing year is out of range.
+Kapanış ayı sınır dışında.	Closing month is out of range.
+Rapor yılı sınır dışında.	Report year is out of range.
+Seçilen kapanışta raporlanabilir gider bulunamadı.	No reportable costs were found for the selected close.
+Kaynakları ve eşleştirmeleri kontrol edin.	Check the sources and mappings.
+Gider kalem sayısı sıfır olamaz.	The number of cost lines cannot be zero.
+Personel/işlem adetleri gider aralığında olamaz.	Headcount/transaction rows cannot be inside the cost range.
+sıfır veya pozitif TL olmalı.	must be zero or a positive TL amount.
+Rapor|onemlilik_orani: {n} ile {n} arasında olmalı (örnek: {n} = %{n}).	Rapor|onemlilik_orani: must be between {n} and {n} (example: {n} = {n}%).
+Rapor|ozet_kalem_sayisi: {n} ile {n} arasında tam sayı girin.	Rapor|ozet_kalem_sayisi: enter a whole number between {n} and {n}.
+Rapor|arsiv_saklama_adedi: {n} ile {n} arasında tam sayı girin.	Rapor|arsiv_saklama_adedi: enter a whole number between {n} and {n}.
+Rapor|trend_en_az_ay: {n} ile {n} arasında tam sayı girin.	Rapor|trend_en_az_ay: enter a whole number between {n} and {n}.
+"Güncel bütçe" veya "İlk bütçe" yazın.	type "Güncel bütçe" (current budget) or "İlk bütçe" (initial budget).
+En az bir bölüm eşleştirmesi gerekiyor.	At least one department mapping is required.
+Ciro dönemleri bulunamadı.	Revenue periods were not found.
+Ciroda tek {n} aylık kapanış yılı bütçe bloğu bulunamadı.	A single {n}-month close-year budget block was not found in revenue.
+Gider Grupları, satır {n}: ilk ve son indeks tam sayı olmalı.	Cost Groups, row {n}: first and last index must be whole numbers.
+Gider Eşleştirme, satır {n}: kaynak ve rapor indeksi tam sayı olmalı.	Cost Mapping, row {n}: source and report index must be whole numbers.
+Kontrol toleransı sayı olmalı.	The control tolerance must be a number.
+Kontrol toleransı negatif olamaz.	The control tolerance cannot be negative.
+En az bir gider grubu tanımlayın.	Define at least one cost group.
+Çıktı klasörü yok; panelden klasör seçin.	The output folder does not exist; choose a folder on the panel.
+Gider adı değişmiş; önceki rapor dosyasından eşleştirerek yükleyin.	The cost line name has changed; load it by matching from the previous report file.
+Beklenen senaryo çalışma dosyasını seçmeyin; açıklamalı müdürlük raporlarını seçin.	Do not select the expected-scenario workbook; select the division reports with explanations.
+Açıklamalı müdürlük raporu bekleniyor.	A division report with explanations is expected.
+Bu dönem raporunun kapanış/ay seçimi farklı.	This period's report has a different close/month selection.
+Seçilen raporların ay kümeleri farklı.	The selected reports have different month sets.
+Açıklama en çok {n} karakter olmalı.	An explanation can be at most {n} characters.
+Aynı bölüm/gidere farklı açıklamalar seçildi; hiçbir kayıt yüklenmedi.	Different explanations were selected for the same department/cost line; nothing was loaded.
+Dönem, ay seçimi veya ayar değişti.	The period, month selection or settings changed.
+Listeyi yenileyin; hiçbir yorum değiştirilmedi.	Refresh the list; no comment was changed.
+Yorum kimliği geçersiz; listeyi yenileyin.	The comment ID is invalid; refresh the list.
+Mevcut bu dönem açıklaması korunuyor.	The existing explanation for this period is kept.
+Yorum veya tutarlar değişti.	The comment or the amounts changed.
+Boş açıklama veya eksik tutar onaylanamaz.	An empty explanation or a missing amount cannot be approved.
+Onaylı metni düzenleyip yeniden onaylayın.	Edit the approved text and approve it again.
+İşlem yapılacak satır seçin veya taslak düzenleyin.	Select a row to act on or edit a draft.
+Açıklama hücre sınırını aşıyor.	The explanation exceeds the cell limit.
+Birleşik açıklama hücre sınırını aşıyor.	The combined explanation exceeds the cell limit.
+Yorum kaydında mükerrer kimlik var	Duplicate ID in the comment records
+Kaydedilmemiş yorum taslakları var.	There are unsaved comment drafts.
+Önce taslakları kaydedin veya onaylayın.	First save or approve the drafts.
+Yorumlar için bütçe yılını seçin.	Select the budget year for comments.
+Alt gider / toplam	Cost line / total

@@ -126,6 +126,12 @@ Private Function Cevir(ByVal s As String, ByVal d As Object, ByVal derinlik As L
     ' "Mal Kabul toplamı" gibi ad + toplam satırları: ad veri olduğu için yalnız ek çevrilir (iki yönde)
     If d Is Ileri And Len(s) > 8 And Right$(s, 8) = " toplamı" Then Cevir = Cevir(Left$(s, Len(s) - 8), d, derinlik + 1) & " total": Exit Function
     If d Is Geri And Len(s) > 6 And Right$(s, 6) = " total" Then Cevir = Cevir(Left$(s, Len(s) - 6), d, derinlik + 1) & " toplamı": Exit Function
+    ' "Önek: ileti" biçiminde önek sözlükteyse önce buradan bölünür. Aksi hâlde ". " bölmesi önek ile iletiyi
+    ' karıştırıyor, sondaki nokta kesilince iç cümle sözlükle eşleşmiyordu (7 Aralık 2026: 78 hata iletisi Türkçe kaldı).
+    p = InStr(s, ": ")
+    If p > 1 Then
+        If d.Exists(Left$(s, p - 1)) Then Cevir = d(Left$(s, p - 1)) & ": " & Cevir(Mid$(s, p + 2), d, derinlik + 1): Exit Function
+    End If
     If Right$(s, 1) = "." Or Right$(s, 1) = ":" Then
         ic = Cevir(Left$(s, Len(s) - 1), d, derinlik + 1)
         If ic <> Left$(s, Len(s) - 1) Then Cevir = ic & Right$(s, 1): Exit Function
