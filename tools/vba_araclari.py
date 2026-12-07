@@ -182,6 +182,129 @@ def status_template_checks(texts):
     return problems
 
 
+_AYLAR = "Ocak|Şubat|Mart|Nisan|Mayıs|Haziran|Temmuz|Ağustos|Eylül|Ekim|Kasım|Aralık|Oca|Şub|Mar|Nis|May|Haz|Tem|Ağu|Eyl|Eki|Kas|Ara"
+_ING = "January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec"
+_DESEN = re.compile(
+    r"((?:%s|%s)(?:, (?:%s|%s))*)|(\d{4}-\d{2}(?:-\d{2})?|[-+]?\d(?:[\d.,]*\d)?)" % (_AYLAR, _ING, _AYLAR, _ING)
+)
+_TURKCE = set("çğıöşüÇĞİÖŞÜ")
+
+
+def _sablon(s, d):
+    """MakroDil.Sablon: sayılar {n}, ay ve ay listeleri {m} olur; şablon sözlükteyse değerler geri yazılır."""
+    found = list(_DESEN.finditer(s))
+    if not found:
+        return ""
+    key, last, months, numbers = "", 0, [], []
+    for m in found:
+        key += s[last:m.start()]
+        if m.group(1):
+            months.append(", ".join(d.get(p, p) for p in m.group(1).split(", ")))
+            key += "{m}"
+        else:
+            numbers.append(m.group(0))
+            key += "{n}"
+        last = m.end()
+    key += s[last:]
+    if key not in d:
+        return ""
+    out = d[key]
+    for value in months:
+        out = out.replace("{m}", value, 1)
+    for value in numbers:
+        out = out.replace("{n}", value, 1)
+    return out
+
+
+def cevir(s, d, depth=0):
+    """makro/vba/MakroDil.bas › Cevir'in birebir Python karşılığı (ileri yön). Kontrol ve testler kullanır;
+    VBA tarafı değişince burası da aynı sırayla değişmeli."""
+    if not s.strip() or depth > 4:
+        return s
+    if s in d:
+        return d[s]
+    if "\n" in s:
+        return "\n".join(cevir(p, d, depth + 1) for p in s.replace("\r", "").split("\n"))
+    found = _sablon(s, d)
+    if found:
+        return found
+    if len(s) > 8 and s.endswith(" toplamı"):
+        return cevir(s[:-8], d, depth + 1) + " total"
+    p = s.find(": ")
+    if p > 0 and s[:p] in d:
+        return d[s[:p]] + ": " + cevir(s[p + 2:], d, depth + 1)
+    if s[-1:] in ".:":
+        inner = cevir(s[:-1], d, depth + 1)
+        if inner != s[:-1]:
+            return inner + s[-1]
+    for sep in (" · ", " | ", " / "):
+        if sep in s:
+            return sep.join(cevir(p, d, depth + 1) for p in s.split(sep))
+    if ". " in s:
+        parts = s.split(". ")
+        parts = [cevir(p + ".", d, depth + 1) for p in parts[:-1]] + [cevir(parts[-1], d, depth + 1)]
+        out = parts[0]
+        for part in parts[1:]:
+            out += (" " if out.endswith(".") else ". ") + part
+        return out
+    if p > 0:
+        return cevir(s[:p], d, depth + 1) + ": " + cevir(s[p + 2:], d, depth + 1)
+    return s
+
+
+# Bilerek Türkçe kalan ya da veri taşıyan iletiler: modül:ileti başı -> neden.
+FAIL_ALLOW = {
+    ("MakroAciklama", "Mükerrer gider kodu "): "dosya adı ve sayfa konumu veridir",
+    ("MakroAciklama", "Bölüm başlığı boş: "): "dosya adı ve hücre adresi veridir",
+    ("MakroPanel", " tam sayı olmalı."): "etiketler (Kapanış yılı, ayı, Rapor yılı) tam cümle olarak sözlükte",
+    ("MakroPanel", " sınır dışında."): "etiketler tam cümle olarak sözlükte",
+    ("MakroVeri", "Rapor|karsilastirma_butcesi: "): "yazılacak değerler Türkçe anahtar kelimedir",
+}
+
+
+def fail_message_checks(texts):
+    """İngilizce modda Fail iletileri çevrilebiliyor mu? İletiyi, koddaki T("…: " & errText) sarmalayıcılarıyla
+    birlikte cevir() ile çevirir; Türkçe harf kalırsa bildirir. Değişken parçalar örnek sayı (7) olur.
+    Windows denemesinde (7 Aralık 2026) 148 iletinin 78'i İngilizce arayüzde Türkçe kalıyordu."""
+    entries, _ = dictionary_entries()
+
+    def sample(parts, message=None):
+        out = ""
+        for kind, value in parts:
+            if kind == "lit":
+                out += value
+            elif value in ("vbCrLf", "vbLf", "vbNewLine"):
+                out += "\n"
+            elif message is not None and value in ("errText", "Err.Description"):
+                out += message
+            else:
+                out += "7"
+        return out
+
+    messages, wrappers = [], {"{MSG}"}
+    for name, text in texts.items():
+        if name.startswith("MakroDil"):
+            continue
+        for number, line in enumerate(text.splitlines(), 1):
+            code = line.split("'", 1)[0] if not line.lstrip().startswith("'") else ""
+            call = re.search(r"\bFail\s+(.+)$", code)
+            if call and '"' in call.group(1):
+                parts = _concat_parts(call.group(1))
+                literal = "".join(v for k, v in parts if k == "lit")
+                if not any(name == m and key in literal for (m, key) in FAIL_ALLOW):
+                    messages.append((f"{name}:{number}", sample(parts), line.strip()))
+            for wrap in re.finditer(r'T\(("[^)]*?(?:errText|Err\.Description)[^)]*)\)', code):
+                wrappers.add(sample(_concat_parts(wrap.group(1)), "{MSG}"))
+    problems = []
+    for where, message, line in messages:
+        for wrapper in sorted(wrappers):
+            out = cevir(wrapper.replace("{MSG}", message), entries)
+            if set(out) & _TURKCE:
+                problems.append(f"{where}: hata iletisi İngilizce modda Türkçe kalıyor ({out[:90]!r}): {line}")
+                break
+    return problems
+
+
 def modules():
     return sorted(SOURCE.glob("*.bas"))
 
@@ -275,6 +398,7 @@ def check():
     if not DICTIONARY_MODULE.exists() or DICTIONARY_MODULE.read_text(encoding="utf-8") != dictionary_module():
         problems.append("makro/vba/MakroDilSozluk.bas güncel değil: python tools/vba_araclari.py uret")
     problems += project_checks()
+    problems += fail_message_checks({p.stem: p.read_text(encoding="utf-8") for p in modules()})
     extra = {p.stem for p in TARGET.glob("*.bas")} - names
     problems += [f"vba_elle/{n}.bas kaynakta yok" for n in sorted(extra)]
     listed = set(re.findall(r'"(Makro\w+)"', INSTALLER.read_text(encoding="utf-8")))
