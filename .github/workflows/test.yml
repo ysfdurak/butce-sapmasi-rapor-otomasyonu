@@ -30,6 +30,8 @@ jobs:
           python-version: "3.13"
       - name: manifest.json güncel mi
         run: python tools/demo_manifest.py && git diff --exit-code demo/manifest.json
+      - name: İngilizce arayüz sözlüğü ve çeviri kuralları
+        run: node tools/dil-kontrol.mjs
 
   python:
     name: Python ${{ matrix.python }} / ${{ matrix.os }}

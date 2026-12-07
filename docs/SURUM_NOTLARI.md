@@ -1,5 +1,13 @@
 # Sürüm notları
 
+## V5.8.0 — Aralık 2026 (İngilizce arayüz)
+
+- **Arayüz İngilizce de açılır:** Masaüstü uygulaması ve tarayıcı demosu `?lang=en` ile İngilizce açılır; kenar çubuğunun altındaki "English / Türkçe" düğmesi dili değiştirir, seçim tarayıcıda saklanır. Sayılar İngilizce biçimde (1,234.56) yazılır. Kaynak kod ve Python hesap kodu değişmedi: `python/web/i18n.js`, ekrana yazılan her metni boyamadan önce `python/web/i18n-en.js` sözlüğüyle çevirir (MutationObserver). Sözlük anahtarı ekrandaki Türkçe metindir; değişen sayılar `{n}`, ay adları ve ay listeleri `{m}` yer tutucusuyla eşleşir. Eşleşme sırası: birebir, şablon, " · " parçaları, cümleler, "a: b". Dosya adı ve yol (".xlsx", "C:\\…") çevrilmez, çünkü kaynak dosyanın gerçek adıdır.
+- **Neden bu yol:** `app.js` yaklaşık 1.500 satır ve metinlerin çoğu HTML şablonlarının içinde; her metni bir çeviri işlevine sarmak büyük ve hataya açık bir değişiklik olurdu. Ekran katmanında çeviri, hesap kodunu ve Türkçe kullanımı hiç etkilemez; eksik bir metin Türkçe görünür, uygulama bozulmaz.
+- **Sınırlar:** Excel raporları (Rapor oluştur) Python'da üretildiği için Türkçe kalır; rapor penceresi bunu söyler. Kullanıcının yazdığı açıklamalar çevrilmez. Arama, ekranda görünen İngilizce adlarla da eşleşir.
+- **Desteklenen kaynak:** Girişteki anahtar yönlendirmesi dil seçimini (`?lang=en`) korur. Dil dosyaları masaüstü sunucusundan da anahtarla sunulur.
+- **Test:** `tools/dil-kontrol.mjs` (çeviri kuralları, 14 örnek ekran metni, her sözlük girdisinde yer tutucu sayısı), `python/tests/test_arayuz_dili.py` (yönlendirme dili korur; dil dosyaları yalnız oturumla sunulur). Elle: tüm sayfalar, kalem ayrıntısı, kontrol merkezi, kaynaklar, doğrulama ve rapor penceresi İngilizcede tarandı; kalan Türkçe metin yalnız dosya adları ve kullanıcı metni.
+
 ## V5.7.6 — Kasım 2026 (kurulum sonrası ilk açılış, anlaşılır hata metinleri)
 
 - **Panel "Kurulum bekleniyor"da kalmıyor:** Kurulum.vbs, makrolar kapalı ya da VBA projesine erişim kapalıyken paneli hazırlayamıyordu; kullanıcı Alt+F8 › PanelHazirla'yı bilmezse ay listesi ve düğmeler hiç gelmiyordu. Artık `MakroPanel.Auto_Open` dosya her açıldığında ay listesinin varlığına bakar, yoksa paneli kendisi hazırlar; olmazsa nedenini durum satırına yazar. Windows Excel'de denendi: liste silinip dosya kapatıldı, normal açılışta panel kendiliğinden kuruldu, durum "Hazır" oldu.

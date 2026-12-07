@@ -32,6 +32,8 @@ const filterNames = {
   year: "Yıl",
   month: "Ay",
 };
+// Ekrandaki dil (python/web/i18n.js); yalnız aramada çevrilmiş adlarla eşleşmek için
+const tx = (s) => (window.BUTCE_T ? window.BUTCE_T(String(s ?? "")) : String(s ?? ""));
 const palette = ["#4b7daf", "#8d6cb0", "#398c82", "#cb8640", "#b95872", "#6b8d45", "#586db5", "#468eaa"];
 let meta,
   data,
@@ -59,7 +61,7 @@ let commentReview = null,
 const fmt = (v, d = 2) =>
   v === null || v === undefined || !Number.isFinite(Number(v))
     ? "—"
-    : Number(v).toLocaleString("tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d });
+    : Number(v).toLocaleString(window.BUTCE_LOCALE || "tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d });
 const pct = (v) => (v === null || v === undefined ? "—" : fmt(v * 100) + "%");
 const esc = (s) =>
   String(s ?? "").replace(
@@ -637,7 +639,8 @@ function renderUnit() {
 function renderPriority() {
   const p = data.priority,
     filtered = p.rows.filter((r) =>
-      `${r.department} ${r.item} ${r.group}`
+      // Arama ekrandaki (çevrilmiş) adlarla da eşleşir
+      `${r.department} ${r.item} ${r.group} ${tx(r.department)} ${tx(r.item)} ${tx(r.group)}`
         .toLocaleLowerCase("tr")
         .includes(prioritySearch.toLocaleLowerCase("tr")),
     );
@@ -1352,7 +1355,11 @@ function commentVisible() {
           " " +
           r.oldNote +
           " " +
-          r.draft
+          r.draft +
+          " " +
+          tx(r.department) +
+          " " +
+          tx(r.item)
         ).toLocaleLowerCase("tr-TR");
       return (
         (!commentSearch || text.includes(commentSearch.toLocaleLowerCase("tr-TR"))) &&

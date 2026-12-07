@@ -331,24 +331,23 @@ class Handler(BaseHTTPRequestHandler):
         if path.path == "/" and self.headers.get("Host") == urlsplit(self.server.origin).netloc:
             token = parse_qs(path.query).get("token", [""])[0]
             if token and secrets.compare_digest(token, app.token):
+                # Anahtar adresten silinir; dil seçimi (?lang=en) korunur
+                lang = parse_qs(path.query).get("lang", [""])[0]
                 return self.send(
                     302,
                     b"",
                     headers={
-                        "Location": "/",
+                        "Location": "/?lang=" + lang if lang in ("tr", "en") else "/",
                         "Set-Cookie": "butce_session=" + app.token + "; HttpOnly; SameSite=Strict; Path=/",
                     },
                 )
         if not self.authorized():
             return self.send(403, {"error": "Yerel uygulamayı Baslat.bat ile açın."})
         try:
-            if path.path in ("/", "/app.js", "/style.css"):
-                name = {"/": "index.html", "/app.js": "app.js", "/style.css": "style.css"}[path.path]
-                kind = {
-                    "/": "text/html; charset=utf-8",
-                    "/app.js": "text/javascript; charset=utf-8",
-                    "/style.css": "text/css; charset=utf-8",
-                }[path.path]
+            static = {"/": "index.html", "/app.js": "app.js", "/style.css": "style.css", "/i18n.js": "i18n.js", "/i18n-en.js": "i18n-en.js"}
+            if path.path in static:
+                name = static[path.path]
+                kind = {"html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8"}[name.rsplit(".", 1)[1]]
                 return self.send(200, (BASE / "web" / name).read_bytes(), kind)
             if path.path == "/api/meta":
                 return self.send(200, app.meta())

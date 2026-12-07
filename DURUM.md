@@ -5,9 +5,9 @@ Her sürümde ya da doğrulamada güncellenir; `tools/durum-kontrol.mjs` CI'da t
 
 | Alan | Değer |
 |---|---|
-| **Sürüm** | 5.7.6 |
-| **Son doğrulama** | 2026-12-01 · GitHub proje denetim kaydı (GH-001…038) gözden geçirmesi, CI yeşil |
-| **Test** | `pytest` + VBA araç kontrolü + demo manifest denetimi |
+| **Sürüm** | 5.8.0 |
+| **Son doğrulama** | 2026-12-07 · V5.8.0 İngilizce arayüz: `?lang=en`, sözlük denetimi ve Python testleri (128) geçti; tüm ekranlar İngilizcede tarandı |
+| **Test** | `pytest` + VBA araç kontrolü + demo manifest denetimi + arayüz dili denetimi (`tools/dil-kontrol.mjs`) |
 | **Demo** | https://butce.ysfdurak.com/demo/ |
 | **Yayın** | Tarayıcı demosu Cloudflare; Python/Excel paketleri GitHub Releases |
 | **Bilinen sınır** | Gerçek kurum verisiyle pilot yok; VBA sürümü her değişiklikte Windows’ta elle denenmeli. |
