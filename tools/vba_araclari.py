@@ -121,6 +121,64 @@ def project_checks():
             msg = re.search(r"\bMsgBox\s*\(?\s*\"", code)
             if msg:
                 problems.append(f"{name}:{number}: MsgBox sabit metni T() ile çevrilmiyor: {line.strip()}")
+    problems += status_template_checks(texts)
+    return problems
+
+
+def _concat_parts(expr):
+    """VBA birleştirme ifadesini (a & "b" & c) üst düzey parçalara ayırır: ("lit", metin) ya da ("expr", kod)."""
+    parts, buf, in_str, depth, i = [], "", False, 0, 0
+    while i < len(expr):
+        ch = expr[i]
+        if in_str:
+            if ch == '"' and expr[i + 1:i + 2] == '"':
+                buf += '"'; i += 2; continue
+            if ch == '"':
+                in_str = False; parts.append(("lit", buf)); buf = ""
+            else:
+                buf += ch
+        elif ch == '"':
+            if buf.strip():
+                parts.append(("expr", buf.strip()))
+            buf, in_str = "", True
+        elif ch in "(":
+            depth += 1; buf += ch
+        elif ch == ")":
+            depth -= 1; buf += ch
+        elif ch == "&" and depth == 0:
+            if buf.strip():
+                parts.append(("expr", buf.strip()))
+            buf = ""
+        else:
+            buf += ch
+        i += 1
+    if buf.strip():
+        parts.append(("expr", buf.strip()))
+    return parts
+
+
+def status_template_checks(texts):
+    """Panel durum iletisi sayılarla birleştirilerek yazılıyorsa (PanelDurum "Tamamlandı. " & n & " dosya; " ...)
+    T() ancak sözlükte {n}'li şablon varsa çevirir. Windows denemesinde (7 Aralık 2026) "Tamamlandı. 5 dosya; 96 uyarı."
+    bu yüzden İngilizce arayüzde Türkçe kaldı. "a: b" biçimi (a sözlükte) ayrıca çevrildiği için muaf."""
+    entries, _ = dictionary_entries()
+    problems = []
+    for name, text in texts.items():
+        if name.startswith("MakroDil"):
+            continue
+        for number, line in enumerate(text.splitlines(), 1):
+            code = line.split("'", 1)[0] if not line.lstrip().startswith("'") else ""
+            call = re.match(r"\s*PanelDurum\s+(.+)$", code)
+            if not call:
+                continue
+            parts = _concat_parts(call.group(1))
+            if not any(kind == "expr" for kind, _ in parts) or not any(kind == "lit" for kind, _ in parts):
+                continue
+            if parts[0][0] == "lit" and parts[0][1].rstrip().endswith(":"):
+                continue
+            template = "".join(value if kind == "lit" else "{n}" for kind, value in parts)
+            if template not in entries:
+                problems.append(f"{name}:{number}: durum iletisinin şablonu sözlükte yok ({template!r}): {line.strip()}")
     return problems
 
 

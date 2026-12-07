@@ -180,6 +180,7 @@ Kapanıştan sonraki ay seçilemez	A month after the close cannot be chosen
 Seçili yıl bütçe yılı değil; bütçe karşılaştırmaları boş bırakılacak.	The selected year is not the budget year; budget comparisons will be left empty.
 Girdi kopyaları hazırlanıyor	Preparing input copies
 Seçilen kapanışta raporlanabilir gider bulunamadı. Kaynakları ve eşleştirmeleri kontrol edin.	No reportable costs found in the selected close. Check the sources and mappings.
+Tamamlandı. {n} dosya; {n} uyarı.	Done. {n} files; {n} warnings.
 Tamamlandı. {n} uyarı.	Done. {n} warnings.
 Tamamlandı. {n} uyarı. Kontrol dosyasını Ctrl+S ile kaydedin.	Done. {n} warnings. Save the control file with Ctrl+S.
 Raporlar kaydedildi:	Reports saved:
