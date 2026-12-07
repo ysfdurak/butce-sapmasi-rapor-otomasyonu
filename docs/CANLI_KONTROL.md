@@ -10,7 +10,7 @@ Kutular Windows'ta kullanıcı tarafından işaretlenmek üzere bilerek boştur.
 - [x] Yıl Sonu Tahmini direktörlük satırı: yıllık bütçe 4.108.586.425,59; tahmin 4.117.030.835,77; aylık ortalama gidiş 4.139.260.068,37. *(7 Aralık 2026: üç değer birebir aynı.)*
 - [x] Hacim ve Birim Maliyet direktörlük satırında hacim etkisi + birim maliyet etkisi = gerçekleşen − bütçe (8.444.410,18). *(7 Aralık 2026: 55.686.819,31 + (−47.242.409,13) = 8.444.410,18.)*
 - [x] **Kalem Ayrıntısı** (V5.6, makro): Gider kodu filtresinde 1 seçilince görünen satırların toplamı gerçekleşen 845.437.105,52, bütçe 843.367.397,13, hacim etkisi 13.648.730,22, birim maliyet etkisi −11.579.021,83, köprü farkı 0,00. Bölüm filtresi Giriş, kod 3: hacim −1.760.939,53, birim maliyet 1.879.419,62. *(7 Aralık 2026, sayfa verisinden süzülerek: tüm değerler birebir, köprü farkı 0. Excel filtresiyle elle denenmedi.)*
-- [ ] **Kalem Ayrıntısı** (Power Query şablonu): `B3`=1, `B4`=Tümü iken özet yukarıdaki değerlerle aynı; `B4`=Giriş, `B3`=3 iken aylık kaynak tablosunda 10 ay var.
+- [x] **Kalem Ayrıntısı** (Power Query şablonu): `B3`=1, `B4`=Tümü iken özet yukarıdaki değerlerle aynı; `B4`=Giriş, `B3`=3 iken aylık kaynak tablosunda 10 ay var. *(7 Aralık 2026, Windows 11 + Microsoft 365 Excel, gerçek Power Query motoru, örnek veri: B3=1, B4=Tümü: 843.367.397,13 / 845.437.105,52 / 13.648.730,22 / −11.579.021,83, köprü 0; B4=Giriş, B3=3: hacim −1.760.939,53, birim maliyet 1.879.419,62, aylık kaynak tablosunda Ocak–Ekim 10 ay.)*
 - [ ] Ayarlar.xlsx'te `onemlilik_tutari` 250.000 ve `onemlilik_orani` 0,05 yapınca önemli sapma sayısı artıyor; `onemlilik_orani` 10 yapınca açık hata mesajı çıkıyor.
 - [ ] Bir maliyet dosyasında bir tutarı metin olarak (`'1.234,56`) yazın: Kontrol ve Revizyon › Uyarılar'da hücre adresiyle "sayıya çevrildi" uyarısı var ve toplam değişmiyor.
 - [ ] Maliyet dosyasının en üstüne iki satır ekleyin: uyarıda `BF61` / `EZ60` önerisi görünüyor.
@@ -21,9 +21,9 @@ Kutular Windows'ta kullanıcı tarafından işaretlenmek üzere bilerek boştur.
 
 ## Makrosuz Power Query yolu
 
-- [ ] [Rehberdeki](POWER_QUERY.md) adımlarla sorgu şablonun `Veri!$A$1` hücresine yükleniyor; Kontrol Paneli'nde veri satırı > 0.
-- [ ] Genel Özet direktörlük toplamı (Ocak–Ekim): gerçekleşen 3.449.383.390,31, bütçe 3.440.938.980,13.
-- [ ] Kapsam = Depolama, ay seçimi değiştirilince tüm sayfalar yenilemeden güncelleniyor; Pano grafikleri değişiyor.
+- [x] [Rehberdeki](POWER_QUERY.md) adımlarla sorgu şablonun `Veri!$A$1` hücresine yükleniyor; Kontrol Paneli'nde veri satırı > 0. *(7 Aralık 2026, Windows 11 + Microsoft 365 Excel, gerçek Power Query motoru, örnek veri: Boş Sorgu › Gelişmiş Düzenleyici; sorgu `Butce_Veri.pq`'yi diskten okuyup `Expression.Evaluate` ile çalıştırdı (elle yapıştırmayla aynı kod, yalnız AyarDosyasi yolu değişti), gizlilik sorusu çıkmadı; Kapat ve Şuraya Yükle › `=Veri!$A$1`: 3.379 satır, kapanış Ekim 2026, 96 uyarı, 150 önemli sapma (makro raporuyla aynı), doğrulanamayan kontrol 0. İlk açılışta Power Query ".NET yükleniyor" ile ~1 dk bekledi.)*
+- [x] Genel Özet direktörlük toplamı (Ocak–Ekim): gerçekleşen 3.449.383.390,31, bütçe 3.440.938.980,13. *(7 Aralık 2026, Windows 11 + Microsoft 365 Excel, gerçek Power Query motoru, örnek veri: 3.449.383.390,31 / 3.440.938.980,13 birebir.)*
+- [x] Kapsam = Depolama, ay seçimi değiştirilince tüm sayfalar yenilemeden güncelleniyor; Pano grafikleri değişiyor. *(7 Aralık 2026, Windows 11 + Microsoft 365 Excel, gerçek Power Query motoru, örnek veri: Kapsam Depolama: önemli sapma 150→75, uyarı 96→24; "Yalnız kapanış ayı": yalnız Ekim, Genel Özet yalnız Depolama bölümleri ve toplamı (113.780.876,61), Pano aynı değerlerle güncellendi; yenileme gerekmedi.)*
 - [ ] Yeni ay dosyası klasöre konup **Tümünü Yenile** yapılınca kapanış ayı ve Revizyonlar güncelleniyor.
 
 ## Excel makro
