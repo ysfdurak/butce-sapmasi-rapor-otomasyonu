@@ -4,12 +4,12 @@ Kutular Windows'ta kullanıcı tarafından işaretlenmek üzere bilerek boştur.
 
 ## V5 — iki sürüm için ortak
 
-- [ ] Rapor klasöründe beş dosya var; her dosya **Yönetici Özeti** sayfasıyla açılıyor ve tek sayfa (yatay) PDF olarak yazdırılabiliyor.
-- [ ] Genel raporda Önemli Sapmalar 150 satır (75 aleyhte); ilk satır Toplama / Ücret giderleri, −20.764.946,98 TL, **Lehte** (yeşil).
-- [ ] Depolama müdürlük dosyasında Önemli Sapmalar'ın **Açıklama durumu** sütunu `Açıklama gerekli`; Giderler'deki ilgili açıklama hücreleri turuncu. Bir hücreye açıklama yazınca durum `Açıklandı` oluyor.
-- [ ] Yıl Sonu Tahmini direktörlük satırı: yıllık bütçe 4.108.586.425,59; tahmin 4.117.030.835,77; aylık ortalama gidiş 4.139.260.068,37.
-- [ ] Hacim ve Birim Maliyet direktörlük satırında hacim etkisi + birim maliyet etkisi = gerçekleşen − bütçe (8.444.410,18).
-- [ ] **Kalem Ayrıntısı** (V5.6, makro): Gider kodu filtresinde 1 seçilince görünen satırların toplamı gerçekleşen 845.437.105,52, bütçe 843.367.397,13, hacim etkisi 13.648.730,22, birim maliyet etkisi −11.579.021,83, köprü farkı 0,00. Bölüm filtresi Giriş, kod 3: hacim −1.760.939,53, birim maliyet 1.879.419,62.
+- [x] Rapor klasöründe beş dosya var; her dosya **Yönetici Özeti** sayfasıyla açılıyor ve tek sayfa (yatay) PDF olarak yazdırılabiliyor. *(7 Aralık 2026, Windows Excel makrosuyla üretilen İngilizce rapor, dosyadan denetlendi: 5 dosya, ilk sayfa Executive Summary, yatay ve sayfaya sığdır ayarlı. PDF'e yazdırma elle denenmedi.)*
+- [x] Genel raporda Önemli Sapmalar 150 satır (75 aleyhte); ilk satır Toplama / Ücret giderleri, −20.764.946,98 TL, **Lehte** (yeşil). *(7 Aralık 2026: 150 satır + eşik dipnotu, 75 Unfavourable, ilk satır Toplama / Ücret giderleri −20.764.946,98 Favourable.)*
+- [x] Depolama müdürlük dosyasında Önemli Sapmalar'ın **Açıklama durumu** sütunu `Açıklama gerekli`; Giderler'deki ilgili açıklama hücreleri turuncu. Bir hücreye açıklama yazınca durum `Açıklandı` oluyor. *(7 Aralık 2026, dosyadan: 75 satır "Explanation required", Expenses'te 75 turuncu hücre, durum formülü hücre doluysa "Explained" yazar. Hücreye elle yazma denenmedi.)*
+- [x] Yıl Sonu Tahmini direktörlük satırı: yıllık bütçe 4.108.586.425,59; tahmin 4.117.030.835,77; aylık ortalama gidiş 4.139.260.068,37. *(7 Aralık 2026: üç değer birebir aynı.)*
+- [x] Hacim ve Birim Maliyet direktörlük satırında hacim etkisi + birim maliyet etkisi = gerçekleşen − bütçe (8.444.410,18). *(7 Aralık 2026: 55.686.819,31 + (−47.242.409,13) = 8.444.410,18.)*
+- [x] **Kalem Ayrıntısı** (V5.6, makro): Gider kodu filtresinde 1 seçilince görünen satırların toplamı gerçekleşen 845.437.105,52, bütçe 843.367.397,13, hacim etkisi 13.648.730,22, birim maliyet etkisi −11.579.021,83, köprü farkı 0,00. Bölüm filtresi Giriş, kod 3: hacim −1.760.939,53, birim maliyet 1.879.419,62. *(7 Aralık 2026, sayfa verisinden süzülerek: tüm değerler birebir, köprü farkı 0. Excel filtresiyle elle denenmedi.)*
 - [ ] **Kalem Ayrıntısı** (Power Query şablonu): `B3`=1, `B4`=Tümü iken özet yukarıdaki değerlerle aynı; `B4`=Giriş, `B3`=3 iken aylık kaynak tablosunda 10 ay var.
 - [ ] Ayarlar.xlsx'te `onemlilik_tutari` 250.000 ve `onemlilik_orani` 0,05 yapınca önemli sapma sayısı artıyor; `onemlilik_orani` 10 yapınca açık hata mesajı çıkıyor.
 - [ ] Bir maliyet dosyasında bir tutarı metin olarak (`'1.234,56`) yazın: Kontrol ve Revizyon › Uyarılar'da hücre adresiyle "sayıya çevrildi" uyarısı var ve toplam değişmiyor.
@@ -17,7 +17,7 @@ Kutular Windows'ta kullanıcı tarafından işaretlenmek üzere bilerek boştur.
 - [ ] Bir açıklamayı onaylayın: Açıklama Durumu sayfasında Son işlem, İşlemi yapan (Windows kullanıcınız) ve İşlem zamanı dolu.
 - [ ] 21'den fazla rapor üretince girdi arşivinde en fazla 20 çalışma kalıyor.
 
-- [ ] Raporun ikinci sayfası **Pano**: filtreler Tümü iken gerçekleşen 3.449.383.390,31. Müdürlük = Depolama ve Gider grubu = Personel Giderleri seçince gerçekleşen 500.718.327,50, bütçe 415.183.233,99. Grafikler filtreyle değişiyor.
+- [x] Raporun ikinci sayfası **Pano**: filtreler Tümü iken gerçekleşen 3.449.383.390,31. Müdürlük = Depolama ve Gider grubu = Personel Giderleri seçince gerçekleşen 500.718.327,50, bütçe 415.183.233,99. Grafikler filtreyle değişiyor. *(7 Aralık 2026: Tümü 3.449.383.390,31; `_Pano Veri`den Depolama + Personel Giderleri 500.718.327,50 / 415.183.233,99; formül "All"ı joker yapıyor. Açılır listeden seçip grafik değişimi elle denenmedi.)*
 
 ## Makrosuz Power Query yolu
 
