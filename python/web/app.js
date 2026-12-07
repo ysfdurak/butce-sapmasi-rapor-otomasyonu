@@ -711,7 +711,7 @@ function mappingPreview(config) {
       m.kontrol_bolumu,
       m.endeks,
     ]),
-  )}</details><details><summary>Ana gider grupları</summary>${rawTable(["İlk indeks", "Son indeks", "Ana gider adı"], config.expenseGroups || [])}</details><details><summary>Gider birleştirme eşleştirmeleri</summary>${rawTable(["Kaynak indeks", "Rapor indeksi", "Rapor gider adı"], config.expenseMappings || [])}</details><details><summary>Okunmayacak ortak sayfalar</summary>${rawTable(
+  )}</details><details><summary>Ana gider grupları</summary>${rawTable(["İlk indeks", "Son indeks", "Ana gider adı"], config.expenseGroups || [], [0, 1])}</details><details><summary>Gider birleştirme eşleştirmeleri</summary>${rawTable(["Kaynak indeks", "Rapor indeksi", "Rapor gider adı"], config.expenseMappings || [], [0, 1])}</details><details><summary>Okunmayacak ortak sayfalar</summary>${rawTable(
     ["Sayfa"],
     (config.excludedSheets || []).map((n) => [n]),
   )}</details><p class="control-note">Bölüm, müdürlük, lokasyon, kontrol/endeks adları ve gider grupları ayar Excel’indeki tüm kayıtlardan okunur. Yeni bölümün kaynak sayfası ve eşleştirmesi eklendikten sonra yenilemek yeterlidir.</p>`;
@@ -763,11 +763,14 @@ function showAudit() {
   const a = data.audit;
   showModal(
     "Doğrulama ve revizyonlar",
-    `<p class="control-note">${a.revisions.length} geriye dönük alt gider/bütçe değişikliği · ${a.warnings.length} kaynak uyarısı. Kontroller yalnız dip toplamdadır.</p><details open><summary>Dip toplam kontrolleri</summary>${rawTable(["Kontrol bölümü", "Müdürlük", "Direktörlük", "Dönem", "Kaynak TL", "Kontrol TL", "Fark TL", "Sonuç", "Kaynak", "Bölümler"], a.checks)}</details><details><summary>Geriye dönük alt gider değişiklikleri</summary>${rawTable(["Yeni kapanış", "Etkilenen ay", "Müdürlük", "Bölüm", "Gider kodu", "Alt gider", "Tür", "Önce TL", "Sonra TL", "Değişiklik TL", "Eski kaynak", "Yeni kaynak"], a.revisions)}</details><details><summary>Kaynak uyarıları</summary>${rawTable(["Dönem", "Bölüm", "Dosya", "Uyarı"], a.warnings)}</details>`,
+    `<p class="control-note">${a.revisions.length} geriye dönük alt gider/bütçe değişikliği · ${a.warnings.length} kaynak uyarısı. Kontroller yalnız dip toplamdadır.</p><details open><summary>Dip toplam kontrolleri</summary>${rawTable(["Kontrol bölümü", "Müdürlük", "Direktörlük", "Dönem", "Kaynak TL", "Kontrol TL", "Fark TL", "Sonuç", "Kaynak", "Bölümler"], a.checks)}</details><details><summary>Geriye dönük alt gider değişiklikleri</summary>${rawTable(["Yeni kapanış", "Etkilenen ay", "Müdürlük", "Bölüm", "Gider kodu", "Alt gider", "Tür", "Önce TL", "Sonra TL", "Değişiklik TL", "Eski kaynak", "Yeni kaynak"], a.revisions, [4])}</details><details><summary>Kaynak uyarıları</summary>${rawTable(["Dönem", "Bölüm", "Dosya", "Uyarı"], a.warnings)}</details>`,
   );
 }
-function rawTable(headers, rows) {
-  return `<div class="scroll-table" tabindex="0"><table><thead><tr>${headers.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((v) => `<td>${typeof v === "number" ? fmt(v) : esc(v ?? "—")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+// codeCols: kod sütunları (ör. gider kodu) tutar gibi "1,00" değil "1" yazılır.
+function rawTable(headers, rows, codeCols = []) {
+  const cell = (v, i) =>
+    typeof v === "number" ? (codeCols.includes(i) && Number.isInteger(v) ? String(v) : fmt(v)) : esc(v ?? "—");
+  return `<div class="scroll-table" tabindex="0"><table><thead><tr>${headers.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((v, i) => `<td>${cell(v, i)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 function hover(cell, event) {
   const info = JSON.parse(cell.dataset.hover);
@@ -1321,7 +1324,7 @@ async function showTrace(department = "", code = null) {
       .map((g) => `<option value="${g.code}" ${g.code === code ? "selected" : ""}>${esc(g.name)}</option>`)
       .join(
         "",
-      )}</select></label></div><button id="traceRunBtn">Hesabı incele</button><p>${esc(r.formula)}</p><p>Gerçekleşen: ${fmt(r.actualTL)} TL · Bütçe: ${fmt(r.budgetTL)} TL · Sapma: ${fmt(r.gapTL)} TL · ${pct(r.rate)}</p>${r.missingDepartments.length ? `<div class="notice">Eksik kaynak: ${esc(r.missingDepartments.join(", "))}</div>` : ""}<details open><summary>Kaynak hücreleri · ${r.rows.length}</summary>${rawTable(["Bölüm", "Müdürlük", "Gider kodu", "Gider", "Tür", "Dönem", "Dosya", "Sayfa", "Hücre", "Değer TL"], r.rows)}</details><details><summary>Birim maliyet hesabı</summary>${rawTable(
+      )}</select></label></div><button id="traceRunBtn">Hesabı incele</button><p>${esc(r.formula)}</p><p>Gerçekleşen: ${fmt(r.actualTL)} TL · Bütçe: ${fmt(r.budgetTL)} TL · Sapma: ${fmt(r.gapTL)} TL · ${pct(r.rate)}</p>${r.missingDepartments.length ? `<div class="notice">Eksik kaynak: ${esc(r.missingDepartments.join(", "))}</div>` : ""}<details open><summary>Kaynak hücreleri · ${r.rows.length}</summary>${rawTable(["Bölüm", "Müdürlük", "Gider kodu", "Gider", "Tür", "Dönem", "Dosya", "Sayfa", "Hücre", "Değer TL"], r.rows, [2])}</details><details><summary>Birim maliyet hesabı</summary>${rawTable(
       [
         "Bölüm",
         "Yıl",
