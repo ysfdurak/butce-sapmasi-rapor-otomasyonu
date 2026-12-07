@@ -1725,13 +1725,24 @@ def build(rows=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--ornek", type=Path, help="örnek veriyle dolu kopyanın yolu")
-    parser.add_argument("--cikti", type=Path, default=ROOT / "powerquery" / "Butce_Rapor_Sablonu.xlsx")
+    parser.add_argument("--cikti", type=Path)
+    parser.add_argument("--dil", choices=["tr", "en"], default="tr", help="Şablon dili (en: tools/pq_dil.py)")
     args = parser.parse_args()
+
+    def dil(wb):
+        if args.dil == "en":
+            from pq_dil import to_english
+
+            to_english(wb)
+        return wb
+
     if args.ornek:
         from pq_veri import build as veri
 
-        build(veri(ROOT / "python" / "ornek" / "Ayarlar.xlsx")).save(args.ornek)
+        dil(build(veri(ROOT / "python" / "ornek" / "Ayarlar.xlsx"))).save(args.ornek)
         print("örnek:", args.ornek)
     else:
-        build().save(args.cikti)
-        print("şablon:", args.cikti)
+        name = "Butce_Rapor_Sablonu_EN.xlsx" if args.dil == "en" else "Butce_Rapor_Sablonu.xlsx"
+        out = args.cikti or ROOT / "powerquery" / name
+        dil(build()).save(out)
+        print("şablon:", out)

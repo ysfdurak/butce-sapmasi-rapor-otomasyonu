@@ -389,17 +389,26 @@ def _walk_chart(chart, fn_formula, fn_text):
                 tx.v = fn_text(tx.v)
 
 
-def _apply(book, renames, convert):
+def apply(book, renames, convert, literal=None, cells=None):
+    """Sayfa adlarını değiştirir ve metinleri çevirir.
+
+    convert: sabit hücre metni ve veri doğrulama iletileri; literal: formül içindeki "…" metinleri (varsayılan convert);
+    cells(ws): o sayfanın sabit hücreleri çevrilsin mi (varsayılan: kimlik sayfası dışında hepsi). Formüllerdeki sayfa
+    başvuruları her sayfada yeni adla yazılır; kimlik sayfasına hiç dokunulmaz.
+    """
+    literal = literal or convert
+    cells = cells or (lambda ws: True)
     for ws in book.worksheets:
         if ws.title in renames:
             ws.title = renames[ws.title]
 
     def formula(f):
-        return _literals(_rename_refs(f, renames), convert)
+        return _literals(_rename_refs(f, renames), literal)
 
     for ws in book.worksheets:
         if ws.title == INTERNAL:
             continue  # kimlik sayfası makine içindir (rapor türü, bölüm adları); VBA da okur
+        own = cells(ws)
         for row in ws.iter_rows():
             for cell in row:
                 v = cell.value
@@ -407,23 +416,26 @@ def _apply(book, renames, convert):
                     continue
                 if cell.data_type == "f" or v.startswith("="):
                     cell.value = formula(v)
-                else:
+                elif own:
                     new = convert(v)
                     if new != v:
                         cell.value = new
         for dv in ws.data_validations.dataValidation:
             if dv.formula1:
-                dv.formula1 = formula(dv.formula1) if dv.type != "list" or not dv.formula1.startswith('"') else (
-                    '"' + ",".join(convert(x) for x in dv.formula1.strip('"').split(",")) + '"'
-                )
-            for attr in ("prompt", "promptTitle", "error", "errorTitle"):
-                if getattr(dv, attr, None):
-                    setattr(dv, attr, convert(getattr(dv, attr)))
+                if dv.type == "list" and dv.formula1.startswith('"'):
+                    if own:
+                        dv.formula1 = '"' + ",".join(convert(x) for x in dv.formula1.strip('"').split(",")) + '"'
+                else:
+                    dv.formula1 = formula(dv.formula1)
+            if own:
+                for attr in ("prompt", "promptTitle", "error", "errorTitle"):
+                    if getattr(dv, attr, None):
+                        setattr(dv, attr, convert(getattr(dv, attr)))
         for rng in ws.conditional_formatting:
             for rule in rng.rules:
                 rule.formula = [formula(f) for f in (rule.formula or [])]
         for chart in getattr(ws, "_charts", []):
-            _walk_chart(chart, formula, convert)
+            _walk_chart(chart, formula, convert if own else (lambda t: t))
     for name in list(book.defined_names.values()):
         if name.attr_text:
             name.attr_text = _rename_refs(name.attr_text, renames)
@@ -444,7 +456,7 @@ def to_english(book):
     if language(book) == "en":
         return book
     renames = {ws.title: SHEETS[ws.title] for ws in book.worksheets if ws.title in SHEETS}
-    _apply(book, renames, tr)
+    apply(book, renames, tr)
     if INTERNAL in book.sheetnames:
         book[INTERNAL][LANG_CELL] = "dil=en"
     return book
@@ -459,6 +471,6 @@ def to_turkish(book):
     def back(text):
         return REVERSE.get(text, text)
 
-    _apply(book, renames, back)
+    apply(book, renames, back)
     book[INTERNAL][LANG_CELL] = None
     return book
