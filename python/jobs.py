@@ -6,10 +6,11 @@ from types import SimpleNamespace
 from datetime import datetime
 import shutil
 import butce
+import rapor_dili
 from note_review import report_text, PENDING, literal
 
 
-def report(data, year, months, output, notes=None, checkpoint=None):
+def report(data, year, months, output, notes=None, checkpoint=None, lang="tr"):
     checkpoint = checkpoint or (lambda *a: None)
     if not months:
         raise ValueError("En az bir ay seçin.")
@@ -40,6 +41,9 @@ def report(data, year, months, output, notes=None, checkpoint=None):
         checkpoint("Rapor dosyaları doğrulandı")
         if notes and year == data.budget_year:
             write_notes(actual, notes)
+        if lang == "en":
+            # Uygulamanın kontrolleri Türkçe adlarla bitti; yayından hemen önce rapor İngilizceye çevrilir.
+            butce.translate_reports(actual, lang)
         checkpoint("Tamamlanan raporlar yayımlanıyor")
         shutil.move(str(stage), str(final))
     return {"folder": str(final), "files": [str(final / p.name) for p in actual]}
@@ -163,7 +167,7 @@ def merge(general, managers, output):
     output = Path(output).expanduser().resolve()
     output.mkdir(parents=True, exist_ok=True)
     path = output / ("Direktorluk_Aciklamali_" + datetime.now().strftime("%Y%m%d_%H%M%S_%f") + ".xlsx")
-    butce.merge_explanations(Path(general), [Path(p) for p in managers], path)
+    lang = butce.merge_explanations(Path(general), [Path(p) for p in managers], path)
     from openpyxl import load_workbook
     from openpyxl.styles import Font
 
@@ -175,6 +179,8 @@ def merge(general, managers, output):
             for row in b["Alt Gider Açıklamaları"].iter_rows(min_row=2):
                 if row[3].value and "[Kontrol bekliyor" in str(row[3].value):
                     row[3].font = Font(color="C63842")
+        if lang == "en":
+            rapor_dili.to_english(b)
         butce.save_report(b, path)
     finally:
         b.close()

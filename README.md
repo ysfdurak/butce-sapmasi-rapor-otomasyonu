@@ -43,7 +43,7 @@ Python dashboard sayfaları Genel Durum, Personel, İşlem Adedi, Detay Durum, B
 
 ## Sentetik demo
 
-**English:** the browser demo and the desktop app open in English with `?lang=en` (https://butce.ysfdurak.com/demo/?lang=en) or the English button in the sidebar. Generated Excel reports stay in Turkish.
+**English:** the browser demo and the desktop app open in English with `?lang=en` (https://butce.ysfdurak.com/demo/?lang=en) or the English button in the sidebar. The Excel reports can be produced in English too (report language in the report window, or `--dil en` on the command line); names from the source files stay as they are.
 
 Örnek set tek direktörlük, dört müdürlük ve 12 bölüm içerir. Eylül ve Ekim 2026 kapanışlarının her birinde beş maliyet dosyası bulunur. Ekim kapanışı ve Ocak–Ekim seçimiyle beklenen gerçekleşen **3.449,38 milyon TL**, bütçe **3.440,94 milyon TL**, fark **−8,44 milyon TL**. Rapor akışı bir direktörlük geneli ve dört müdürlük dosyası üretir. [Başlangıç ve beklenen sonuçlar](docs/BASLANGIC.md)
 

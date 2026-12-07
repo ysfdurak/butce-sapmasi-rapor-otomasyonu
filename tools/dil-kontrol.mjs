@@ -39,7 +39,7 @@ const ornek = [
   ["Giriş, Tartım", "Receiving, Weighing"],
   ["Personel Giderleri · gider kodu 1 · 2026 · Önemlilik eşiği ≥ 1.000.000 TL ve ≥ %10 ·", "Personnel costs · cost code 1 · 2026 · Materiality threshold ≥ TL 1.000.000 and ≥ 10% ·"],
   ["1 bölüm × 1 yıl × ay 1, 2, 3: kaynak hücrelerin toplamı", "1 departments × 1 years × months 1, 2, 3: sum of the source cells"],
-  ["Aylar: Ocak, Şubat. Rapor kapsamı: ayar dosyasındaki tüm bölümler. Her müdürlük için ayrı dosya ve bir genel dosya oluşturulur.", "Months: January, February. Report scope: every department in the settings file. One file per division plus a general file are created (the Excel reports are in Turkish)."],
+  ["Aylar: Ocak, Şubat. Rapor kapsamı: ayar dosyasındaki tüm bölümler. Her müdürlük için ayrı dosya ve bir genel dosya oluşturulur.", "Months: January, February. Report scope: every department in the settings file. One file per division plus a general file are created. Names from the source files (departments, cost lines) stay as they are."],
   // Dosya adı ve yol çevrilmez
   ["Ekim 2026 - Dosya 1.xlsx", "Ekim 2026 - Dosya 1.xlsx"],
   ["/home/kullanici/ornek/Ekim 2026", "/home/kullanici/ornek/Ekim 2026"],

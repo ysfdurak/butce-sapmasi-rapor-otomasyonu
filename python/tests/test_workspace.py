@@ -185,7 +185,7 @@ class WorkspaceTests(unittest.TestCase):
         a.notes.save(self.base, [1], [{"department": "Giriş", "code": 1, "note": "İlk açıklama"}])
         results = []
 
-        def output(data, year, months, path, notes, checkpoint=None):
+        def output(data, year, months, path, notes, checkpoint=None, lang="tr"):
             results.append(
                 (
                     data.query({"filters": {"month": months}})["general"]["cards"]["actual"],

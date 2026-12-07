@@ -200,11 +200,13 @@ class Application:
                         original = previous["args"]
                         months = original["months"]
                         year = original["year"]
+                        lang = original.get("lang", "tr")
                         candidate = Dataset(snapshot, previous["closing"], progress=checkpoint)
                         candidate.identity = previous["dataset"]
                     else:
                         months = args["months"]
                         year = args["year"]
+                        lang = args.get("lang", "tr")
                         checkpoint("Güncel kaynaklar okunuyor")
                         candidate = Dataset(self.data.settings, self.data.closing, progress=checkpoint)
                     if (
@@ -214,6 +216,8 @@ class Application:
                         or any(type(m) is not int or not 1 <= m <= 12 for m in months)
                     ):
                         raise ValueError("Rapor yılı ve ayları geçersiz.")
+                    if lang not in ("tr", "en"):
+                        raise ValueError("Rapor dili geçersiz.")
                     # Read sources again so monthly revisions are reflected in the exported reports.
                     frozen_notes = (
                         {
@@ -228,14 +232,14 @@ class Application:
                     run_id, snapshot = self.workspace.capture(
                         candidate,
                         kind,
-                        {"year": year, "months": sorted(set(months)), "output": args["output"]},
+                        {"year": year, "months": sorted(set(months)), "output": args["output"], "lang": lang},
                         checkpoint,
                         notes=frozen_notes,
                     )
                     frozen = Dataset(snapshot, candidate.closing, progress=checkpoint)
                     frozen.identity = candidate.identity
                     result = jobs.report(
-                        frozen, year, sorted(set(months)), args["output"], frozen_notes, checkpoint=checkpoint
+                        frozen, year, sorted(set(months)), args["output"], frozen_notes, checkpoint=checkpoint, lang=lang
                     )
                     result["runId"] = run_id
                     self.workspace.finish(run_id, "done", result)
