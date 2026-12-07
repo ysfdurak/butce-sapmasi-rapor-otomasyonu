@@ -108,6 +108,19 @@ def project_checks():
     for action in sorted(actions):
         if action.lower() not in public:
             problems.append(f"Düğme makrosu bulunamadı veya Private: {action}")
+    # İngilizce arayüz: düğme yazısı ve ileti kutusu metni T() ile çevrilmeli. Windows denemesinde (7 Aralık 2026)
+    # düğme yazıları bu yüzden Türkçe kalmıştı. İki dilli sabit yazılar (English / Türkçe) bilerek muaf.
+    for name, text in texts.items():
+        if name.startswith("MakroDil"):
+            continue
+        for number, line in enumerate(text.splitlines(), 1):
+            code = line.split("'", 1)[0] if not line.lstrip().startswith("'") else ""
+            caption = re.search(r"\.Caption\s*=\s*(.+)", code)
+            if caption and not caption.group(1).lstrip().startswith("T(") and "English / Türkçe" not in caption.group(1):
+                problems.append(f"{name}:{number}: düğme yazısı T() ile çevrilmiyor: {line.strip()}")
+            msg = re.search(r"\bMsgBox\s*\(?\s*\"", code)
+            if msg:
+                problems.append(f"{name}:{number}: MsgBox sabit metni T() ile çevrilmiyor: {line.strip()}")
     return problems
 
 
