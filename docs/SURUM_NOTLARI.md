@@ -1,5 +1,9 @@
 # Sürüm notları
 
+## Yayınlanmamış
+
+- **Baslat.bat bozuk Python'u atlıyor (Windows denemesi, 7 Aralık 2026):** Anaconda Python, Anaconda Prompt dışında açılınca `_sqlite3` DLL'ini bulamıyor; uygulama ham hatayla kapanıyordu. `Baslat.bat` artık her aday Python'da (`py -3.13`, `py -3.14`, `py -3`, `python`) önce `import sqlite3` dener, çalışmayanı atlar; hiçbiri çalışmazsa Anaconda Prompt'tan çalıştırma ya da python.org'dan kurma adımlarını yazar. `bootstrap.py` de aynı durumda traceback yerine ne yapılacağını gösterir (ayrıntı `Baslatma_Hatasi.txt`'te). Windows'ta yeni ileti denendi. Test: `tests/test_bootstrap.py` (düzeltme olmadan düşüyor).
+
 ## V5.9.0 — Aralık 2026 (OPEX / ciro öne çıktı, makro bakım modunda)
 
 - **OPEX / ciro Genel durumda:** Oran önceden yalnız Bölüm analizi sekmesinde ikinci düğmenin ("OPEX / ciro oranı") arkasındaydı; kullanıcı bulamadı. Genel durum sayfasına "OPEX / şirket cirosu" bölümü eklendi: gerçekleşen ve bütçe oranı, önceki yıla ve bütçeye göre iyileşme (oran düştükçe olumlu, yeşil). "Bölüm bazında OPEX / ciro →" düğmesi Bölüm analizini doğrudan oran görünümünde açar. Değerler Bölüm analizindeki tablonun genel toplam satırıdır (aynı hesap, ayrı bir hesap yok). Ciro yoksa ne yapılacağını yazar. İngilizcesi sözlükte.
