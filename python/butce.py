@@ -215,6 +215,32 @@ def positioned_columns(sheet, cfg, closing):
     return actual, budget
 
 
+def sheet_columns(sheet, cfg, closing):
+    """Sayfaya uyan maliyet ayarı ve sütunları: (ayar, gerçekleşen, bütçe).
+
+    Ayardaki konum bu sayfada tutmazsa read_cost ile aynı kural uygulanır: konum sayfadan
+    yeniden bulunur. Böylece personel, işlem adedi, birim maliyet ve hesap izleme okumaları da
+    kaymış sayfada kaynak okumasıyla aynı hücreleri kullanır (7 Aralık 2026 Windows canlı
+    kontrolü: en üste iki satır eklenince kaynak okuması uyarıyla geçiyor, bu okumalar ham
+    "Bütçe başlığı bulunamadı" hatasıyla tüm uygulamayı durduruyordu).
+    """
+    try:
+        return (cfg, *positioned_columns(sheet, cfg, closing))
+    except ValueError as error:
+        import konum
+
+        found = konum.cost_layout(sheet)
+        changed = {k: v for k, v in found.items() if cfg.get(k) != v}
+        if "tarih_baslangici" not in found or not changed:
+            hint = layout_hint(sheet, cfg)
+            raise ValueError(f"{error}. {hint}" if hint else str(error)) from error
+        local = {**cfg, **found}
+        try:
+            return (local, *positioned_columns(sheet, local, closing))
+        except ValueError:
+            raise error from None
+
+
 def item_count(cfg):
     """Gider kalemi sayısı: ayar yoksa dip toplam satırına kadar, o da yoksa 27. VBA: MakroOrtak.ItemCount."""
     if cfg.get("gider_kalem_sayisi"):

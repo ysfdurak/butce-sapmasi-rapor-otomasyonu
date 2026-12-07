@@ -406,6 +406,10 @@ p {
   align-items: center;
   min-height: 330px;
 }
+/* Esnek kutu SVG'yi sıkıştırmasın: grafik kendi genişliğinde kalır, dar ekranda yatay kayar. */
+.trend-panel .chart svg {
+  flex: none;
+}
 .chart text {
   font-size: 12px;
   fill: #71828e;

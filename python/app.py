@@ -35,9 +35,33 @@ class Application:
         with self.notes.connect() as c:
             c.execute("CREATE TABLE IF NOT EXISTS preferences (key TEXT PRIMARY KEY,value TEXT)")
         saved = self.preference("startup", {})
-        settings = Path(settings or saved.get("settings") or BASE / "ornek/Ayarlar.xlsx")
+        explicit = settings is not None
+        default = BASE / "ornek/Ayarlar.xlsx"
+        settings = Path(settings or saved.get("settings") or default)
         if not settings.is_file():
-            settings = BASE / "ornek/Ayarlar.xlsx"
+            settings = default
+        # Hatırlanan ayar dosyası bozuksa (ör. geçersiz önemlilik oranı) uygulama hiç açılmıyor,
+        # kullanıcı da arayüzden düzeltemiyordu (7 Aralık 2026 Windows canlı kontrolü). Örnek
+        # ayarlarla açılır, ne olduğu ekranın üstünde yazar; Kaynaklar'dan düzeltilip yeniden seçilir.
+        self.startup_notice = None
+        try:
+            self._open(settings, closing, saved)
+        except Exception as error:
+            if explicit or settings.resolve() == default.resolve():
+                raise
+            self.startup_notice = (
+                f"Son kullanılan ayar dosyası açılamadı ({settings}): {error} "
+                "Uygulama örnek ayarlarla açıldı. Dosyayı düzeltip Kaynaklar'dan yeniden seçin."
+            )
+            self._open(default, None, {})
+        self.executor = ThreadPoolExecutor(max_workers=1)
+        self.lock = threading.Lock()
+        self.job = None
+        self.workspace = workspace.Workspace(self)
+        self.downloads = {}
+        self.token = secrets.token_urlsafe(32)
+
+    def _open(self, settings, closing, saved):
         if closing is None:
             if saved.get("settings") == str(settings.resolve()) and saved.get("closing"):
                 closing = tuple(saved["closing"])
@@ -56,12 +80,6 @@ class Application:
                     raise ValueError("Kaynak adlarında yıl/ay bulunamadı.")
                 closing = max(periods)
         self.data = Dataset(settings, closing)
-        self.executor = ThreadPoolExecutor(max_workers=1)
-        self.lock = threading.Lock()
-        self.job = None
-        self.workspace = workspace.Workspace(self)
-        self.downloads = {}
-        self.token = secrets.token_urlsafe(32)
 
     def preference(self, key, default=None):
         with self.notes.connect() as c:
@@ -82,6 +100,7 @@ class Application:
 
     def meta(self):
         meta = self.data.meta()
+        meta["startupNotice"] = self.startup_notice
         meta["savedFilters"] = configuration.reconcile_selection(
             self.preference("filters", None),
             self.preference("filterOptions", meta["options"]),
@@ -155,6 +174,7 @@ class Application:
                     candidate = Dataset(args["settings"], closing, progress=checkpoint)
                     checkpoint("Kaynaklar doğrulandı")
                     self.data = candidate
+                    self.startup_notice = None
                     self.save_preference(
                         "startup", {"settings": str(candidate.settings), "closing": list(candidate.closing)}
                     )
@@ -170,6 +190,7 @@ class Application:
                         Dataset,
                     )
                     self.data = candidate
+                    self.startup_notice = None
                     self.save_preference(
                         "startup", {"settings": str(candidate.settings), "closing": list(candidate.closing)}
                     )
@@ -189,6 +210,7 @@ class Application:
                         lambda p, c: Dataset(p, c, progress=checkpoint),
                     )
                     self.data = candidate
+                    self.startup_notice = None
                     result = {
                         "message": "Tablo düzeni doğrulandı ve kaydedildi.",
                         "backup": backup,
@@ -245,6 +267,7 @@ class Application:
                     self.workspace.finish(run_id, "done", result)
                     if kind == "report":
                         self.data = candidate
+                        self.startup_notice = None
                     self.save_preference("output", args["output"])
                     result["meta"] = self.meta()
                 elif kind == "import":
@@ -495,8 +518,9 @@ class Handler(BaseHTTPRequestHandler):
                 mode = args.get("mode", "file")
                 if mode not in ("file", "files", "folder"):
                     raise ValueError("Geçersiz dosya seçimi.")
+                title = " ".join(str(args.get("title") or "").split())[:80]
                 result = subprocess.run(
-                    [sys.executable, str(BASE / "dialog.py"), mode],
+                    [sys.executable, str(BASE / "dialog.py"), mode, title],
                     capture_output=True,
                     text=True,
                     encoding="utf-8",
