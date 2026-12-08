@@ -40,7 +40,7 @@ Kendi verinizle çalışacaksanız `-Ayar` kendi `Ayarlar.xlsx` dosyanızın tam
 | `-Kapanis "2026-09"` | En son değil, belirli bir kapanış |
 | `-Goster` | Excel'i görünür açar; adımları izlemek için |
 
-**Adım 3 — Veriyi yükleyin.** Betik bittiğinde dosya kendiliğinden açılır; **Veri › Tümünü Yenile**'ye basın (örnek veriyle 1–2 dakika). Kurulum yapıyı (sorgular, ilişkiler, ölçüler, Pano) birkaç dakikada kurar ama maliyet dosyalarını okuyan Gider ve Adet tablolarını boş bırakır: betik üzerinden yüklenince Excel bu tablolarda dakikalarca bekliyordu, aynı yükleme menüden çok daha hızlı. Yenileme bitince **Pano** sayfasında kartlar, müdürlük tablosu ve aylık grafik dolu olmalı. Örnek veriyle **Gerçekleşen 3.449.383.390**, **Bütçe 3.440.938.980**, **Önemli Sapma Sayısı 150** görünür. Bütün beklenen değerler [MODEL_BEKLENEN.md](MODEL_BEKLENEN.md) sayfasında.
+**Adım 3 — Veriyi yükleyin.** Betik bittiğinde dosya kendiliğinden açılır; **Veri › Tümünü Yenile**'ye basın (örnek veriyle 1–2 dakika). Kurulum yapıyı (sorgular, ilişkiler, ölçüler, Pano) birkaç dakikada kurar ama tabloları boş bırakır: betik üzerinden yüklenince Excel her tabloda dakikalarca bekliyordu, aynı yükleme menüden ve Tümünü Yenile ile çok daha hızlı. Yenileme bitince **Pano** sayfasında kartlar, müdürlük tablosu ve aylık grafik dolu olmalı. Örnek veriyle **Gerçekleşen 3.449.383.390**, **Bütçe 3.440.938.980**, **Önemli Sapma Sayısı 150** görünür. Bütün beklenen değerler [MODEL_BEKLENEN.md](MODEL_BEKLENEN.md) sayfasında.
 
 Çıkan dosyada **makro yoktur**. Betik yalnız kurulum sırasında, sizin bilgisayarınızda çalışır.
 

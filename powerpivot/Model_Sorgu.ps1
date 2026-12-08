@@ -10,10 +10,10 @@
 # yüklenince Gider tablosu 45 sn'de 26.208 satır geldi). Sorgu metni çalışma kitabının içindedir; depodaki .pq
 # dosyalarına sonradan ihtiyaç yoktur.
 #
-# Kurulumda ağır tablolar boş kurulur: maliyet dosyalarını okuyan tablolar (Gider, Adet) betik (COM) üzerinden
-# yüklenince Excel dakikalarca bekliyor ve "OLE eylemi bekleniyor" iletisi açıyordu; aynı sorgu menüden
-# (Veri › Tümünü Yenile) 45 sn sürdü. Model_Kur.ps1 bu tabloları önce Model-BosTablo ile kurar, yapı bitince
-# sorgu metnini gerçeğiyle değiştirir (metin değişikliği yükleme başlatmaz); veri ilk "Tümünü Yenile" ile gelir.
+# Kurulumda tablolar boş kurulur: betik (COM) üzerinden başlatılan her Power Query yüklemesi Excel'de dakikalarca
+# bekledi ("OLE eylemi bekleniyor"; ağır Gider de hafif Bölüm de), aynı sorgular menüden ve Veri › Tümünü Yenile
+# ile hızlı çalıştı (Gider 45 sn). Model_Kur.ps1 tabloları önce Model-BosTablo ile kurar, ilişki/ölçü/Pano bitince
+# sorgu metinlerini gerçeğiyle değiştirir (metin değişikliği yükleme başlatmaz); veri ilk "Tümünü Yenile" ile gelir.
 # (Sorgu içinde Excel.CurrentWorkbook ile "kurulum mu?" denetimi Excel'in gizlilik denetimine takıldı.)
 
 function Model-Bloklari([string]$Veri, [string]$Sorgu) {
@@ -47,10 +47,21 @@ function Model-Agir([string]$Veri, [string]$Sorgu) {
     return [bool]($b -contains "GiderBlok" -or $b -contains "AdetBlok")
 }
 
-function Model-BosTablo($Sutunlar) {
-    # #table(type table [#"Bölüm" = text, ...], {}) — model.json'daki sütun adları ve M türleri.
+function Model-BosTablo($Sutunlar, [hashtable]$Ornek = $null) {
+    # #table(type table [#"Bölüm" = text, ...], {...}) — model.json'daki sütun adları ve M türleri.
+    # $Ornek verilirse tek bir yer tutucu satır eklenir (Takvim: Pano süzgeçleri "Bu yıl" ve "Kapandı" üyelerini ister).
     $alanlar = ($Sutunlar | ForEach-Object { '#"' + $_.ad.Replace('"', '""') + '" = ' + $_.tur }) -join ", "
-    return "#table(type table [" + $alanlar + "], {})"
+    $satirlar = ""
+    if ($Ornek) {
+        $degerler = $Sutunlar | ForEach-Object {
+            if ($Ornek.ContainsKey($_.ad)) { '"' + $Ornek[$_.ad] + '"' }
+            elseif ($_.tur -eq "text") { '""' }
+            elseif ($_.tur -eq "date") { '#date(2000, 1, 1)' }
+            else { '0' }
+        }
+        $satirlar = "{" + ($degerler -join ", ") + "}"
+    }
+    return "#table(type table [" + $alanlar + "], {" + $satirlar + "})"
 }
 
 function Model-Sarili([string]$Ic) {

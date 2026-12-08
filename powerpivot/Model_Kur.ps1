@@ -75,12 +75,11 @@ try {
     foreach ($t in $model.tablolar) {
         Adim "Model tablosu: $($t.ad)"
         $ham = Oku $t.sorgu
-        $sorgu = Model-Sarili (Model-Ic $veri $ham)
-        if (Model-Agir $veri $ham) {
-            # Ağır tablo: önce boş (doğru türde) kurulur, gerçek metin sonda yazılır (Model_Sorgu.ps1).
-            $gercek[$t.ad] = $sorgu
-            $sorgu = Model-BosTablo $t.sutunlar
-        }
+        # Önce boş (doğru türde) kurulur, gerçek metin sonda yazılır; veri Tümünü Yenile ile gelir (Model_Sorgu.ps1).
+        $gercek[$t.ad] = Model-Sarili (Model-Ic $veri $ham)
+        $ornek = $null
+        if ($t.ad -eq "Takvim") { $ornek = @{ "Dönem" = "Bu yıl"; "Ay Durumu" = "Kapandı" } }
+        $sorgu = Model-BosTablo $t.sutunlar $ornek
         [void](Com { $wb.Queries.Add($t.ad, $sorgu, $t.aciklama) })
         $baglanti = "OLEDB;Provider=Microsoft.Mashup.OleDb.1;Data Source=`$Workbook`$;Location=`"$($t.ad)`";Extended Properties=`"`""
         [void](Com { $wb.Connections.Add2("Sorgu - $($t.ad)", $t.aciklama, $baglanti, "SELECT * FROM [$($t.ad)]", 2, $true, $false) } 900)
@@ -176,7 +175,7 @@ try {
     }
     $pano.Columns.Item("A:Z").ColumnWidth = 13
 
-    Adim "Gider ve Adet sorguları gerçek metinle değiştiriliyor (veri Tümünü Yenile ile gelir)"
+    Adim "Sorgular gerçek metinle değiştiriliyor (veri Tümünü Yenile ile gelir)"
     foreach ($ad in $gercek.Keys) {
         $metin = $gercek[$ad]
         Com { $wb.Queries.Item($ad).Formula = $metin }
