@@ -6,7 +6,7 @@ Her sürümde ya da doğrulamada güncellenir; `tools/durum-kontrol.mjs` CI'da t
 | Alan | Değer |
 |---|---|
 | **Sürüm** | 5.9.0 |
-| **Son doğrulama** | 2026-12-07 · V5.9.0 OPEX / ciro Genel durumda (TR/EN tarayıcıda denendi); makro İngilizcesi Windows Excel'de denendi (sentetik test 188/188, rapor sayfaları İngilizce); V5.8.0 İngilizce rapor: örnek rapor TR/EN LibreOffice'te yeniden hesaplandı, 102.696 formül aynı |
+| **Son doğrulama** | 2026-12-08 · tarayıcı demosu: CDN engelinde TR/EN anlaşılır başlatma iletisi, telefonda 44 px düğmeler; ortak ajan (gezgin, telefon, erişilebilirlik) 0 bulgu; 146 Python testi, dil denetimi geçti · önceki: 2026-12-07 · V5.9.0 OPEX / ciro Genel durumda (TR/EN tarayıcıda denendi); makro İngilizcesi Windows Excel'de denendi (sentetik test 188/188, rapor sayfaları İngilizce); V5.8.0 İngilizce rapor: örnek rapor TR/EN LibreOffice'te yeniden hesaplandı, 102.696 formül aynı |
 | **Test** | `pytest` + VBA araç kontrolü + demo manifest denetimi + arayüz dili denetimi (`tools/dil-kontrol.mjs`) |
 | **Demo** | https://butce.ysfdurak.com/demo/ |
 | **Yayın** | Tarayıcı demosu Cloudflare; Python/Excel paketleri GitHub Releases |
