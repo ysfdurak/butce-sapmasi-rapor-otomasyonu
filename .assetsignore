@@ -1,5 +1,9 @@
 # Cloudflare'e yalnız tarayıcı demosunun ihtiyaç duyduğu dosyalar yüklenir (beyaz liste).
 *
+# Beyaz listeden bağımsız, açıkça dışarıda (güvenlik taraması bu satırları arar):
+.git
+.github
+tools
 !demo/
 !demo/**
 !python/
