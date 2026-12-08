@@ -42,6 +42,11 @@ jobs:
             $hatalar = $null
             [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$hatalar)
             foreach ($h in $hatalar) { Write-Host "$($_.Name):$($h.Extent.StartLineNumber) $($h.Message)"; $sorun++ }
+            $b = [IO.File]::ReadAllBytes($_.FullName)
+            $bom = $b.Length -ge 3 -and $b[0] -eq 0xEF -and $b[1] -eq 0xBB -and $b[2] -eq 0xBF
+            if (-not $bom -and ($b | Where-Object { $_ -gt 127 } | Select-Object -First 1)) {
+              Write-Host "$($_.Name): Türkçe karakter var ama UTF-8 BOM yok (Windows PowerShell 5.1 ANSI okur)"; $sorun++
+            }
           }
           if ($sorun) { exit 1 }
           Write-Host "Tüm .ps1 dosyaları ayrıştırıldı."
