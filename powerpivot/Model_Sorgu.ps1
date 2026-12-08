@@ -1,4 +1,4 @@
-# Veri modeli sorgularının Excel'e kurulan metnini üretir. Model_Kur.ps1 ve CI (tools/pqtest/model_calistir.ps1)
+﻿# Veri modeli sorgularının Excel'e kurulan metnini üretir. Model_Kur.ps1 ve CI (tools/pqtest/model_calistir.ps1)
 # aynı işlevleri kullanır; böylece CI tam olarak kurulan sorguyu gerçek M motorunda dener.
 #
 # Neden böyle (Windows denemesi, 8 Aralık 2026): Model tabloları ayrı bir Butce_Veri sorgusuna başvurunca
