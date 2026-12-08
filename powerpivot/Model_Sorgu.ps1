@@ -10,10 +10,11 @@
 # yüklenince Gider tablosu 45 sn'de 26.208 satır geldi). Sorgu metni çalışma kitabının içindedir; depodaki .pq
 # dosyalarına sonradan ihtiyaç yoktur.
 #
-# Kurulumda ağır tablolar boş gelir: maliyet dosyalarını okuyan tablolar (Gider, Adet) betik (COM) üzerinden
-# yüklenince Excel her çağrıda dakikalarca bekliyor ve "OLE eylemi bekleniyor" iletisi açıyordu; aynı sorgu
-# menüden (Veri › Tümünü Yenile) 45 sn sürdü. Bu yüzden kurulum çalışma kitabında _Kurulum adlı bir aralık
-# varken bu tablolar doğru türde ama boş döner; betik aralığı sonunda siler, veri ilk "Tümünü Yenile" ile gelir.
+# Kurulumda ağır tablolar boş kurulur: maliyet dosyalarını okuyan tablolar (Gider, Adet) betik (COM) üzerinden
+# yüklenince Excel dakikalarca bekliyor ve "OLE eylemi bekleniyor" iletisi açıyordu; aynı sorgu menüden
+# (Veri › Tümünü Yenile) 45 sn sürdü. Model_Kur.ps1 bu tabloları önce Model-BosTablo ile kurar, yapı bitince
+# sorgu metnini gerçeğiyle değiştirir (metin değişikliği yükleme başlatmaz); veri ilk "Tümünü Yenile" ile gelir.
+# (Sorgu içinde Excel.CurrentWorkbook ile "kurulum mu?" denetimi Excel'in gizlilik denetimine takıldı.)
 
 function Model-Bloklari([string]$Veri, [string]$Sorgu) {
     # Model sorgusunun süzdüğü Tablo değerlerini Butce_Veri'deki blok adlarına çevirir.
@@ -52,14 +53,10 @@ function Model-BosTablo($Sutunlar) {
     return "#table(type table [" + $alanlar + "], {})"
 }
 
-function Model-Sarili([string]$Ic, $Sutunlar = $null) {
+function Model-Sarili([string]$Ic) {
     # M metin değişmezi: " → "", #( → #(#)(, satır sonu → #(cr,lf).
     $m = $Ic.Replace('"', '""').Replace('#(', '#(#)(').Replace("`r`n", "`n").Replace("`n", '#(cr,lf)')
-    $ifade = "Expression.Evaluate(""" + $m + """, #shared)"
-    $bas = "// Bütçe Sapması veri modeli tablosu. Kaynak: powerquery/Butce_Veri.pq + powerquery/model (Model_Kur.ps1 üretti).`r`n" +
-        "// Expression.Evaluate: Excel'in gizlilik denetimi sorguyu bölmesin diye (docs/POWER_PIVOT.md › Nasıl çalışır).`r`n"
-    if (-not $Sutunlar) { return $bas + $ifade }
-    return $bas + "// Kurulum sırasında (_Kurulum aralığı varken) boş döner; veri ilk Veri › Tümünü Yenile ile gelir.`r`n" +
-        "let`r`n    Kurulum = try List.Contains(Excel.CurrentWorkbook()[Name], ""_Kurulum"") otherwise false`r`nin`r`n" +
-        "    if Kurulum then " + (Model-BosTablo $Sutunlar) + " else " + $ifade
+    return "// Bütçe Sapması veri modeli tablosu. Kaynak: powerquery/Butce_Veri.pq + powerquery/model (Model_Kur.ps1 üretti).`r`n" +
+        "// Expression.Evaluate: Excel'in gizlilik denetimi sorguyu bölmesin diye (docs/POWER_PIVOT.md › Nasıl çalışır).`r`n" +
+        "Expression.Evaluate(""" + $m + """, #shared)"
 }

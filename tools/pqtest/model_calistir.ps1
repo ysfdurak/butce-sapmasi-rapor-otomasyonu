@@ -27,7 +27,7 @@ $model = Get-Content -Raw -Encoding UTF8 (Join-Path $kok "powerpivot/model.json"
 foreach ($t in $model.tablolar) {
     $sorgu = Get-Content -Raw -Encoding UTF8 (Join-Path $kok $t.sorgu)
     # Excel'e kurulan metnin aynısı (Model_Kur.ps1): yalnız gerekli bloklar, Expression.Evaluate sarmalı.
-    $birlesik = Model-Sarili (Model-Ic $veri $sorgu) $(if (Model-Agir $veri $sorgu) { $t.sutunlar } else { $null })
+    $birlesik = Model-Sarili (Model-Ic $veri $sorgu)
     $ad = "Model_" + ($t.ad -replace '[^A-Za-z]', '_') + "_" + $(if ($Kapanis) { $Kapanis } else { "son" }) + "_" + $Mudurluk
     Write-Host "== $($t.ad)"
     PQTest-Calistir $birlesik $ad (Join-Path $Klasor ($t.ad + ".json"))

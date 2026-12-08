@@ -68,17 +68,19 @@ try {
     while ((Com { $wb.Worksheets.Count }) -gt 1) { Com { $wb.Worksheets.Item($wb.Worksheets.Count).Delete() } }
     $pano = Com { $wb.Worksheets.Item(1) }
     Com { $pano.Name = "Pano" }
-    # Kurulum işareti: ağır tablolar (Gider, Adet) bu aralık varken boş yüklenir (Model_Sorgu.ps1). Sonda silinir.
-    $isaret = Com { $wb.Worksheets.Add() }
-    Com { $isaret.Name = "_Kurulum" }
-    Com { $isaret.Range("A1").Value2 = 1 }
-    [void](Com { $wb.Names.Add("_Kurulum", "='_Kurulum'!`$A`$1") })
+
 
     # ------------------------------------------------------------------ 1. Sorgular ve Veri Modeli
+    $gercek = @{}
     foreach ($t in $model.tablolar) {
         Adim "Model tablosu: $($t.ad)"
         $ham = Oku $t.sorgu
-        $sorgu = Model-Sarili (Model-Ic $veri $ham) $(if (Model-Agir $veri $ham) { $t.sutunlar } else { $null })
+        $sorgu = Model-Sarili (Model-Ic $veri $ham)
+        if (Model-Agir $veri $ham) {
+            # Ağır tablo: önce boş (doğru türde) kurulur, gerçek metin sonda yazılır (Model_Sorgu.ps1).
+            $gercek[$t.ad] = $sorgu
+            $sorgu = Model-BosTablo $t.sutunlar
+        }
         [void](Com { $wb.Queries.Add($t.ad, $sorgu, $t.aciklama) })
         $baglanti = "OLEDB;Provider=Microsoft.Mashup.OleDb.1;Data Source=`$Workbook`$;Location=`"$($t.ad)`";Extended Properties=`"`""
         [void](Com { $wb.Connections.Add2("Sorgu - $($t.ad)", $t.aciklama, $baglanti, "SELECT * FROM [$($t.ad)]", 2, $true, $false) } 900)
@@ -174,11 +176,11 @@ try {
     }
     $pano.Columns.Item("A:Z").ColumnWidth = 13
 
-    Adim "Kurulum işareti kaldırılıyor"
-    Com { $wb.Names.Item("_Kurulum").Delete() }
-    Com { $excel.DisplayAlerts = $false }
-    Com { $isaret.Delete() }
-    Com { $pano.Activate() }
+    Adim "Gider ve Adet sorguları gerçek metinle değiştiriliyor (veri Tümünü Yenile ile gelir)"
+    foreach ($ad in $gercek.Keys) {
+        $metin = $gercek[$ad]
+        Com { $wb.Queries.Item($ad).Formula = $metin }
+    }
 
     Adim "Kaydediliyor: $Cikti"
     Com { $wb.SaveAs($Cikti, 51) }
