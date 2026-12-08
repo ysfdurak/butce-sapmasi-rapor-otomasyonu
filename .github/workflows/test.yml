@@ -44,7 +44,9 @@ jobs:
             foreach ($h in $hatalar) { Write-Host "$($_.Name):$($h.Extent.StartLineNumber) $($h.Message)"; $sorun++ }
             $b = [IO.File]::ReadAllBytes($_.FullName)
             $bom = $b.Length -ge 3 -and $b[0] -eq 0xEF -and $b[1] -eq 0xBB -and $b[2] -eq 0xBF
-            if (-not $bom -and ($b | Where-Object { $_ -gt 127 } | Select-Object -First 1)) {
+            # Yalnız kullanıcının Windows PowerShell 5.1 ile çalıştırdığı betikler; tools/ altındakiler CI'da pwsh 7 ile çalışır.
+            $kullanici = $_.FullName -notmatch '[\\/]tools[\\/]'
+            if ($kullanici -and -not $bom -and ($b | Where-Object { $_ -gt 127 } | Select-Object -First 1)) {
               Write-Host "$($_.Name): Türkçe karakter var ama UTF-8 BOM yok (Windows PowerShell 5.1 ANSI okur)"; $sorun++
             }
           }
