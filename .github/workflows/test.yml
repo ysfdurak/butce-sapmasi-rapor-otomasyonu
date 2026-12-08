@@ -19,6 +19,21 @@ jobs:
           python-version: "3.13"
       - name: vba_elle kopyaları ve statik denetim
         run: python tools/vba_araclari.py kontrol
+      - name: Makro sürüm denetimi testleri
+        run: python -m unittest tools/test_vba_araclari.py
+
+  kurulum-vbs:
+    name: Kurulum.vbs sürüm karşılaştırması (Windows cscript)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Eski paket yeni dosyayı tanıyor mu
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python -m unittest -v tools/test_vba_araclari.py
 
   demo:
     name: Tarayıcı demosu dosya listesi

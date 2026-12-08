@@ -3,10 +3,13 @@
 Kullanım (depo kökünden):
     python tools/vba_araclari.py uret      # makro/vba (UTF-8) -> makro/vba_elle (Windows-1254, CRLF)
     python tools/vba_araclari.py kontrol   # kopyalar güncel mi + statik denetim (CI bu komutu çalıştırır)
+    python tools/vba_araclari.py surum     # MAKRO_SURUM artırıldıktan sonra modül özetini kaydeder
 
 Tek kaynak makro/vba klasörüdür; vba_elle elle düzenlenmez.
 """
 
+import hashlib
+import json
 import re
 import sys
 from pathlib import Path
@@ -15,6 +18,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "makro" / "vba"
 TARGET = ROOT / "makro" / "vba_elle"
 INSTALLER = ROOT / "makro" / "Kurulum.vbs"
+VERSION_FILE = ROOT / "makro" / "vba_surum.json"
+VERSION_CONST = re.compile(r'^Public Const MAKRO_SURUM As String = "(\d+)\.(\d+)\.(\d+)"', re.MULTILINE)
 
 # VBA'da prosedür/değişken adı olamayan deyimler (ör. eski "Sub Put" derleme hatası).
 RESERVED = {
@@ -370,6 +375,62 @@ def dictionary_module():
     return "\n".join(lines) + "\n"
 
 
+def package_version(texts=None):
+    """MakroOrtak'taki MAKRO_SURUM (ör. (5, 9, 1)); yoksa None."""
+    text = texts["MakroOrtak"] if texts else (SOURCE / "MakroOrtak.bas").read_text(encoding="utf-8")
+    m = VERSION_CONST.search(text)
+    return tuple(int(x) for x in m.groups()) if m else None
+
+
+def modules_digest(texts=None):
+    """Modüllerin özeti; sürüm satırı dışarıda tutulur (yalnız sürümü artırmak özeti değiştirmez)."""
+    texts = texts or {p.stem: p.read_text(encoding="utf-8") for p in modules()}
+    h = hashlib.sha256()
+    for name in sorted(texts):
+        body = VERSION_CONST.sub("", texts[name].replace("\r\n", "\n"))
+        h.update(name.encode() + b"\0" + body.encode("utf-8") + b"\0")
+    return h.hexdigest()
+
+
+def version_checks(texts=None, record=None):
+    """Modül değiştiyse MAKRO_SURUM da artmış olmalı; yoksa Kurulum.vbs eski/yeni paketi ayırt edemez."""
+    version = package_version(texts)
+    if version is None:
+        return ["MakroOrtak.bas: Public Const MAKRO_SURUM As String = \"x.y.z\" satırı yok (Kurulum.vbs sürüm karşılaştırması bunu okur)"]
+    if record is None:
+        try:
+            record = json.loads(VERSION_FILE.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return ["makro/vba_surum.json yok: python tools/vba_araclari.py surum"]
+    kayitli = tuple(int(x) for x in record["surum"].split("."))
+    if version < kayitli:
+        return [f"MAKRO_SURUM {'.'.join(map(str, version))} kayıtlı sürümden ({record['surum']}) küçük"]
+    if modules_digest(texts) != record["ozet"]:
+        if version == kayitli:
+            return [f"makro/vba modülleri değişti ama MAKRO_SURUM hâlâ {record['surum']}: MakroOrtak.bas'ta artırın, "
+                    "sonra python tools/vba_araclari.py surum"]
+        return ["MAKRO_SURUM artırıldı ama özet kaydedilmedi: python tools/vba_araclari.py surum"]
+    if version != kayitli:
+        return ["MAKRO_SURUM değişti ama makro/vba_surum.json eski: python tools/vba_araclari.py surum"]
+    return []
+
+
+def record_version():
+    version = package_version()
+    if version is None:
+        sys.exit("MakroOrtak.bas'ta MAKRO_SURUM yok")
+    try:
+        old = json.loads(VERSION_FILE.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        old = None
+    digest = modules_digest()
+    if old and old["ozet"] != digest and tuple(int(x) for x in old["surum"].split(".")) >= version:
+        sys.exit(f"Modüller değişti; önce MakroOrtak.bas'ta MAKRO_SURUM'u {old['surum']} değerinden büyük yapın.")
+    VERSION_FILE.write_text(json.dumps({"surum": ".".join(map(str, version)), "ozet": digest}, indent=2) + "\n",
+                            encoding="utf-8")
+    print(f"Sürüm {'.'.join(map(str, version))} kaydedildi.")
+
+
 def generate():
     DICTIONARY_MODULE.write_text(dictionary_module(), encoding="utf-8")
     TARGET.mkdir(exist_ok=True)
@@ -399,6 +460,10 @@ def check():
         problems.append("makro/vba/MakroDilSozluk.bas güncel değil: python tools/vba_araclari.py uret")
     problems += project_checks()
     problems += fail_message_checks({p.stem: p.read_text(encoding="utf-8") for p in modules()})
+    problems += version_checks()
+    installer = INSTALLER.read_text(encoding="utf-8")
+    if "MAKRO_SURUM" not in installer or "SurumOku" not in installer:
+        problems.append("Kurulum.vbs sürüm karşılaştırması (SurumOku, MAKRO_SURUM) kaldırılmış")
     extra = {p.stem for p in TARGET.glob("*.bas")} - names
     problems += [f"vba_elle/{n}.bas kaynakta yok" for n in sorted(extra)]
     listed = set(re.findall(r'"(Makro\w+)"', INSTALLER.read_text(encoding="utf-8")))
@@ -414,6 +479,8 @@ if __name__ == "__main__":
     command = sys.argv[1] if len(sys.argv) > 1 else "kontrol"
     if command == "uret":
         generate()
+    elif command == "surum":
+        record_version()
     elif command == "kontrol":
         sys.exit(check())
     else:

@@ -2,6 +2,8 @@
 
 ## Yayınlanmamış
 
+- **Kurulum.vbs eski paketi yeni dosyanın üstüne sessizce kurmuyor (Windows denemesi, 8 Aralık 2026):** Canlı kontrolde paketin `vba` klasöründe bir önceki günün modülleri dururken `Kurulum.vbs` "güncelle" ile çalıştırıldı; betik o modülleri kurdu ve elle alınmış düzeltmeler (İngilizce düğme yazıları) uyarısız geri gitti. Betik doğru davrandı, ama kullanıcı eski bir zip'i açıp kurarsa aynı şey olur. Artık `MakroOrtak.MAKRO_SURUM` (5.9.1) var; betik dosyadaki sürümü paketteki sürümle karşılaştırır, paket daha eskiyse "Yine de eski sürüm kurulsun mu?" diye sorar (varsayılan Hayır; Hayır'da dosya değişmez). Sürümü olmayan eski dosyalarda soru çıkmaz. **Koruma:** `tools/vba_araclari.py kontrol` modüller değişip `MAKRO_SURUM` artmazsa CI'da düşer (`makro/vba_surum.json` özeti, `python tools/vba_araclari.py surum` ile kaydedilir); `tools/test_vba_araclari.py` hem bu denetimi hem Kurulum.vbs'teki gerçek `SurumOku`/`SurumSira` kodunu Windows'ta `cscript` ile sınar (5.10.0 > 5.9.9 sayı olarak).
+
 - **Baslat.bat bozuk Python'u atlıyor (Windows denemesi, 7 Aralık 2026):** Anaconda Python, Anaconda Prompt dışında açılınca `_sqlite3` DLL'ini bulamıyor; uygulama ham hatayla kapanıyordu. `Baslat.bat` artık her aday Python'da (`py -3.13`, `py -3.14`, `py -3`, `python`) önce `import sqlite3` dener, çalışmayanı atlar; hiçbiri çalışmazsa Anaconda Prompt'tan çalıştırma ya da python.org'dan kurma adımlarını yazar. `bootstrap.py` de aynı durumda traceback yerine ne yapılacağını gösterir (ayrıntı `Baslatma_Hatasi.txt`'te). Windows'ta yeni ileti denendi. Test: `tests/test_bootstrap.py` (düzeltme olmadan düşüyor).
 
 ## V5.9.0 — Aralık 2026 (OPEX / ciro öne çıktı, makro bakım modunda)
