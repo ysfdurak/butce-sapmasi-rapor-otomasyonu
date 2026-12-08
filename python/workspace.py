@@ -148,17 +148,17 @@ def source_cells(data, names, years, months, code=None, counts=False):
             if path not in books:
                 books[path] = load_workbook(path, data_only=True)
             ws = books[path][n]
-            a, b = butce.positioned_columns(ws, cfg, data.closing)
+            lcfg, a, b = butce.sheet_columns(ws, cfg, data.closing)
             # Bütçe hücreleri karşılaştırma bütçesinin dosyasından okunur (ilk bütçe: yılın ilk kapanış dosyası).
             # İşlem adedi bütçesi her iki bazda da kapanış dosyasınındır (surum.py kuralı).
-            b_ws, b_cols, b_path = ws, b, path
+            b_ws, b_cols, b_path, bcfg = ws, b, path, lcfg
             period, b_file = data.budget_source(n) if hasattr(data, "budget_source") else (data.closing, snap[3])
             if b_file and b_file != snap[3]:
                 b_path = (data.root / data.config["maliyet_klasoru"] / b_file).resolve()
                 if b_path not in books:
                     books[b_path] = load_workbook(b_path, data_only=True)
                 b_ws = books[b_path][n]
-                b_cols = butce.positioned_columns(b_ws, cfg, period)[1]
+                bcfg, _, b_cols = butce.sheet_columns(b_ws, cfg, period)
             manager = data.config["bolumler"][n]["mudurluk"]
 
             def add(target, title, kind, r, cols, year, m, sheet=None, file=None):
@@ -175,19 +175,20 @@ def source_cells(data, names, years, months, code=None, counts=False):
                 )
 
             budget_ok = years == [data.budget_year]
-            for raw in range(1, cfg.get("gider_kalem_sayisi", 27) + 1):
+            for raw in range(1, lcfg.get("gider_kalem_sayisi", 27) + 1):
                 target = data.config.get("gider_eslestirme", {}).get(raw, (raw, ""))[0]
                 if code is not None and target != code:
                     continue
-                r = cfg["ilk_gider_satiri"] + raw - 1
+                r = lcfg["ilk_gider_satiri"] + raw - 1
+                r_b = bcfg["ilk_gider_satiri"] + raw - 1
                 title = data.catalog.get(target, ("",))[0]
                 for year in years:
                     for m in months:
                         add(target, title, "Gerçekleşen", r, a, year, m)
                         if budget_ok and year == data.budget_year:
-                            add(target, title, "Bütçe", r, b_cols, year, m, b_ws, b_path)
+                            add(target, title, "Bütçe", r_b, b_cols, year, m, b_ws, b_path)
             if counts:
-                r = cfg["islem_adedi_satiri"]
+                r = lcfg["islem_adedi_satiri"]
                 for year in years:
                     for m in months:
                         add(None, "", "İşlem adedi (gerçekleşen)", r, a, year, m)

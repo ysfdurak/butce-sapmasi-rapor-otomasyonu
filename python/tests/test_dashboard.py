@@ -45,6 +45,20 @@ class CalculationTests(unittest.TestCase):
         active = next(v for v in q["departments"]["expense"][-1]["values"] if v["year"] == 2026)
         self.assertEqual(active["budget"], D("3440.93898013"))
 
+    def test_staff_budget_kept_for_budget_year_in_multi_year(self):
+        # Personel grafiği yıl bazlıdır: 2025 + 2026 seçiliyken 2026 bütçe çizgisi kalır,
+        # 2025 için bütçe yoktur (7 Aralık 2026 Windows canlı kontrolünde çizgi kayboluyordu).
+        q = self.data.query({"filters": {"year": [2025, 2026]}})
+        for s in q["staff"]:
+            self.assertTrue(any(r["budget"] is not None for r in s["monthly"] if r["year"] == 2026))
+            self.assertTrue(all(r["budget"] is None for r in s["monthly"] if r["year"] == 2025))
+            self.assertIsNone(next(r for r in s["totals"] if r["year"] == 2025)["budget"])
+        single = self.data.query({})
+        self.assertEqual(
+            [r["budget"] for r in single["staff"][0]["monthly"]],
+            [r["budget"] for r in q["staff"][0]["monthly"] if r["year"] == 2026],
+        )
+
     def test_historical_year_no_budget(self):
         q = self.data.query({"filters": {"year": [2025]}})
         self.assertIsNone(q["general"]["cards"]["budget"])

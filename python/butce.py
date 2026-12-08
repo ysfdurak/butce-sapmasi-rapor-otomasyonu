@@ -215,6 +215,32 @@ def positioned_columns(sheet, cfg, closing):
     return actual, budget
 
 
+def sheet_columns(sheet, cfg, closing):
+    """Sayfaya uyan maliyet ayarı ve sütunları: (ayar, gerçekleşen, bütçe).
+
+    Ayardaki konum bu sayfada tutmazsa read_cost ile aynı kural uygulanır: konum sayfadan
+    yeniden bulunur. Böylece personel, işlem adedi, birim maliyet ve hesap izleme okumaları da
+    kaymış sayfada kaynak okumasıyla aynı hücreleri kullanır (7 Aralık 2026 Windows canlı
+    kontrolü: en üste iki satır eklenince kaynak okuması uyarıyla geçiyor, bu okumalar ham
+    "Bütçe başlığı bulunamadı" hatasıyla tüm uygulamayı durduruyordu).
+    """
+    try:
+        return (cfg, *positioned_columns(sheet, cfg, closing))
+    except ValueError as error:
+        import konum
+
+        found = konum.cost_layout(sheet)
+        changed = {k: v for k, v in found.items() if cfg.get(k) != v}
+        if "tarih_baslangici" not in found or not changed:
+            hint = layout_hint(sheet, cfg)
+            raise ValueError(f"{error}. {hint}" if hint else str(error)) from error
+        local = {**cfg, **found}
+        try:
+            return (local, *positioned_columns(sheet, local, closing))
+        except ValueError:
+            raise error from None
+
+
 def item_count(cfg):
     """Gider kalemi sayısı: ayar yoksa dip toplam satırına kadar, o da yoksa 27. VBA: MakroOrtak.ItemCount."""
     if cfg.get("gider_kalem_sayisi"):
@@ -1972,6 +1998,28 @@ def write_report(
     save_report(book, path)
 
 
+def load_report(path, **kwargs):
+    """Raporu okumak için açar; İngilizce rapor bellekte Türkçe adlara döner (rapor_dili.to_turkish)."""
+    import rapor_dili
+
+    return rapor_dili.to_turkish(load_workbook(path, **kwargs))
+
+
+def translate_reports(paths, lang):
+    """Yazılmış raporları seçilen dile çevirir (Türkçe için bir şey yapmaz)."""
+    if lang != "en":
+        return
+    import rapor_dili
+
+    for path in paths:
+        book = load_workbook(path)
+        try:
+            rapor_dili.to_english(book)
+            save_report(book, Path(path))
+        finally:
+            book.close()
+
+
 def save_report(book, path):
     path.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(dir=path.parent, suffix=".xlsx", delete=False) as handle:
@@ -2015,7 +2063,11 @@ def merge_explanations(general_path, manager_paths, output_path):
     selected = [general_path, *manager_paths]
     if output_path.resolve() in {p.resolve() for p in selected}:
         raise ValueError("Birleşik raporu yeni bir dosya adıyla kaydedin")
+    import rapor_dili
+
     general = load_workbook(general_path)
+    lang = rapor_dili.language(general)
+    rapor_dili.to_turkish(general)
     try:
         period_id, departments, columns, items = explanation_layout(general, "Direktörlük")
         recorded = set()
@@ -2023,7 +2075,7 @@ def merge_explanations(general_path, manager_paths, output_path):
         target_sheet = general["Giderler"]
         for path in manager_paths:
             try:
-                book = load_workbook(path)
+                book = load_report(path)
                 try:
                     source_id, members, source_cols, source_items = explanation_layout(book, "Müdürlük")
                     if source_id != period_id:
@@ -2090,7 +2142,8 @@ def merge_explanations(general_path, manager_paths, output_path):
                 400, 16 * sum(max(1, (len(line) + 69) // 70) for line in cell.value.split("\n"))
             )
         save_report(general, output_path)
-        return len(result)
+        # Birleşik rapor, genel raporun dilinde kalır: çeviriyi çağıran yapar (jobs.merge son düzenlemeden sonra).
+        return lang
     finally:
         general.close()
 
@@ -2103,9 +2156,11 @@ if __name__ == "__main__":
     parser.add_argument("--aylar", help="Hesaplanacak aylar. Örnek: 2,4,6. Varsayılan: --donem ayı.")
     parser.add_argument("--butce", choices=["guncel", "ilk"], help="Karşılaştırma bütçesi (varsayılan: Ayarlar).")
     parser.add_argument("--cikti", type=Path, required=True)
+    parser.add_argument("--dil", choices=["tr", "en"], default="tr", help="Rapor dili (varsayılan: tr).")
     try:
         args = parser.parse_args()
         paths = run(args)
+        translate_reports(paths, args.dil)
         print(f"{len(paths)} rapor kaydedildi: {paths[0].parent}")
     except (OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
         sys.exit(f"Rapor üretilemedi: {exc}")

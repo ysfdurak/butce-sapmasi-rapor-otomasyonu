@@ -33,7 +33,7 @@ Kontrol ve finans ekipleri; aylık kapanışta elle yapılan raporu dakikalara i
 Pano ile rapor arasındaki tutarlılık testini ilk günden koyardım.
 
 
-**Power Pivot / Power BI veri modeli (V5.8)**
+**Power Pivot / Power BI veri modeli (V5.10)**
 
 **Neden ayrıca bir veri modeli?** Şablon formülleri sabit rapor sayfaları için iyi, ama "Depolama'nın Mart'taki personel gideri geçen yıla göre?" gibi serbest bir soru için yeni formül gerekiyor. Veri modelinde aynı soru dilimleyiciyle cevaplanıyor. Şirkette Power BI lisansı yok; Power Pivot Excel'in içinde. Aynı DAX lisans gelince Power BI'da değişmeden çalışıyor.
 

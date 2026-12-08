@@ -114,6 +114,12 @@ def senaryo(gecici, veri, ad, kapsam, mod, aylar, py_aylar, py_dosya, mudurluk=N
     # Uyarılar (sıra bağımsız) ve revizyon sayısı
     tu = Counter(tuple(str(tpl["Uyarılar"].cell(r, c).value or "") for c in (2, 3, 5))
                  for r in range(2, tpl["Uyarılar"].max_row + 1) if tpl["Uyarılar"].cell(r, 5).value)
+    # Metin sütunlarında 0 görünmemeli (boş Kaynak eskiden "0" diye çıkıyordu; 8 Aralık 2026 Windows denemesi).
+    sifir = [f"{chr(64 + c)}{r}" for r in range(2, tpl["Uyarılar"].max_row + 1) for c in (2, 3, 4, 5)
+             if tpl["Uyarılar"].cell(r, 5).value and tpl["Uyarılar"].cell(r, c).value in (0, "0")]
+    if sifir:
+        print("  Uyarılar metin sütununda 0:", sifir[:5])
+        hata += 1
     kr = py["Kontrol ve Revizyon"]
     bas = next(r for r in range(1, kr.max_row + 1) if kr.cell(r, 1).value == "Uyarılar") + 2
     pu = Counter(tuple(str(kr.cell(r, c).value or "") for c in (1, 2, 4)) for r in range(bas, kr.max_row + 1)
@@ -191,6 +197,15 @@ def kalem_senaryosu(gecici, veri):
     else:
         print("  Kalem bulunamadı, özet boş")
     return hata
+
+
+def uyari_metin_formulu():
+    """Uyarılar'ın metin sütunları INDEX(...)&"" ile bitmeli: boş Kaynak (şablonun eksik endeks uyarısı) 0 görünmesin."""
+    ws = load_workbook(ROOT / "powerquery" / "Butce_Rapor_Sablonu.xlsx")["Uyarılar"]
+    kotu = [f"{c}2" for c in "BCDE" if not str(ws[f"{c}2"].value).endswith('&"")')]
+    if kotu:
+        print("Uyarılar metin sütunu boş hücrede 0 gösterir (INDEX(...)&\"\" olmalı):", kotu)
+    return len(kotu)
 
 
 def guncel_mi():
@@ -438,7 +453,7 @@ def butce_trend_senaryosu(gecici):
 
 def main():
     veri = pq_veri.build(AYAR)
-    hata = guncel_mi()
+    hata = guncel_mi() + uyari_metin_formulu()
     klasor = sys.argv[sys.argv.index("--aciklama") + 1] if "--aciklama" in sys.argv else None
     with tempfile.TemporaryDirectory() as d:
         hata += butce_trend_senaryosu(Path(d))

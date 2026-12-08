@@ -144,13 +144,11 @@ class Dataset:
                     if path not in books:
                         books[path] = load_workbook(path, data_only=True)
                     sheet = books[path][name]
-                    actual_cols, budget_cols = butce.positioned_columns(
+                    sheet_cfg, actual_cols, budget_cols = butce.sheet_columns(
                         sheet, self.config["maliyet"], self.closing
                     )
-                    indicator_row = self.config["maliyet"]["islem_adedi_satiri"]
-                    label_column = self.config["maliyet"].get(
-                        "gosterge_adi_sutunu", self.config["maliyet"]["gider_sutunu"]
-                    )
+                    indicator_row = sheet_cfg["islem_adedi_satiri"]
+                    label_column = sheet_cfg.get("gosterge_adi_sutunu", sheet_cfg["gider_sutunu"])
                     labels = []
                     for r in range(indicator_row - 4, indicator_row + 1):
                         value = sheet.cell(r, label_column).value
@@ -178,7 +176,7 @@ class Dataset:
                         staff = [None] * 4
                         staff_budget = [None] * 4
                         if sheet is not None:
-                            row = self.config["maliyet"]["islem_adedi_satiri"]
+                            row = indicator_row
                             if p in actual_cols and live:
                                 staff = [
                                     butce.number(sheet.cell(row - 4 + i, actual_cols[p]).value)
@@ -421,7 +419,7 @@ class Dataset:
                     "actual": self.aggregate(names, [y], [m], "staff", staff=person),
                     "budget": (
                         self.aggregate(names, [y], [m], "staff_budget", staff=person)
-                        if years == [self.budget_year]
+                        if y == self.budget_year
                         else None
                     ),
                 }
@@ -434,7 +432,7 @@ class Dataset:
                     "actual": self.aggregate(names, [y], months, "staff", staff=person),
                     "budget": (
                         self.aggregate(names, [y], months, "staff_budget", staff=person)
-                        if years == [self.budget_year]
+                        if y == self.budget_year
                         else None
                     ),
                 }

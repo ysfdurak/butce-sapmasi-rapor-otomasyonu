@@ -34,10 +34,10 @@ Public Sub PanelHazirla()
         If Left$(ws.Shapes(i).Name, 4) = "MRV_" Then ws.Shapes(i).Delete
     Next i
     names = Split("Ocak Şubat Mart Nisan Mayıs Haziran Temmuz Ağustos Eylül Ekim Kasım Aralık", " ")
-    Set lb = ws.ListBoxes.Add(ws.Range("H7").Left, ws.Range("H7").Top, 170, 215)
+    Set lb = ws.ListBoxes.Add(ws.Range("H7").Left, ws.Range("H7").Top, 170, 200)  ' 215 altındaki Kaynaklar notunun üstüne biniyordu
     lb.Name = "MRV_Aylar": lb.MultiSelect = xlSimple
     For i = 0 To 11
-        lb.AddItem Format$(i + 1, "00") & " " & names(i)
+        lb.AddItem T(Format$(i + 1, "00") & " " & names(i))  ' seçim sırayla okunur, metin çevrilebilir
         If hadList Then
             lb.Selected(i + 1) = keep(i + 1)
         Else
@@ -51,9 +51,13 @@ Public Sub PanelHazirla()
     For i = 0 To UBound(labels)
         j = 17 + i * 2
         Set button = ws.Buttons.Add(ws.Cells(j, 2).Left, ws.Cells(j, 2).Top, 280, 24)
-        button.Name = "MRV_Dugme" & i: button.Caption = labels(i)
+        button.Name = "MRV_Dugme" & i: button.Caption = T(labels(i))
         button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!" & actions(i)
     Next i
+    ' Dil düğmesi ay listesinin sağında (MakroDil.DilDegistir); altına konunca Kaynaklar notunun üstüne biniyordu
+    Set button = ws.Buttons.Add(ws.Range("H7").Left + 180, ws.Range("H7").Top, 130, 24)
+    button.Name = "MRV_Dil": button.Caption = "English / Türkçe"
+    button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!DilDegistir"
     AyarKaynakOku
     MerkezHazirla
     WorkspaceSheet("Çalışma Merkezi").Activate
@@ -68,7 +72,7 @@ Public Sub AyarSec()
     If VarType(path) <> vbBoolean Then
         ThisWorkbook.Worksheets("Kontrol Paneli").Range("D7").Value2 = CStr(path)
         AyarKaynakOku
-        If Not SaveController() Then MsgBox "Ayar yolu seçildi. Kontrol dosyasını Ctrl+S ile kaydedin.", vbInformation
+        If Not SaveController() Then MsgBox T("Ayar yolu seçildi. Kontrol dosyasını Ctrl+S ile kaydedin."), vbInformation
     End If
 End Sub
 
@@ -78,7 +82,7 @@ Public Sub KlasorSec()
         .Title = "Raporların kaydedileceği klasörü seçin"
         If .Show = -1 Then
             ThisWorkbook.Worksheets("Kontrol Paneli").Range("D11").Value2 = .SelectedItems(1)
-            If Not SaveController() Then MsgBox "Çıktı yolu seçildi. Kontrol dosyasını Ctrl+S ile kaydedin.", vbInformation
+            If Not SaveController() Then MsgBox T("Çıktı yolu seçildi. Kontrol dosyasını Ctrl+S ile kaydedin."), vbInformation
         End If
     End With
 End Sub
@@ -86,8 +90,8 @@ End Sub
 Public Sub SonKlasoruAc()
     Dim path As String
     path = CStr(ThisWorkbook.Worksheets("Kontrol Paneli").Range("D36").Value2)
-    If path = "" Then MsgBox "Henüz çıktı üretilmedi.", vbInformation: Exit Sub
-    If Not CreateObject("Scripting.FileSystemObject").FolderExists(path) Then MsgBox "Klasör bulunamadı: " & path, vbExclamation: Exit Sub
+    If path = "" Then MsgBox T("Henüz çıktı üretilmedi."), vbInformation: Exit Sub
+    If Not CreateObject("Scripting.FileSystemObject").FolderExists(path) Then MsgBox T("Klasör bulunamadı: " & path), vbExclamation: Exit Sub
     CreateObject("Shell.Application").Open path
 End Sub
 
@@ -138,7 +142,7 @@ Done:
     Application.AutomationSecurity = security
     Exit Sub
 Bad:
-    errText = Err.Description: MsgBox errText, vbExclamation
+    errText = Err.Description: MsgBox T(errText), vbExclamation
     Resume Done
 End Sub
 
@@ -183,9 +187,9 @@ Done:
     Application.DisplayAlerts = display: Application.ScreenUpdating = screen: Application.AutomationSecurity = security
     ThisWorkbook.Activate
     If success Then
-        MsgBox "Raporlar kaydedildi:" & vbCrLf & RunPath & vbCrLf & vbCrLf & "Uyarı sayısı: " & Warnings.Count & ". Kontrol ve Revizyon sayfasını inceleyin.", vbInformation
+        MsgBox T("Raporlar kaydedildi:" & vbCrLf & RunPath & vbCrLf & vbCrLf & "Uyarı sayısı: " & Warnings.Count & ". Kontrol ve Revizyon sayfasını inceleyin."), vbInformation
     Else
-        MsgBox "Rapor oluşturulamadı:" & vbCrLf & errText, vbExclamation
+        MsgBox T("Rapor oluşturulamadı:" & vbCrLf & errText), vbExclamation
     End If
     Exit Sub
 Bad:
@@ -203,6 +207,7 @@ End Sub
 Public Sub PanelDurum(ByVal message As String)
     Dim ws As Worksheet, lines As Long
     Set ws = ThisWorkbook.Worksheets("Kontrol Paneli")
+    message = T(message)
     ws.Range("B34").Value2 = message
     ws.Range("B34:J35").WrapText = True
     lines = Len(message) \ 85 + 1

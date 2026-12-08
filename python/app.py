@@ -35,9 +35,33 @@ class Application:
         with self.notes.connect() as c:
             c.execute("CREATE TABLE IF NOT EXISTS preferences (key TEXT PRIMARY KEY,value TEXT)")
         saved = self.preference("startup", {})
-        settings = Path(settings or saved.get("settings") or BASE / "ornek/Ayarlar.xlsx")
+        explicit = settings is not None
+        default = BASE / "ornek/Ayarlar.xlsx"
+        settings = Path(settings or saved.get("settings") or default)
         if not settings.is_file():
-            settings = BASE / "ornek/Ayarlar.xlsx"
+            settings = default
+        # Hatırlanan ayar dosyası bozuksa (ör. geçersiz önemlilik oranı) uygulama hiç açılmıyor,
+        # kullanıcı da arayüzden düzeltemiyordu (7 Aralık 2026 Windows canlı kontrolü). Örnek
+        # ayarlarla açılır, ne olduğu ekranın üstünde yazar; Kaynaklar'dan düzeltilip yeniden seçilir.
+        self.startup_notice = None
+        try:
+            self._open(settings, closing, saved)
+        except Exception as error:
+            if explicit or settings.resolve() == default.resolve():
+                raise
+            self.startup_notice = (
+                f"Son kullanılan ayar dosyası açılamadı ({settings}): {error} "
+                "Uygulama örnek ayarlarla açıldı. Dosyayı düzeltip Kaynaklar'dan yeniden seçin."
+            )
+            self._open(default, None, {})
+        self.executor = ThreadPoolExecutor(max_workers=1)
+        self.lock = threading.Lock()
+        self.job = None
+        self.workspace = workspace.Workspace(self)
+        self.downloads = {}
+        self.token = secrets.token_urlsafe(32)
+
+    def _open(self, settings, closing, saved):
         if closing is None:
             if saved.get("settings") == str(settings.resolve()) and saved.get("closing"):
                 closing = tuple(saved["closing"])
@@ -56,12 +80,6 @@ class Application:
                     raise ValueError("Kaynak adlarında yıl/ay bulunamadı.")
                 closing = max(periods)
         self.data = Dataset(settings, closing)
-        self.executor = ThreadPoolExecutor(max_workers=1)
-        self.lock = threading.Lock()
-        self.job = None
-        self.workspace = workspace.Workspace(self)
-        self.downloads = {}
-        self.token = secrets.token_urlsafe(32)
 
     def preference(self, key, default=None):
         with self.notes.connect() as c:
@@ -82,6 +100,7 @@ class Application:
 
     def meta(self):
         meta = self.data.meta()
+        meta["startupNotice"] = self.startup_notice
         meta["savedFilters"] = configuration.reconcile_selection(
             self.preference("filters", None),
             self.preference("filterOptions", meta["options"]),
@@ -155,6 +174,7 @@ class Application:
                     candidate = Dataset(args["settings"], closing, progress=checkpoint)
                     checkpoint("Kaynaklar doğrulandı")
                     self.data = candidate
+                    self.startup_notice = None
                     self.save_preference(
                         "startup", {"settings": str(candidate.settings), "closing": list(candidate.closing)}
                     )
@@ -170,6 +190,7 @@ class Application:
                         Dataset,
                     )
                     self.data = candidate
+                    self.startup_notice = None
                     self.save_preference(
                         "startup", {"settings": str(candidate.settings), "closing": list(candidate.closing)}
                     )
@@ -189,6 +210,7 @@ class Application:
                         lambda p, c: Dataset(p, c, progress=checkpoint),
                     )
                     self.data = candidate
+                    self.startup_notice = None
                     result = {
                         "message": "Tablo düzeni doğrulandı ve kaydedildi.",
                         "backup": backup,
@@ -200,11 +222,13 @@ class Application:
                         original = previous["args"]
                         months = original["months"]
                         year = original["year"]
+                        lang = original.get("lang", "tr")
                         candidate = Dataset(snapshot, previous["closing"], progress=checkpoint)
                         candidate.identity = previous["dataset"]
                     else:
                         months = args["months"]
                         year = args["year"]
+                        lang = args.get("lang", "tr")
                         checkpoint("Güncel kaynaklar okunuyor")
                         candidate = Dataset(self.data.settings, self.data.closing, progress=checkpoint)
                     if (
@@ -214,6 +238,8 @@ class Application:
                         or any(type(m) is not int or not 1 <= m <= 12 for m in months)
                     ):
                         raise ValueError("Rapor yılı ve ayları geçersiz.")
+                    if lang not in ("tr", "en"):
+                        raise ValueError("Rapor dili geçersiz.")
                     # Read sources again so monthly revisions are reflected in the exported reports.
                     frozen_notes = (
                         {
@@ -228,19 +254,20 @@ class Application:
                     run_id, snapshot = self.workspace.capture(
                         candidate,
                         kind,
-                        {"year": year, "months": sorted(set(months)), "output": args["output"]},
+                        {"year": year, "months": sorted(set(months)), "output": args["output"], "lang": lang},
                         checkpoint,
                         notes=frozen_notes,
                     )
                     frozen = Dataset(snapshot, candidate.closing, progress=checkpoint)
                     frozen.identity = candidate.identity
                     result = jobs.report(
-                        frozen, year, sorted(set(months)), args["output"], frozen_notes, checkpoint=checkpoint
+                        frozen, year, sorted(set(months)), args["output"], frozen_notes, checkpoint=checkpoint, lang=lang
                     )
                     result["runId"] = run_id
                     self.workspace.finish(run_id, "done", result)
                     if kind == "report":
                         self.data = candidate
+                        self.startup_notice = None
                     self.save_preference("output", args["output"])
                     result["meta"] = self.meta()
                 elif kind == "import":
@@ -331,24 +358,23 @@ class Handler(BaseHTTPRequestHandler):
         if path.path == "/" and self.headers.get("Host") == urlsplit(self.server.origin).netloc:
             token = parse_qs(path.query).get("token", [""])[0]
             if token and secrets.compare_digest(token, app.token):
+                # Anahtar adresten silinir; dil seçimi (?lang=en) korunur
+                lang = parse_qs(path.query).get("lang", [""])[0]
                 return self.send(
                     302,
                     b"",
                     headers={
-                        "Location": "/",
+                        "Location": "/?lang=" + lang if lang in ("tr", "en") else "/",
                         "Set-Cookie": "butce_session=" + app.token + "; HttpOnly; SameSite=Strict; Path=/",
                     },
                 )
         if not self.authorized():
             return self.send(403, {"error": "Yerel uygulamayı Baslat.bat ile açın."})
         try:
-            if path.path in ("/", "/app.js", "/style.css"):
-                name = {"/": "index.html", "/app.js": "app.js", "/style.css": "style.css"}[path.path]
-                kind = {
-                    "/": "text/html; charset=utf-8",
-                    "/app.js": "text/javascript; charset=utf-8",
-                    "/style.css": "text/css; charset=utf-8",
-                }[path.path]
+            static = {"/": "index.html", "/app.js": "app.js", "/style.css": "style.css", "/i18n.js": "i18n.js", "/i18n-en.js": "i18n-en.js"}
+            if path.path in static:
+                name = static[path.path]
+                kind = {"html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8"}[name.rsplit(".", 1)[1]]
                 return self.send(200, (BASE / "web" / name).read_bytes(), kind)
             if path.path == "/api/meta":
                 return self.send(200, app.meta())
@@ -492,8 +518,9 @@ class Handler(BaseHTTPRequestHandler):
                 mode = args.get("mode", "file")
                 if mode not in ("file", "files", "folder"):
                     raise ValueError("Geçersiz dosya seçimi.")
+                title = " ".join(str(args.get("title") or "").split())[:80]
                 result = subprocess.run(
-                    [sys.executable, str(BASE / "dialog.py"), mode],
+                    [sys.executable, str(BASE / "dialog.py"), mode, title],
                     capture_output=True,
                     text=True,
                     encoding="utf-8",
