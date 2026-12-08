@@ -54,21 +54,22 @@ class SurumDenetimi(unittest.TestCase):
 
 
 def kurulum_islevleri():
-    """Kurulum.vbs'teki SurumOku ve SurumSira işlevleri (betikteki gerçek kod)."""
+    """Kurulum.vbs'teki PaketMetni, SurumOku ve SurumSira işlevleri (betikteki gerçek kod)."""
     text = va.INSTALLER.read_text(encoding="utf-8")
-    parcalar = [re.search(rf"^Function {ad}\(.*?^End Function", text, re.S | re.M).group(0) for ad in ("SurumOku", "SurumSira")]
+    parcalar = [re.search(rf"^Function {ad}\(.*?^End Function", text, re.S | re.M).group(0) for ad in ("PaketMetni", "SurumOku", "SurumSira")]
     return "\n\n".join(parcalar)
 
 
 @unittest.skipUnless(shutil.which("cscript"), "cscript yalnız Windows'ta")
 class KurulumSurumKarsilastirmasi(unittest.TestCase):
     def test_eski_paket_yeni_dosyadan_kucuk(self):
-        ortak = (va.SOURCE / "MakroOrtak.bas").read_text(encoding="utf-8")
-        betik = kurulum_islevleri() + '''
+        # Paket klasörü gibi: <kök>\vba\MakroOrtak.bas; betik dosyayı Kurulum.vbs'in kendi PaketMetni'siyle okur.
+        betik = "Dim fso, root, stream\nSet fso = CreateObject(\"Scripting.FileSystemObject\")\n" + \
+            "root = fso.GetParentFolderName(WScript.ScriptFullName)\n\n" + kurulum_islevleri() + '''
 
 Dim sonuc
 sonuc = ""
-If SurumOku(WScript.Arguments(0)) <> "%s" Then sonuc = sonuc & "paket surumu okunamadi;"
+If SurumOku(PaketMetni("MakroOrtak")) <> "%s" Then sonuc = sonuc & "paket surumu okunamadi: [" & SurumOku(PaketMetni("MakroOrtak")) & "];"
 If SurumOku("Public Cfg As Object") <> "" Then sonuc = sonuc & "surumsuz dosya bos donmeli;"
 If Not (SurumSira("5.9.0") < SurumSira("5.9.1")) Then sonuc = sonuc & "5.9.0<5.9.1;"
 If Not (SurumSira("5.10.0") > SurumSira("5.9.9")) Then sonuc = sonuc & "5.10.0>5.9.9 (metin degil sayi);"
@@ -76,10 +77,11 @@ If SurumSira("6.0.0") <> 6000000 Then sonuc = sonuc & "6.0.0;"
 If sonuc = "" Then WScript.Echo "TAMAM" Else WScript.Echo sonuc
 ''' % ".".join(map(str, va.package_version()))
         with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "vba").mkdir()
+            shutil.copy(va.SOURCE / "MakroOrtak.bas", Path(d) / "vba" / "MakroOrtak.bas")
             yol = Path(d) / "surum_test.vbs"
             yol.write_text(betik, encoding="cp1254")
-            satir = re.search(r'^Public Const MAKRO_SURUM.*$', ortak, re.M).group(0)
-            out = subprocess.run(["cscript", "//nologo", str(yol), satir], capture_output=True, text=True, timeout=60)
+            out = subprocess.run(["cscript", "//nologo", str(yol)], capture_output=True, text=True, timeout=60)
         self.assertEqual(out.stdout.strip(), "TAMAM", out.stdout + out.stderr)
 
 
