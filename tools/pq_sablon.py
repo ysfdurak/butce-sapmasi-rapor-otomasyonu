@@ -1202,7 +1202,8 @@ def build_uyarilar(wb, last_uy):
         ws[f"F{r}"] = f"=IFERROR(MATCH({j},{U_}!$H$2:$H${last_uy},0),\"\")"
         ws[f"A{r}"] = f'=IF({k}="","",{j})'
         for col, src in zip("BCDE", "CDEF"):
-            ws[f"{col}{r}"] = f'=IF({k}="","",INDEX({U_}!${src}$2:${src}${last_uy},{k}))'
+            # &"": şablonun kendi uyarılarında (eksik endeks…) Kaynak boş; INDEX boş hücreyi 0 gösterirdi.
+            ws[f"{col}{r}"] = f'=IF({k}="","",INDEX({U_}!${src}$2:${src}${last_uy},{k})&"")'
     ws.column_dimensions["F"].hidden = True
     widths(ws, {"A": 6, "B": 10, "C": 18, "D": 28, "E": 90})
     ws.freeze_panes = "A2"
