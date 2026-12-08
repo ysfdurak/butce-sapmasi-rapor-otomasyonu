@@ -32,29 +32,50 @@ function Degistir([string]$metin, [string]$ad, [string]$deger) {
 }
 function Adim([string]$m) { Write-Host ("[{0:HH:mm:ss}] {1}" -f (Get-Date), $m) }
 
+# Excel açılırken, hesaplarken ya da bir eklenti yüklenirken COM çağrısını geri çevirir (0x800AC472 VBA_E_IGNORE,
+# 0x80010001 RPC_E_CALL_REJECTED, 0x8001010A RPC_E_SERVERCALL_RETRYLATER). Windows denemesinde (8 Aralık 2026)
+# görünür modda ilk satırda ($pano.Name) bu hatayla durdu. Meşgulse bekleyip yeniden dener; başka hatayı hemen atar.
+$MESGUL = @(-2146777998, -2147418111, -2147417846)
+function Mesgul($hata) {
+    $x = $hata
+    while ($x) { if ($MESGUL -contains $x.HResult) { return $true }; $x = $x.InnerException }
+    return $false
+}
+function Com([scriptblock]$is, [int]$saniye = 180) {
+    $son = (Get-Date).AddSeconds($saniye)
+    while ($true) {
+        try { return & $is }
+        catch {
+            if (-not (Mesgul $_.Exception) -or (Get-Date) -gt $son) { throw }
+            Start-Sleep -Milliseconds 500
+        }
+    }
+}
+
 $veri = Oku "powerquery/Butce_Veri.pq"
 $veri = Degistir $veri "AyarDosyasi" $Ayar
 $veri = Degistir $veri "KapanisDonemi" $Kapanis
 
 Adim "Excel açılıyor"
 $excel = New-Object -ComObject Excel.Application
-$excel.Visible = [bool]$Goster
-$excel.DisplayAlerts = $false
-$excel.ScreenUpdating = [bool]$Goster
+Com { $excel.Visible = [bool]$Goster }
+Com { $excel.DisplayAlerts = $false }
+Com { $excel.ScreenUpdating = [bool]$Goster }
 try {
-    $wb = $excel.Workbooks.Add()
-    while ($wb.Worksheets.Count -gt 1) { $wb.Worksheets.Item($wb.Worksheets.Count).Delete() }
-    $pano = $wb.Worksheets.Item(1)
-    $pano.Name = "Pano"
+    $wb = Com { $excel.Workbooks.Add() }
+    while ((Com { $wb.Worksheets.Count }) -gt 1) { Com { $wb.Worksheets.Item($wb.Worksheets.Count).Delete() } }
+    $pano = Com { $wb.Worksheets.Item(1) }
+    Com { $pano.Name = "Pano" }
 
     # ------------------------------------------------------------------ 1. Sorgular ve Veri Modeli
     Adim "Butce_Veri sorgusu (yalnız bağlantı)"
-    [void]$wb.Queries.Add("Butce_Veri", $veri, "Ana sorgu: Ayarlar, maliyet, kontrol ve endeks dosyaları (powerquery/Butce_Veri.pq)")
+    [void](Com { $wb.Queries.Add("Butce_Veri", $veri, "Ana sorgu: Ayarlar, maliyet, kontrol ve endeks dosyaları (powerquery/Butce_Veri.pq)") })
     foreach ($t in $model.tablolar) {
         Adim "Model tablosu: $($t.ad) (Butce_Veri her tabloda yeniden okunur; birkaç dakika sürebilir)"
-        [void]$wb.Queries.Add($t.ad, (Oku $t.sorgu), $t.aciklama)
+        $sorgu = Oku $t.sorgu
+        [void](Com { $wb.Queries.Add($t.ad, $sorgu, $t.aciklama) })
         $baglanti = "OLEDB;Provider=Microsoft.Mashup.OleDb.1;Data Source=`$Workbook`$;Location=`"$($t.ad)`";Extended Properties=`"`""
-        [void]$wb.Connections.Add2("Sorgu - $($t.ad)", $t.aciklama, $baglanti, "SELECT * FROM [$($t.ad)]", 2, $true, $false)
+        [void](Com { $wb.Connections.Add2("Sorgu - $($t.ad)", $t.aciklama, $baglanti, "SELECT * FROM [$($t.ad)]", 2, $true, $false) } 900)
     }
     $vm = $wb.Model
     function ModelTablosu([string]$ad) {
@@ -69,7 +90,7 @@ try {
         Adim "İlişki: $($i.cok.tablo)[$($i.cok.sutun)] → $($i.tek.tablo)[$($i.tek.sutun)]"
         $cok = (ModelTablosu $i.cok.tablo).ModelTableColumns.Item($i.cok.sutun)
         $tek = (ModelTablosu $i.tek.tablo).ModelTableColumns.Item($i.tek.sutun)
-        [void]$vm.ModelRelationships.Add($cok, $tek)
+        [void](Com { $vm.ModelRelationships.Add($cok, $tek) })
     }
     foreach ($o in $model.olculer) {
         $bicim = switch ($o.bicim) {
@@ -81,7 +102,9 @@ try {
             default { $vm.ModelFormatGeneral }
         }
         Adim "Ölçü: $($o.ad)"
-        [void]$vm.ModelMeasures.Add($o.ad, (ModelTablosu $o.tablo), ($o.dax -replace "`r?`n", "`r`n"), $bicim, $o.aciklama)
+        $tablo = ModelTablosu $o.tablo
+        $dax = $o.dax -replace "`r?`n", "`r`n"
+        [void](Com { $vm.ModelMeasures.Add($o.ad, $tablo, $dax, $bicim, $o.aciklama) })
     }
 
     # ------------------------------------------------------------------ 3. Pano
@@ -146,7 +169,7 @@ try {
     $pano.Columns.Item("A:Z").ColumnWidth = 13
 
     Adim "Kaydediliyor: $Cikti"
-    $wb.SaveAs($Cikti, 51)
+    Com { $wb.SaveAs($Cikti, 51) }
     $wb.Close($false)
     Adim "Tamam. Dosyayı açın; Pano'da kartlar, tablo ve grafik dolu olmalı. Beklenen değerler: docs/MODEL_BEKLENEN.md"
 }
@@ -158,7 +181,7 @@ catch {
     exit 1
 }
 finally {
-    $excel.Quit()
+    try { Com { $excel.Quit() } 30 } catch { Write-Host "Excel kapatılamadı; görev çubuğundan kapatın." -ForegroundColor Yellow }
     [void][Runtime.InteropServices.Marshal]::ReleaseComObject($excel)
     [GC]::Collect()
 }

@@ -34,6 +34,17 @@ jobs:
         env:
           PYTHONIOENCODING: utf-8
         run: python -m unittest -v tools/test_vba_araclari.py
+      - name: PowerShell betikleri Windows PowerShell 5.1'de ayrıştırılıyor mu
+        shell: powershell
+        run: |
+          $sorun = 0
+          Get-ChildItem -Recurse -Filter *.ps1 | ForEach-Object {
+            $hatalar = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$hatalar)
+            foreach ($h in $hatalar) { Write-Host "$($_.Name):$($h.Extent.StartLineNumber) $($h.Message)"; $sorun++ }
+          }
+          if ($sorun) { exit 1 }
+          Write-Host "Tüm .ps1 dosyaları ayrıştırıldı."
 
   demo:
     name: Tarayıcı demosu dosya listesi
