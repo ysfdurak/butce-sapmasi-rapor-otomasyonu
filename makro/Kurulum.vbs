@@ -2,7 +2,7 @@
 ' Mesajlar Turkce karakter kullanmaz: VBScript dosyasi sistem kod sayfasiyla okunur.
 Option Explicit
 Dim fso, shell, root, target, legacy, excel, book, project, moduleFile, component, stream, code, lines, i, modules
-Dim mode, answer, backupFolder, stamp, acp, removed
+Dim mode, answer, backupFolder, stamp, acp, removed, newVersion, oldVersion
 Set fso = CreateObject("Scripting.FileSystemObject")
 Set shell = CreateObject("WScript.Shell")
 root = fso.GetParentFolderName(WScript.ScriptFullName)
@@ -67,7 +67,33 @@ Set project = book.VBProject
 If Err.Number <> 0 Then StopInstall "Excel VBA projesine erisime izin vermedi. KULLANIM.md'deki elle kurulumu kullanin " & _
     "(vba_elle klasoru). Hicbir guvenlik ayari degistirilmedi. " & Err.Description
 
-' 3) Guncellemede eski Makro* modulleri kaldirilir; veri sayfalari dokunulmadan kalir.
+' 3) Surum karsilastirmasi: eski bir paket daha yeni bir dosyanin uzerine sessizce kurulmasin.
+newVersion = SurumOku(PaketMetni("MakroOrtak"))
+If mode = "upgrade" Then
+    oldVersion = ""
+    Set component = Nothing
+    Set component = project.VBComponents("MakroOrtak")
+    Err.Clear
+    If Not component Is Nothing Then
+        If component.CodeModule.CountOfLines > 0 Then oldVersion = SurumOku(component.CodeModule.Lines(1, component.CodeModule.CountOfLines))
+    End If
+    Err.Clear
+    If oldVersion <> "" And newVersion <> "" Then
+        If SurumSira(newVersion) < SurumSira(oldVersion) Then
+            answer = MsgBox("Dosyadaki makro surumu (" & oldVersion & ") bu paketteki surumden (" & newVersion & ") daha yeni." & vbCrLf & vbCrLf & _
+                "Devam ederseniz dosya ESKI surume doner (duzeltmeler kaybolur). Yeni paketi indirdiginizden emin olun." & vbCrLf & vbCrLf & _
+                "Yine de eski surum kurulsun mu?", vbYesNo + vbExclamation + vbDefaultButton2, "Butce makro kurulumu")
+            If answer <> vbYes Then
+                book.Close False
+                excel.Quit
+                MsgBox "Kurulum iptal edildi; dosya degistirilmedi. Yedek: Kurulum_Yedekleri klasoru.", 64, "Butce makro kurulumu"
+                WScript.Quit 0
+            End If
+        End If
+    End If
+End If
+
+' 4) Guncellemede eski Makro* modulleri kaldirilir; veri sayfalari dokunulmadan kalir.
 If mode = "upgrade" Then
     removed = 0
     For i = project.VBComponents.Count To 1 Step -1
@@ -81,10 +107,7 @@ If mode = "upgrade" Then
 End If
 
 For Each moduleFile In modules
-    Set stream = CreateObject("ADODB.Stream")
-    stream.Type = 2 : stream.Charset = "utf-8" : stream.Open
-    stream.LoadFromFile fso.BuildPath(root, "vba\" & moduleFile & ".bas")
-    code = stream.ReadText : stream.Close
+    code = PaketMetni(moduleFile)
     If Err.Number <> 0 Then StopInstall "Modul okunamadi: " & moduleFile & " / " & Err.Description
     lines = Split(Replace(code, vbCrLf, vbLf), vbLf)
     code = ""
@@ -117,6 +140,30 @@ Else
     End If
 End If
 WScript.Quit 0
+
+Function PaketMetni(moduleName)
+    Set stream = CreateObject("ADODB.Stream")
+    stream.Type = 2 : stream.Charset = "utf-8" : stream.Open
+    stream.LoadFromFile fso.BuildPath(root, "vba\" & moduleName & ".bas")
+    PaketMetni = stream.ReadText : stream.Close
+End Function
+
+' MakroOrtak'taki MAKRO_SURUM ("5.9.1"); yoksa (eski dosya) bos.
+Function SurumOku(text)
+    Dim re, m
+    Set re = CreateObject("VBScript.RegExp")
+    re.Pattern = "MAKRO_SURUM As String = ""(\d+\.\d+\.\d+)"""
+    re.IgnoreCase = True
+    Set m = re.Execute(text)
+    If m.Count > 0 Then SurumOku = m(0).SubMatches(0) Else SurumOku = ""
+End Function
+
+' "5.9.1" -> 5009001 (karsilastirma icin)
+Function SurumSira(version)
+    Dim p
+    p = Split(version, ".")
+    SurumSira = CLng(p(0)) * 1000000 + CLng(p(1)) * 1000 + CLng(p(2))
+End Function
 
 Sub StopInstall(message)
     Dim errorText

@@ -8,6 +8,9 @@ Public RevenueBudget As Object, Controls As Object, Warnings As Collection
 Public Revisions As Collection, Checks As Collection, Units As Object, Results As Object
 Public CloseYear As Long, CloseMonth As Long, ReportYear As Long, Picked As Object
 Public SettingsPath As String, RootPath As String, OutputPath As String, RunPath As String
+' Paket sürümü: Kurulum.vbs eski bir paketin daha yeni bir dosyanın üstüne sessizce kurulmasını önlemek için
+' bunu karşılaştırır. makro/vba altında bir modül değişince artırın; CI (vba_araclari.py kontrol) unutulursa düşer.
+Public Const MAKRO_SURUM As String = "5.9.1"
 Public Const Sep As String = "|"
 Public Const MoneyFmt As String = "#,##0.00;-#,##0.00;0.00"
 Public Const PctFmt As String = "0.00%;-0.00%;0.00%"

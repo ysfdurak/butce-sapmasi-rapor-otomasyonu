@@ -50,7 +50,7 @@ Bu yöntem programatik VBA proje erişimi gerektirmez. İmzalı dağıtım gerek
 
 Bu güncelleme bağımsız **makro rapor motoruna** uygulanmıştır. Mevcut yedi sayfalık Excel dashboard'unu bu paket sıfırdan oluşturan bir üreticiye dönüştürmez; Python dashboard ayrı sürümdür.
 
-Eski sürümden geçişte `Kurulum.vbs` güncelleme yolunu kullanın. Elle güncellemede önce mevcut tüm `Makro*` modüllerini kaldırın (sağ tık › Remove), sonra `vba_elle/` içindeki 15 dosyanın tamamını ekleyin; yeni ve eski modülleri karıştırmayın. Kendi Ayarlar Excel'inizi yeniden seçebilirsiniz; maliyet ve açıklama kaynakları değiştirilmez. V5 rapor eşiklerini kullanmak için Ayarlar.xlsx'e `Rapor` satırlarını ekleyin (örnek: `ornek/Ayarlar.xlsx`); satır yoksa varsayılanlar kullanılır.
+Eski sürümden geçişte `Kurulum.vbs` güncelleme yolunu kullanın. Paketteki makro sürümü dosyanızdakinden eskiyse (ör. eski bir ZIP'i açtıysanız) betik "Yine de eski sürüm kurulsun mu?" diye sorar; **Hayır** derseniz dosya değişmez, yeni paketi indirip tekrar çalıştırın. Elle güncellemede önce mevcut tüm `Makro*` modüllerini kaldırın (sağ tık › Remove), sonra `vba_elle/` içindeki 15 dosyanın tamamını ekleyin; yeni ve eski modülleri karıştırmayın. Kendi Ayarlar Excel'inizi yeniden seçebilirsiniz; maliyet ve açıklama kaynakları değiştirilmez. V5 rapor eşiklerini kullanmak için Ayarlar.xlsx'e `Rapor` satırlarını ekleyin (örnek: `ornek/Ayarlar.xlsx`); satır yoksa varsayılanlar kullanılır.
 
 ## 2. İlk deneme
 
