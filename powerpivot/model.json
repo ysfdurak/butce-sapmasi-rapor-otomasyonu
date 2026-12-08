@@ -4,37 +4,207 @@
     {
       "ad": "Gider",
       "sorgu": "powerquery/model/Model_Gider.pq",
-      "aciklama": "Olgu tablosu: bölüm × gider kodu × ay. Gerçekleşen, güncel bütçe ve ilk (yıl başı) bütçe."
+      "aciklama": "Olgu tablosu: bölüm × gider kodu × ay. Gerçekleşen, güncel bütçe ve ilk (yıl başı) bütçe.",
+      "sutunlar": [
+        {
+          "ad": "Bölüm",
+          "tur": "text"
+        },
+        {
+          "ad": "Kod",
+          "tur": "Int64.Type"
+        },
+        {
+          "ad": "AyNo",
+          "tur": "Int64.Type"
+        },
+        {
+          "ad": "Gerçekleşen Tutar",
+          "tur": "number"
+        },
+        {
+          "ad": "Bütçe Tutar",
+          "tur": "number"
+        },
+        {
+          "ad": "İlk Bütçe Tutar",
+          "tur": "number"
+        },
+        {
+          "ad": "Kapandı",
+          "tur": "Int64.Type"
+        }
+      ]
     },
     {
       "ad": "Bölüm",
       "sorgu": "powerquery/model/Model_Bolum.pq",
-      "aciklama": "Direktörlük › Müdürlük › Bölüm hiyerarşisi. Kaynak Var = 0: bölümün kapanış dosyası yok."
+      "aciklama": "Direktörlük › Müdürlük › Bölüm hiyerarşisi. Kaynak Var = 0: bölümün kapanış dosyası yok.",
+      "sutunlar": [
+        {
+          "ad": "Bölüm",
+          "tur": "text"
+        },
+        {
+          "ad": "Müdürlük",
+          "tur": "text"
+        },
+        {
+          "ad": "Direktörlük",
+          "tur": "text"
+        },
+        {
+          "ad": "Lokasyon",
+          "tur": "text"
+        },
+        {
+          "ad": "Bölüm Sırası",
+          "tur": "Int64.Type"
+        },
+        {
+          "ad": "Müdürlük Sırası",
+          "tur": "Int64.Type"
+        },
+        {
+          "ad": "Kaynak Var",
+          "tur": "Int64.Type"
+        }
+      ]
     },
     {
       "ad": "Kalem",
       "sorgu": "powerquery/model/Model_Kalem.pq",
-      "aciklama": "Gider kalemi ve gider grubu (Ayarlar › Gider Eşleştirme, Gider Grupları)."
+      "aciklama": "Gider kalemi ve gider grubu (Ayarlar › Gider Eşleştirme, Gider Grupları).",
+      "sutunlar": [
+        {
+          "ad": "Kod",
+          "tur": "Int64.Type"
+        },
+        {
+          "ad": "Gider Kalemi",
+          "tur": "text"
+        },
+        {
+          "ad": "Gider Grubu",
+          "tur": "text"
+        },
+        {
+          "ad": "Kalem Sırası",
+          "tur": "Int64.Type"
+        },
+        {
+          "ad": "Grup Sırası",
+          "tur": "Int64.Type"
+        }
+      ]
     },
     {
       "ad": "Takvim",
       "sorgu": "powerquery/model/Model_Takvim.pq",
-      "aciklama": "Ay düzeyinde takvim. AyNo = Yıl × 12 + Ay − 1; önceki yılın aynı ayı AyNo − 12."
+      "aciklama": "Ay düzeyinde takvim. AyNo = Yıl × 12 + Ay − 1; önceki yılın aynı ayı AyNo − 12.",
+      "sutunlar": [
+        {
+          "ad": "AyNo",
+          "tur": "Int64.Type"
+        },
+        {
+          "ad": "Tarih",
+          "tur": "date"
+        },
+        {
+          "ad": "Yıl",
+          "tur": "Int64.Type"
+        },
+        {
+          "ad": "Ay",
+          "tur": "Int64.Type"
+        },
+        {
+          "ad": "Ay Adı",
+          "tur": "text"
+        },
+        {
+          "ad": "Ay Kısa",
+          "tur": "text"
+        },
+        {
+          "ad": "Ay Sıralı",
+          "tur": "text"
+        },
+        {
+          "ad": "Dönem Kodu",
+          "tur": "text"
+        },
+        {
+          "ad": "Dönem",
+          "tur": "text"
+        },
+        {
+          "ad": "Ay Durumu",
+          "tur": "text"
+        },
+        {
+          "ad": "Kapanış Ayı",
+          "tur": "Int64.Type"
+        }
+      ]
     },
     {
       "ad": "Adet",
       "sorgu": "powerquery/model/Model_Adet.pq",
-      "aciklama": "Bölüm × ay işlem adedi (gerçekleşen ve bütçe)."
+      "aciklama": "Bölüm × ay işlem adedi (gerçekleşen ve bütçe).",
+      "sutunlar": [
+        {
+          "ad": "Bölüm",
+          "tur": "text"
+        },
+        {
+          "ad": "AyNo",
+          "tur": "Int64.Type"
+        },
+        {
+          "ad": "İşlem Adedi",
+          "tur": "number"
+        },
+        {
+          "ad": "Bütçe İşlem Adedi",
+          "tur": "number"
+        }
+      ]
     },
     {
       "ad": "Ciro",
       "sorgu": "powerquery/model/Model_Ciro.pq",
-      "aciklama": "Şirket cirosu, ay düzeyinde (gerçekleşen ve bütçe)."
+      "aciklama": "Şirket cirosu, ay düzeyinde (gerçekleşen ve bütçe).",
+      "sutunlar": [
+        {
+          "ad": "AyNo",
+          "tur": "Int64.Type"
+        },
+        {
+          "ad": "Ciro",
+          "tur": "number"
+        },
+        {
+          "ad": "Bütçe Ciro",
+          "tur": "number"
+        }
+      ]
     },
     {
       "ad": "Ayar",
       "sorgu": "powerquery/model/Model_Ayar.pq",
-      "aciklama": "Ayarlar.xlsx'teki sayısal eşikler (önemlilik tutarı ve oranı…)."
+      "aciklama": "Ayarlar.xlsx'teki sayısal eşikler (önemlilik tutarı ve oranı…).",
+      "sutunlar": [
+        {
+          "ad": "Ad",
+          "tur": "text"
+        },
+        {
+          "ad": "Değer",
+          "tur": "number"
+        }
+      ]
     }
   ],
   "iliskiler": [

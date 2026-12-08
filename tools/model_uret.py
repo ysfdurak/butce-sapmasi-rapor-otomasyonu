@@ -101,11 +101,16 @@ def girintili(metin, sekme):
 
 
 # ---------------------------------------------------------------------------------------------- Excel
+M_TUR = {"metin": "text", "tamsayi": "Int64.Type", "ondalik": "number", "tarih": "date"}
+
+
 def excel_tanimi():
     return {
         "aciklama": "tools/model_uret.py ile üretildi; elle düzenlemeyin. Kaynak: tools/model_tanim.py",
         "tablolar": [
-            {"ad": ad, "sorgu": f"powerquery/model/{t['dosya']}", "aciklama": t["aciklama"]}
+            {"ad": ad, "sorgu": f"powerquery/model/{t['dosya']}", "aciklama": t["aciklama"],
+             # Kurulumda ağır tablolar boş ama doğru türde gelir (powerpivot/Model_Sorgu.ps1); M türü buradan.
+             "sutunlar": [{"ad": s[0], "tur": M_TUR[s[1]]} for s in t["sutunlar"]]}
             for ad, t in T.TABLOLAR.items()
         ],
         "iliskiler": [

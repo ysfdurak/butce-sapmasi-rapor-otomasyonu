@@ -62,16 +62,23 @@ $excel = New-Object -ComObject Excel.Application
 Com { $excel.Visible = [bool]$Goster }
 Com { $excel.DisplayAlerts = $false }
 Com { $excel.ScreenUpdating = [bool]$Goster }
+$basarili = $false
 try {
     $wb = Com { $excel.Workbooks.Add() }
     while ((Com { $wb.Worksheets.Count }) -gt 1) { Com { $wb.Worksheets.Item($wb.Worksheets.Count).Delete() } }
     $pano = Com { $wb.Worksheets.Item(1) }
     Com { $pano.Name = "Pano" }
+    # Kurulum işareti: ağır tablolar (Gider, Adet) bu aralık varken boş yüklenir (Model_Sorgu.ps1). Sonda silinir.
+    $isaret = Com { $wb.Worksheets.Add() }
+    Com { $isaret.Name = "_Kurulum" }
+    Com { $isaret.Range("A1").Value2 = 1 }
+    [void](Com { $wb.Names.Add("_Kurulum", "='_Kurulum'!`$A`$1") })
 
     # ------------------------------------------------------------------ 1. Sorgular ve Veri Modeli
     foreach ($t in $model.tablolar) {
         Adim "Model tablosu: $($t.ad)"
-        $sorgu = Model-Sarili (Model-Ic $veri (Oku $t.sorgu))
+        $ham = Oku $t.sorgu
+        $sorgu = Model-Sarili (Model-Ic $veri $ham) $(if (Model-Agir $veri $ham) { $t.sutunlar } else { $null })
         [void](Com { $wb.Queries.Add($t.ad, $sorgu, $t.aciklama) })
         $baglanti = "OLEDB;Provider=Microsoft.Mashup.OleDb.1;Data Source=`$Workbook`$;Location=`"$($t.ad)`";Extended Properties=`"`""
         [void](Com { $wb.Connections.Add2("Sorgu - $($t.ad)", $t.aciklama, $baglanti, "SELECT * FROM [$($t.ad)]", 2, $true, $false) } 900)
@@ -167,10 +174,17 @@ try {
     }
     $pano.Columns.Item("A:Z").ColumnWidth = 13
 
+    Adim "Kurulum işareti kaldırılıyor"
+    Com { $wb.Names.Item("_Kurulum").Delete() }
+    Com { $excel.DisplayAlerts = $false }
+    Com { $isaret.Delete() }
+    Com { $pano.Activate() }
+
     Adim "Kaydediliyor: $Cikti"
     Com { $wb.SaveAs($Cikti, 51) }
     $wb.Close($false)
-    Adim "Tamam. Dosyayı açın; Pano'da kartlar, tablo ve grafik dolu olmalı. Beklenen değerler: docs/MODEL_BEKLENEN.md"
+    Adim "Tamam. Dosya açılıyor: Veri › Tümünü Yenile'ye basın (1–2 dakika); sonra Pano'da kartlar, tablo ve grafik dolar. Beklenen değerler: docs/MODEL_BEKLENEN.md"
+    $basarili = $true
 }
 catch {
     Write-Host "HATA: $($_.Exception.Message)" -ForegroundColor Red
@@ -184,3 +198,5 @@ finally {
     [void][Runtime.InteropServices.Marshal]::ReleaseComObject($excel)
     [GC]::Collect()
 }
+# Veri, Excel'in kendi "Tümünü Yenile"siyle yüklenir (betik üzerinden yükleme Excel'de dakikalarca sürüyor; Model_Sorgu.ps1).
+if ($basarili) { Start-Process $Cikti }
