@@ -17,6 +17,18 @@
     if (text) el.querySelector("span").textContent = text;
   };
 
+  // Ham hata metni (ör. "Failed to fetch dynamically imported module: https://cdn…") kullanıcıya ne yapacağını söylemez.
+  // Kurum ağları cdn.jsdelivr.net'i sık engeller; o durumda tam sürümü önerir (Aralık 2026 ajan bulgusu).
+  function hataMetni(ham) {
+    const en = (document.documentElement.lang || "").startsWith("en");
+    if (/fetch|import|network|load failed|cdn\./i.test(ham || "")) {
+      return en
+        ? "The demo could not start: the Python engine (Pyodide) could not be downloaded. Your network may block cdn.jsdelivr.net. On a company network, download the full version and run it on your computer."
+        : "Demo başlatılamadı: Python motoru (Pyodide) indirilemedi. Ağınız cdn.jsdelivr.net adresini engelliyor olabilir. Kurum ağındaysanız tam sürümü indirip bilgisayarınızda çalıştırın.";
+    }
+    return (en ? "The demo could not start: " : "Demo başlatılamadı: ") + (ham || (en ? "your browser is not supported" : "tarayıcı desteklemiyor"));
+  }
+
   function baslat() {
     if (worker) return;
     worker = new Worker("worker.js" + (params.get("pyodide") ? "?pyodide=" + encodeURIComponent(params.get("pyodide")) : ""), {
@@ -25,7 +37,7 @@
     worker.onerror = (e) => {
       const el = loader();
       if (el) {
-        el.querySelector("p").textContent = "Demo başlatılamadı: " + (e.message || "tarayıcı desteklemiyor");
+        el.querySelector("p").textContent = hataMetni(e.message);
         el.classList.add("error");
       }
     };
@@ -44,7 +56,7 @@
       if (data.type === "fatal") {
         const el = loader();
         if (el) {
-          el.querySelector("p").textContent = "Demo başlatılamadı: " + data.text;
+          el.querySelector("p").textContent = hataMetni(data.text);
           el.classList.add("error");
         }
         return;
@@ -52,7 +64,8 @@
       const p = pending.get(data.id);
       if (!p) return;
       pending.delete(data.id);
-      data.ok ? p.resolve(data) : p.reject(new Error(data.error));
+      // Motor hiç yüklenemediyse her istek aynı ham hatayla döner; ekranda anlaşılır metin görünsün
+      data.ok ? p.resolve(data) : p.reject(new Error(/fetch|import|network|load failed/i.test(data.error || "") ? hataMetni(data.error) : data.error));
     };
 
   }

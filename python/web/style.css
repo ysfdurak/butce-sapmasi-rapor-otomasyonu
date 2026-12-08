@@ -1181,3 +1181,6 @@ dialog::backdrop {
   gap: 8px;
   margin-top: 6px;
 }
+
+/* Dokunmatik ekranda düğmeler en az 44 px (Aralık 2026 ajan, telefon personası: 21 px düğmeler) */
+@media (pointer: coarse), (max-width: 600px) { button, .sidebar-link { min-height: 44px } }
