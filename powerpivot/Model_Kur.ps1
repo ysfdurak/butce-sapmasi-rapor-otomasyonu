@@ -1,7 +1,7 @@
 ﻿# Bütçe Sapma — Power Pivot veri modeli ve pano kurulumu (Windows, masaüstü Excel 2016+)
 #
 # Ne yapar: Excel'i arka planda açar ve YENİ bir çalışma kitabına
-#   1. Butce_Veri sorgusunu (yalnız bağlantı) ve 7 model sorgusunu ekler; model sorgularını Veri Modeline yükler,
+#   1. 7 model sorgusunu ekler (her biri Butce_Veri'yi içine gömer, Model_Sorgu.ps1) ve Veri Modeline yükler,
 #   2. 6 ilişkiyi ve 25 DAX ölçüsünü kurar (tanım: powerpivot/model.json ← tools/model_tanim.py),
 #   3. "Pano" sayfasına KPI kartları (KÜPDEĞERİ / CUBEVALUE), iki PivotTable, PivotChart ve dilimleyiciler koyar,
 #   4. dosyayı kaydeder. Çıkan dosyada MAKRO YOKTUR; sonraki aylarda yalnız Veri › Tümünü Yenile.
@@ -25,6 +25,7 @@ $Cikti = [IO.Path]::GetFullPath($Cikti)
 if (Test-Path $Cikti) { throw "Çıktı dosyası zaten var (üzerine yazılmaz): $Cikti" }
 
 $model = Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot "model.json") | ConvertFrom-Json
+. (Join-Path $PSScriptRoot "Model_Sorgu.ps1")
 
 function Oku([string]$goreli) { (Get-Content -Raw -Encoding UTF8 (Join-Path $kok $goreli)) -replace "`r?`n", "`r`n" }
 function Degistir([string]$metin, [string]$ad, [string]$deger) {
@@ -68,11 +69,9 @@ try {
     Com { $pano.Name = "Pano" }
 
     # ------------------------------------------------------------------ 1. Sorgular ve Veri Modeli
-    Adim "Butce_Veri sorgusu (yalnız bağlantı)"
-    [void](Com { $wb.Queries.Add("Butce_Veri", $veri, "Ana sorgu: Ayarlar, maliyet, kontrol ve endeks dosyaları (powerquery/Butce_Veri.pq)") })
     foreach ($t in $model.tablolar) {
-        Adim "Model tablosu: $($t.ad) (Butce_Veri her tabloda yeniden okunur; birkaç dakika sürebilir)"
-        $sorgu = Oku $t.sorgu
+        Adim "Model tablosu: $($t.ad)"
+        $sorgu = Model-Sarili (Model-Ic $veri (Oku $t.sorgu))
         [void](Com { $wb.Queries.Add($t.ad, $sorgu, $t.aciklama) })
         $baglanti = "OLEDB;Provider=Microsoft.Mashup.OleDb.1;Data Source=`$Workbook`$;Location=`"$($t.ad)`";Extended Properties=`"`""
         [void](Com { $wb.Connections.Add2("Sorgu - $($t.ad)", $t.aciklama, $baglanti, "SELECT * FROM [$($t.ad)]", 2, $true, $false) } 900)

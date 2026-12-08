@@ -15,7 +15,7 @@ Bu yol, Power Query'nin okuduğu veriyi Excel'de **Power Pivot veri modeline** (
 
 ---
 
-## 1. Excel'de kurulum (bir kez, ~5 dakika)
+## 1. Excel'de kurulum (bir kez, birkaç dakika)
 
 Gerekenler: Windows, masaüstü Excel 2016 veya sonrası (2021 ve Microsoft 365 dahil), bu deponun bir kopyası.
 
@@ -32,7 +32,7 @@ cd C:\Butce\depo
 powershell -ExecutionPolicy Bypass -File powerpivot\Model_Kur.ps1 -Ayar "C:\Butce\depo\python\ornek\Ayarlar.xlsx"
 ```
 
-Kendi verinizle çalışacaksanız `-Ayar` kendi `Ayarlar.xlsx` dosyanızın tam yolu olur. Betik Excel'i arka planda açar ve şunları kurar: 8 sorgu, 7 model tablosu, 6 ilişki, 25 ölçü ve Pano sayfası. Sonucu `Ayarlar.xlsx`'in yanına `Butce_PowerPivot.xlsx` olarak kaydeder. İsteğe bağlı parametreler:
+Kendi verinizle çalışacaksanız `-Ayar` kendi `Ayarlar.xlsx` dosyanızın tam yolu olur. Betik Excel'i arka planda açar ve şunları kurar: 7 sorgu (her biri bir model tablosu), 6 ilişki, 25 ölçü ve Pano sayfası. Sonucu `Ayarlar.xlsx`'in yanına `Butce_PowerPivot.xlsx` olarak kaydeder. İsteğe bağlı parametreler:
 
 | Parametre | Ne yapar |
 | --- | --- |
@@ -84,6 +84,8 @@ Endeks.xlsx  ─┘                                                  ├─► K
                                             powerquery/model/*.pq          │
                                                                  25 DAX ölçüsü (tools/model_tanim.py)
 ```
+
+**Neden her tablo kendi sorgusu ve neden `Expression.Evaluate`?** İlk sürümde 7 model tablosu ayrı bir `Butce_Veri` sorgusuna başvuruyordu. Windows'ta gerçek Excel denemesi (8 Aralık 2026) iki sorun gösterdi: her tablo `Butce_Veri`'nin 22 bloğunun hepsini yeniden hesaplıyordu, Excel'in gizlilik denetimi (Formula.Firewall) de sorguyu kaynaklara göre bölüp ara belleği kullanamıyordu; yalnız Gider tablosu 13 dakikada bitmedi. Şimdi [`powerpivot/Model_Sorgu.ps1`](../powerpivot/Model_Sorgu.ps1) her tablo için `Butce_Veri`'yi sorgunun içine gömer ve yalnız gereken blokları bırakır (M tembel değerlendirildiği için Bölüm tablosu maliyet dosyalarını hiç açmaz). Metin `Expression.Evaluate` ile çalıştırılır; aynı denemede Gider tablosu bu yolla ~1,5 dakikada Veri Modeline yüklendi. CI, gerçek M motorunda tam olarak bu metni çalıştırıp Python sonuçlarıyla karşılaştırır.
 
 **Yıldız şema.** Ortada sayıların durduğu olgu tablosu (Gider) yer alır. Çevresinde onu dilimlemeye yarayan boyut tabloları (Bölüm, Kalem, Takvim) bulunur. Her ilişki boyuttan olguya tek yönlü süzer: "Müdürlük = Depolama" seçimi Bölüm tablosunu daraltır, o da Gider'deki satırları daraltır. Power Query şablonundaki tablo "geniş" biçimdeydi (G1…G12 sütunları). Veri modeli "uzun" biçim ister (her ay bir satır), çünkü DAX satır toplar, sütun toplamaz. `Model_Gider.pq` bu çevirmeyi yapar: 312 geniş satırı 12 aya açar.
 
@@ -153,7 +155,8 @@ Son satırın elle yapılmasının nedeni şu: DAX motoru yalnız Excel'in ve Po
 
 - **Modelde olmayanlar:** endeksli birim maliyet ve reel iyileşme, revizyon listesi, trend (üst üste aleyhte), açıklama takibi, kontrol mutabakatı. Bunlar Python / makro / Power Query raporlarında kalır; model serbest analiz içindir.
 - **Excel'de sıralama:** Power Pivot'ta "sütuna göre sırala" kodla atanamaz. Excel panosu bu yüzden `Ay Sıralı` ("01 Ocak") sütununu kullanır. Power BI'da `Ay Adı` ay numarasına göre sıralanır.
-- **Yenileme süresi:** Her model tablosu `Butce_Veri` sorgusunu yeniden değerlendirir (7 kez). Klasörde çok ay varsa yenileme uzar. `Butce_Veri`'de `HizliMod = true` bu süreyi kısaltır ([Hızlı mod](POWER_QUERY.md#hızlı-mod)).
+- **Yenileme süresi:** Her model tablosu kaynakları kendisi okur; maliyet dosyalarını yalnız Gider ve Adet okur. Klasörde çok ay varsa yenileme uzar.
+- **Ayarlar yolu ve kapanış kurulumda sabitlenir:** Sorgular `Expression.Evaluate` içinde tek metin olduğu için Power Query düzenleyicisinde adım adım değiştirilemez. Ayarlar dosyasının yeri değişirse betiği yeniden çalıştırın (eski dosyayı silin ya da `-Cikti` ile yeni ad verin).
 - **Power BI raporu kodla üretildi:** İlk açılışta Desktop doğrular ve gerekirse dosyaları kendi biçimine çevirerek kaydeder. Bu normaldir. Değişiklikleri `tools/model_uret.py` yeniden üretirken ezer, bu yüzden kalıcı rapor değişikliğini üreticide yapın.
 
 ## 8. Öğrenme notları

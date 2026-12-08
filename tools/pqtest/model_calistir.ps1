@@ -1,5 +1,5 @@
 # Veri modeli sorgularını (powerquery/model/*.pq) gerçek M motoruyla çalıştırır.
-# Her model sorgusu Excel'de olduğu gibi Butce_Veri sorgusuna başvurur; burada Butce_Veri aynı let ifadesine gömülür.
+# Excel'e kurulan metnin aynısı çalıştırılır (powerpivot/Model_Sorgu.ps1: Butce_Veri gömülü, yalnız gerekli bloklar, Expression.Evaluate).
 # Kullanım (Windows, CI): pwsh tools/pqtest/model_calistir.ps1 -Ayar <Ayarlar.xlsx> -Klasor <çıktı klasörü> [-Kapanis 2026-09] [-Mudurluk Depolama]
 # Çıktı: <Klasor>/<Tablo>.json (tools/pqtest/model_karsilastir.py okur)
 param(
@@ -23,9 +23,11 @@ $veri = PQTest-Degistir $veri "KapanisDonemi" $Kapanis
 $veri = PQTest-Degistir $veri "MudurlukDosyasi" $Mudurluk
 
 $model = Get-Content -Raw -Encoding UTF8 (Join-Path $kok "powerpivot/model.json") | ConvertFrom-Json
+. (Join-Path $kok "powerpivot/Model_Sorgu.ps1")
 foreach ($t in $model.tablolar) {
     $sorgu = Get-Content -Raw -Encoding UTF8 (Join-Path $kok $t.sorgu)
-    $birlesik = "let`r`n    Butce_Veri = " + $veri + ",`r`n    ModelTablosu = " + $sorgu + "`r`nin`r`n    ModelTablosu"
+    # Excel'e kurulan metnin aynısı (Model_Kur.ps1): yalnız gerekli bloklar, Expression.Evaluate sarmalı.
+    $birlesik = Model-Sarili (Model-Ic $veri $sorgu)
     $ad = "Model_" + ($t.ad -replace '[^A-Za-z]', '_') + "_" + $(if ($Kapanis) { $Kapanis } else { "son" }) + "_" + $Mudurluk
     Write-Host "== $($t.ad)"
     PQTest-Calistir $birlesik $ad (Join-Path $Klasor ($t.ad + ".json"))
