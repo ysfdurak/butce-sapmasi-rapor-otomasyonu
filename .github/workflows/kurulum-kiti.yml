@@ -1,0 +1,31 @@
+# Kurum kurulum kiti: Actions → "Kurulum kiti" → Run workflow. Sürüm DURUM.md'den; Release'e üç paket konur:
+# Python sürümü, Power Query şablonu (makrosuz), Excel VBA (bakım modunda) + kaynak + SHA256SUMS. Belge: KURULUM.md
+name: Kurulum kiti
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  kit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Paketler
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          S=$(grep -m1 -oE '\*\*Sürüm\*\* \| *[0-9]+\.[0-9]+\.[0-9]+' DURUM.md | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' || true)
+          [ -n "$S" ] || S=$(TZ=Europe/Istanbul date +%Y.%m.%d)
+          if gh release view "v$S" >/dev/null 2>&1; then echo "::error::v$S zaten yayımlanmış"; exit 1; fi
+          D=butce-sapmasi; C="$RUNNER_TEMP/c"; mkdir -p "$C"
+          paket() { ad=$1; shift; k="$RUNNER_TEMP/p/$D-$ad-$S"; mkdir -p "$k"; cp -r "$@" KURULUM.md LICENSE.md "$k/"; find "$k" -name __pycache__ -prune -exec rm -rf {} +; (cd "$RUNNER_TEMP/p" && zip -qr "$C/$D-$ad-$S.zip" "$D-$ad-$S"); }
+          paket python python docs/BASLANGIC.md docs/VERI_VE_HESAP.md
+          paket powerquery powerquery docs/POWER_QUERY.md
+          paket excel-makro makro
+          git archive --format=zip --prefix="$D-$S/" -o "$C/$D-$S-kaynak.zip" HEAD
+          (cd "$C" && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          printf 'Kurum kurulum paketleri (Windows, internet gerekmez). Hangisini seçeceğiniz: [KURULUM.md](https://github.com/%s/blob/v%s/KURULUM.md)\n\n- **python**: yedi sayfalık yerel pano + Excel raporları (Python 3.13 gerekir)\n- **powerquery**: makrosuz Excel şablonu (en az takılan yol)\n- **excel-makro**: VBA sürümü (bakım modunda)\n\nDoğrulama: `sha256sum -c SHA256SUMS.txt`\n' "$GITHUB_REPOSITORY" "$S" > notlar.md
+          gh release create "v$S" "$C"/* --title "Bütçe Sapması $S" --notes-file notlar.md --target "$GITHUB_SHA"

@@ -23,6 +23,10 @@ Uygulama, farklı dosyalardaki bölüm giderlerini tek bir kapanışta toplar. G
 
 Her iki sürümde kaynak yolları, bölüm ve gider eşleştirmeleri ve rapor eşikleri Excel'deki ayar dosyasından yönetilir. İki sürüm aynı hesap kurallarıyla aynı rapor sayfalarını üretir ([Veri ve hesap](docs/VERI_VE_HESAP.md)). Python arayüzü tarayıcıda kendi bilgisayarınızda açılır. VBA paketi masaüstü Excel'de rapor üretir.
 
+## Kurumda kurulum
+
+Windows'ta internetsiz çalışır; kurumlar için makrosuz Power Query yolu önerilir. Paketler [Sürümler](https://github.com/ysfdurak/butce-sapmasi-rapor-otomasyonu/releases)'de, adımlar ve BT tablosu [KURULUM.md](KURULUM.md)'de. Kurumunuzda kullanıyorsanız haber verirseniz sevinirim: iletisim@ysfdurak.com
+
 ## Uygulama akışı
 
 1. Maliyet dosyalarının bulunduğu klasörü, ciro/dip toplam kontrol dosyasını ve endeks dosyasını tanımlayın.
