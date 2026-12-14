@@ -58,6 +58,12 @@ Public Sub PanelHazirla()
     Set button = ws.Buttons.Add(ws.Range("H7").Left + 180, ws.Range("H7").Top, 130, 24)
     button.Name = "MRV_Dil": button.Caption = "English / Türkçe"
     button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!DilDegistir"
+    ' Geri bildirim (ortak desen: ysfdurak.com/sablonlar/geri-bildirim); kurum geri-bildirim.json ile kapatabilir
+    If Not GeriBildirimKapali() Then
+        Set button = ws.Buttons.Add(ws.Range("H7").Left + 180, ws.Range("H7").Top + 30, 130, 24)
+        button.Name = "MRV_GeriBildirim": button.Caption = T("Geri bildirim ver")
+        button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!GeriBildirim"
+    End If
     AyarKaynakOku
     MerkezHazirla
     WorkspaceSheet("Çalýþma Merkezi").Activate
@@ -204,6 +210,73 @@ Failed:
 End Sub
 
 ' Durum metni birleþtirilmiþ B34:J35 alanýna yazýlýr; uzun mesajlar kesilmesin diye satýr yüksekliði büyütülür.
+' Geri bildirim: kullanýcýnýn e-posta programýný açar; hiçbir dosya ya da tutar gönderilmez.
+' Kurum ayarý: çalýþma kitabýnýn yanýna geri-bildirim.json: {"adres": "finans@kurum.example"} ya da {"kapali": true}.
+Private Function GeriBildirimAyar(ByVal anahtar As String) As String
+    Dim yol As String, f As Integer, metin As String, re As Object, ms As Object
+    If Len(ThisWorkbook.Path) = 0 Then Exit Function
+    yol = ThisWorkbook.Path & Application.PathSeparator & "geri-bildirim.json"
+    If Len(Dir$(yol)) = 0 Then Exit Function
+    On Error GoTo Son
+    f = FreeFile
+    Open yol For Input As #f
+    metin = Input$(LOF(f), #f)
+    Close #f
+    Set re = CreateObject("VBScript.RegExp")
+    re.Pattern = """" & anahtar & """\s*:\s*(""([^""]*)""|true)"
+    Set ms = re.Execute(metin)
+    If ms.Count > 0 Then
+        If ms(0).SubMatches(0) = "true" Then GeriBildirimAyar = "true" Else GeriBildirimAyar = Trim$(ms(0).SubMatches(1))
+    End If
+Son:
+End Function
+
+Private Function GeriBildirimKapali() As Boolean
+    GeriBildirimKapali = (GeriBildirimAyar("kapali") = "true")
+End Function
+
+Public Sub GeriBildirim()
+    Dim adres As String, konu As String, govde As String
+    adres = GeriBildirimAyar("adres")
+    If Len(adres) = 0 Then
+        If Dil() = "en" Then adres = "contact@ysfdurak.com" Else adres = "iletisim@ysfdurak.com"
+    End If
+    konu = T("Bütçe Sapmasý geri bildirimi")
+    govde = T("1. Bir hesapta, eþleþtirmede ya da raporda hata gördünüz mü? Hangi ayda, hangi kalemde?") & vbLf & vbLf & _
+            T("2. Eksik bulduðunuz ya da kapanýþ sürecinizle uyuþmayan bir adým var mý?") & vbLf & vbLf & _
+            T("3. Ýþinizde kullanýr mýydýnýz, kullanmazsanýz neden?") & vbLf & vbLf & "- Excel makro " & MAKRO_SURUM
+    On Error GoTo Olmadi
+    ThisWorkbook.FollowHyperlink "mailto:" & adres & "?subject=" & UrlKodla(konu) & "&body=" & UrlKodla(govde)
+    Exit Sub
+Olmadi:
+    MsgBox T("E-posta programý açýlamadý. Adres:") & " " & adres, vbInformation, T("Geri bildirim ver")
+End Sub
+
+Private Function UrlKodla(ByVal s As String) As String
+    Dim i As Long, b() As Byte, sonuc As String, c As Long
+    b = Utf8(s)
+    For i = LBound(b) To UBound(b)
+        c = b(i)
+        If (c >= 48 And c <= 57) Or (c >= 65 And c <= 90) Or (c >= 97 And c <= 122) Or c = 45 Or c = 46 Or c = 95 Then
+            sonuc = sonuc & Chr$(c)
+        Else
+            sonuc = sonuc & "%" & Right$("0" & Hex$(c), 2)
+        End If
+    Next i
+    UrlKodla = sonuc
+End Function
+
+Private Function Utf8(ByVal s As String) As Byte()
+    Dim st As Object, b() As Byte
+    Set st = CreateObject("ADODB.Stream")
+    st.Type = 2: st.Charset = "utf-8": st.Open
+    st.WriteText s
+    st.Position = 0: st.Type = 1: st.Position = 3   ' UTF-8 BOM'u atla
+    b = st.Read
+    st.Close
+    Utf8 = b
+End Function
+
 Public Sub PanelDurum(ByVal message As String)
     Dim ws As Worksheet, lines As Long
     Set ws = ThisWorkbook.Worksheets("Kontrol Paneli")

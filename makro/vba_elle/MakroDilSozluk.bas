@@ -680,4 +680,10 @@ Private Sub Parca8(ByVal d As Object)
     d("Kaydedilmemiþ yorum taslaklarý var.") = "There are unsaved comment drafts."
     d("Önce taslaklarý kaydedin veya onaylayýn.") = "First save or approve the drafts."
     d("Alt gider / toplam") = "Cost line / total"
+    d("Geri bildirim ver") = "Give feedback"
+    d("Bütçe Sapmasý geri bildirimi") = "Budget Variance feedback"
+    d("1. Bir hesapta, eþleþtirmede ya da raporda hata gördünüz mü? Hangi ayda, hangi kalemde?") = "1. Did you see an error in a calculation, a mapping or a report? In which month, for which item?"
+    d("2. Eksik bulduðunuz ya da kapanýþ sürecinizle uyuþmayan bir adým var mý?") = "2. Is there a step you found missing or that does not match your closing process?"
+    d("3. Ýþinizde kullanýr mýydýnýz, kullanmazsanýz neden?") = "3. Would you use it in your work? If not, why not?"
+    d("E-posta programý açýlamadý. Adres:") = "The email program could not be opened. Address:"
 End Sub
