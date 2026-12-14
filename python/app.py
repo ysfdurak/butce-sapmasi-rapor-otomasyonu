@@ -27,6 +27,24 @@ def serial(value):
     raise TypeError(type(value).__name__)
 
 
+
+def geri_bildirim_ayari(html: bytes) -> bytes:
+    """Kurum ayarı: Baslat.bat yanındaki geri-bildirim.json ({"adres": "..."} ya da {"kapali": true}) sayfadaki
+    geri bildirim düğmesine işlenir. Dosya yoksa geri bildirim geliştiriciye gider. Hiçbir veri gönderilmez."""
+    try:
+        ayar = json.loads((BASE / "geri-bildirim.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return html
+    if not isinstance(ayar, dict):
+        return html
+    ek = ""
+    if ayar.get("kapali") is True:
+        ek = " data-kapali"
+    elif isinstance(ayar.get("adres"), str) and ayar["adres"].strip():
+        from html import escape
+        ek = ' data-adres="' + escape(ayar["adres"].strip(), quote=True) + '"'
+    return html.replace(b'<meta name="geri-bildirim" ', ('<meta name="geri-bildirim"' + ek + " ").encode("utf-8"), 1)
+
 class Application:
     def __init__(self, settings=None, closing=None, state_dir=None):
         self.state_dir = Path(state_dir or BASE / "kullanici")
@@ -371,11 +389,14 @@ class Handler(BaseHTTPRequestHandler):
         if not self.authorized():
             return self.send(403, {"error": "Yerel uygulamayı Baslat.bat ile açın."})
         try:
-            static = {"/": "index.html", "/app.js": "app.js", "/style.css": "style.css", "/i18n.js": "i18n.js", "/i18n-en.js": "i18n-en.js"}
+            static = {"/": "index.html", "/app.js": "app.js", "/style.css": "style.css", "/i18n.js": "i18n.js", "/i18n-en.js": "i18n-en.js", "/geri-bildirim.js": "geri-bildirim.js"}
             if path.path in static:
                 name = static[path.path]
                 kind = {"html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8"}[name.rsplit(".", 1)[1]]
-                return self.send(200, (BASE / "web" / name).read_bytes(), kind)
+                body = (BASE / "web" / name).read_bytes()
+                if name == "index.html":
+                    body = geri_bildirim_ayari(body)
+                return self.send(200, body, kind)
             if path.path == "/api/meta":
                 return self.send(200, app.meta())
             if path.path == "/favicon.ico":
