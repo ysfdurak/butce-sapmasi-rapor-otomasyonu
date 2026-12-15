@@ -6,7 +6,7 @@ from unittest import mock
 
 from openpyxl import load_workbook
 
-import butce, configuration, onizleme
+import butce, configuration, onizleme, workspace
 from app import Application, Server
 from model import Dataset
 
@@ -117,6 +117,18 @@ class OnizlemeTest(unittest.TestCase):
                     path, path, info["fingerprint"], info["locations"], [2026, 10], lambda p, c: Dataset(p, c)
                 )
         self.assertEqual(path.read_bytes(), before)
+
+    def test_kayittan_sonra_dosyalar_guncel_ve_hesap_izi_acilir(self):
+        path = self.root / "Ayarlar.xlsx"
+        load = lambda p, c: Dataset(p, c)
+        info = configuration.preview(path)
+        data, _ = configuration.update_locations(path, path, info["fingerprint"], info["locations"], [2026, 10], load)
+        rows = configuration.layout_preview(path)
+        data2, _ = configuration.update_layout(path, rows["fingerprint"], rows["parameters"], [2026, 10], load)
+        for d in (data2,):
+            self.assertEqual({f["status"] for f in onizleme.catalog(d)["files"]}, {"same"})
+            self.assertTrue(workspace.trace(d, {}, "Giriş", 1)["rows"])
+        self.assertEqual(data.fingerprint[0]["path"], str(path.resolve()))
 
     def test_uc_noktalar_yalniz_kaynak_dosyayi_acar(self):
         app = Application(self.root / "Ayarlar.xlsx", (2026, 10), self.state)

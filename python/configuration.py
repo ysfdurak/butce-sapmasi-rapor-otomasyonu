@@ -28,6 +28,20 @@ def replace_settings(temp, target):
         ) from None
 
 
+def adopt(candidate, target):
+    """Geçici ayar kopyasından okunan veriyi asıl dosyaya bağlar.
+
+    Parmak izindeki yol da asıl dosya olur; yoksa kayıttan hemen sonra dosya listesi ayarı "yeni", hesap izi
+    "Kaynak dosyaları değişmiş" sayıyordu (15 Aralık 2026).
+    """
+    source = str(Path(candidate.settings).resolve())
+    candidate.settings = target
+    candidate.identity = hashlib.sha256(str(target).encode()).hexdigest()
+    for entry in getattr(candidate, "fingerprint", []):
+        if entry["path"] == source:
+            entry.update(path=str(target), name=target.name)
+
+
 def preview(path):
     path = Path(path).expanduser().resolve()
     if path.suffix.lower() != ".xlsx":
@@ -109,8 +123,7 @@ def update_locations(settings, expected_settings, fingerprint, locations, closin
         # Excel locking the file on Windows causes a clean failure; existing bytes stay intact.
         replace_settings(temp, target)
         temp = None
-        candidate.settings = target
-        candidate.identity = hashlib.sha256(str(target).encode()).hexdigest()
+        adopt(candidate, target)
         return candidate, str(backup)
     finally:
         book.close()
@@ -238,8 +251,7 @@ def update_layout(settings, fingerprint, parameters, closing, factory):
         shutil.copy2(target, backup)
         replace_settings(temp, target)
         temp = None
-        candidate.settings = target
-        candidate.identity = hashlib.sha256(str(target).encode()).hexdigest()
+        adopt(candidate, target)
         return candidate, str(backup)
     finally:
         book.close()
