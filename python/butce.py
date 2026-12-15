@@ -309,7 +309,8 @@ def positioned_cost(sheet, cfg, closing, issues=None):
             )
         items[code] = (name.strip(), values(row, actual), values(row, budget))
     bottom = {p: total(item[1][p] for item in items.values()) for p in actual}
-    return items, bottom, values(cfg["islem_adedi_satiri"], actual)
+    counts = values(cfg["islem_adedi_satiri"], actual) if cfg.get("islem_adedi_satiri") else {}
+    return items, bottom, counts
 
 
 def merge_cost_items(items, mappings):
@@ -454,6 +455,17 @@ def filename_period(path):
     return periods.pop()
 
 
+def file_period(path, config):
+    """Maliyet dosyasının dönemi: adındaki yıl/ay; adında yoksa ve Tanımlar izin veriyorsa kapanış ayı."""
+    try:
+        return filename_period(path)
+    except ValueError as error:
+        unnamed = (config.get("tanimlar") or {}).get("adsiz") and config.get("kapanis")
+        if unnamed and "birden fazla" not in str(error):
+            return config["kapanis"]
+        raise
+
+
 def cost_files(root):
     if not root.is_dir():
         raise ValueError(f"Maliyet klasörü bulunamadı: {root}")
@@ -471,7 +483,7 @@ def read_snapshots(root, config, closing, warnings, progress=None):
         if progress:
             progress("Kaynak dosyası: " + path.name)
         try:
-            p = filename_period(path)
+            p = file_period(path, config)
         except ValueError as error:
             warnings.append([None, None, path.name, str(error)])
             continue
@@ -545,14 +557,16 @@ def control_cells(sheet, cfg, year, directors):
 
     header: tarih satırı (ciro bir altında), actual/budget: {dönem: sütun}, rows: [(direktörlük, ad, satır)].
     """
-    budget_left, _, _, _ = excel_bounds(cfg["butce_ciro_baslangici"], "Bütçe ciro", allow_cell=True)
+    # Bütçe cirosu ve bölüm toplamları isteğe bağlıdır: her şirketin ciro sayfasında bulunmaz.
+    budget_start = cfg.get("butce_ciro_baslangici")
+    budget_left = excel_bounds(budget_start, "Bütçe ciro", allow_cell=True)[0] if budget_start else None
     actual = dated_columns(sheet, cfg["ciro_baslangici"])
     if not actual:
         raise ValueError("Ciro tarihleri bulunamadı")
     _, header, _, _ = excel_bounds(cfg["ciro_baslangici"], "Ciro", allow_cell=True)
     expected = {(year, m) for m in range(1, 13)}
     budgets = []
-    for c in range(max(max(actual.values()) + 1, budget_left), sheet.max_column - 10):
+    for c in range(max(max(actual.values()) + 1, budget_left), sheet.max_column - 10) if budget_start else ():
         try:
             block = dated_columns(
                 sheet, f"{get_column_letter(c)}{header}", c + 11, year=year, month_labels=True
@@ -561,11 +575,24 @@ def control_cells(sheet, cfg, year, directors):
             continue
         if set(block) == expected:
             budgets.append(block)
-    if len(budgets) != 1:
+    if budget_start and len(budgets) != 1:
         raise ValueError("Ciro için gerçekleşenden sonraki tek 12 aylık bütçe bloğu bulunamadı")
-    title_col = cfg["etiket_sutunu"]
+    planned = budgets[0] if budgets else {}
+    title_col = cfg.get("etiket_sutunu")
     rows = []
-    for r in range(header + 2, sheet.max_row + 1):
+    if directors is None and title_col:
+        from tanimlar import FILL
+
+        for r in range(header + 2, sheet.max_row + 1):
+            if key(sheet.cell(r, title_col).value) != "opex toplamı":
+                continue
+            for k in range(r + 1, sheet.max_row + 1):
+                name = key(sheet.cell(k, title_col).value)
+                if not name:
+                    break
+                rows.append((key(FILL["direktorluk"]), name, k))
+        return {"header": header, "actual": actual, "budget": planned, "rows": rows}
+    for r in range(header + 2, sheet.max_row + 1) if title_col else ():
         director = key(sheet.cell(r, title_col).value)
         if director not in directors or key(sheet.cell(r + 2, title_col).value) != "opex toplamı":
             continue
@@ -575,7 +602,7 @@ def control_cells(sheet, cfg, year, directors):
             if not name or name in directors:
                 break
             rows.append((director, name, k))
-    return {"header": header, "actual": actual, "budget": budgets[0], "rows": rows}
+    return {"header": header, "actual": actual, "budget": planned, "rows": rows}
 
 
 def positioned_control(sheet, cfg, year, directors):
@@ -591,12 +618,25 @@ def positioned_control(sheet, cfg, year, directors):
     return values(first, area["actual"]), rows, values(first, area["budget"])
 
 
+def source_file(root, config, setting):
+    return root / config[setting] if config[setting] else None
+
+
+def control_directors(config):
+    """Kontrol bloklarının başlığı olan direktörlükler; seviye kapalıysa None (bütün bloklar okunur)."""
+    if not (config.get("tanimlar") or {"seviyeler": {"direktorluk": {"acik": True}}})["seviyeler"]["direktorluk"]["acik"]:
+        return None
+    return {key(m["direktorluk"]) for m in config["bolumler"].values()}
+
+
 def read_control(path, cfg, year, directors=()):
+    if path is None:
+        return {}, {}, {}
     book = load_workbook(path, data_only=True)
     try:
         sheet = book[cfg["sayfa"]]
         if cfg.get("ciro_baslangici"):
-            return positioned_control(sheet, cfg, year, set(directors))
+            return positioned_control(sheet, cfg, year, None if directors is None else set(directors))
         company, rows = {}, {}
         left = cfg["etiket_sutunu"] - 1
         first = cfg["ilk_ay_sutunu"] - 1
@@ -690,6 +730,8 @@ def index_cells(sheet, cfg):
 
 
 def read_indices(path, cfg):
+    if path is None:
+        return {}
     book = load_workbook(path, data_only=True, read_only=True)
     result = {}
     try:
@@ -856,7 +898,9 @@ def make_report(config, closing, report_period, months, snapshots, company, cont
                 ]
             )
     control_groups = {}
-    for name, mapping in config["bolumler"].items():
+    # Kontrol toplamı hiç olmayan şirkette "eşleşmedi" demek yanıltır; karşılaştırma yapılmaz.
+    compare = controls or not (config.get("tanimlar") or {}).get("ozel")
+    for name, mapping in config["bolumler"].items() if compare else ():
         target = mapping.get("kontrol_bolumu") or name
         control_groups.setdefault((key(mapping["direktorluk"]), key(target)), [target, []])[1].append(name)
     for (director, normalized), (target, names) in control_groups.items():
@@ -1334,7 +1378,9 @@ def add_audit(book, checks, revision_rows, warnings, revenue_rows):
         sheet.cell(r, 5).number_format = "0"
 
 
-def read_settings(path):
+def read_settings(path, closing=None):
+    import tanimlar
+
     if path.suffix.lower() == ".json":
         return json.loads(path.read_text(encoding="utf-8-sig"))
 
@@ -1458,12 +1504,20 @@ def read_settings(path):
             if missing:
                 raise ValueError(f"{section}: Eksik ayarlar: {', '.join(sorted(missing))}")
 
+        definitions = tanimlar.read(book)
+        open_levels = definitions["seviyeler"]
+
         excluded = [str(values[0]) for _, values in rows("Ortak Sayfalar", 1)]
         departments = {}
         used_names = {key(name) for name in excluded}
         for i, (name, manager, director, index_name, location, control_name, submanager) in rows(
-            "Bölüm Eşleştirme", 7, required=3
+            "Bölüm Eşleştirme", 7, required=3 if all(open_levels[c]["acik"] for c in ("mudurluk", "direktorluk")) else 1
         ):
+            # Kapalı seviye hesapta tek grup sayılır; hücrede ne yazdığına bakılmaz.
+            manager = manager if open_levels["mudurluk"]["acik"] else tanimlar.FILL["mudurluk"]
+            director = director if open_levels["direktorluk"]["acik"] else tanimlar.FILL["direktorluk"]
+            location = location if open_levels["lokasyon"]["acik"] else None
+            submanager = submanager if open_levels["mudurluk_alti"]["acik"] else None
             if not all(isinstance(v, str) for v in (name, manager, director)) or key(name) in used_names:
                 raise ValueError(f"Bölüm Eşleştirme, satır {i}: Geçersiz, mükerrer veya hariç tutulan bölüm")
             if index_name not in (None, "") and not isinstance(index_name, str):
@@ -1512,25 +1566,27 @@ def read_settings(path):
             "bolumler": departments,
             "gider_gruplari": groups,
             "gider_eslestirme": expense_map,
+            "tanimlar": definitions,
         }
     finally:
         book.close()
     import konum
 
+    tanimlar.resolve(config, path.parent, closing)
     return konum.complete(config, path.parent)
 
 
 def auto_layout_warnings(config):
     """Ayarlarda olmayıp dosyadan bulunan konumlar Uyarılar sayfasında görünür (konum.complete)."""
-    return [[None, None, source, f"Konum otomatik bulundu ({section}): {text}"]
+    return [[None, None, source, text if text.startswith("İşlem adedi") else f"Konum otomatik bulundu ({section}): {text}"]
             for section, source, text in config.get("otomatik_konum", [])]
 
 
 def run(args):
-    config = read_settings(args.ayar)
     root = args.ayar.parent
     report_period = period(args.donem)
     closing = period(args.kapanis) if args.kapanis else report_period
+    config = read_settings(args.ayar, closing)
     if report_period > closing:
         raise ValueError("Rapor dönemi kapanıştan sonra olamaz")
     year, selected = report_period
@@ -1549,7 +1605,7 @@ def run(args):
                 f"{year} bütçesi bu kapanış dosyasında yok. Bütçe karşılaştırması boş bırakıldı.",
             ]
         )
-    inputs = [args.ayar, root / config["kontrol_dosyasi"], root / config["endeks_dosyasi"]]
+    inputs = [args.ayar, *(root / config[k] for k in ("kontrol_dosyasi", "endeks_dosyasi") if config[k])]
     cost_dir = (root / config["maliyet_klasoru"]).resolve()
     if not cost_dir.is_dir():
         raise ValueError("Maliyet klasörü bulunamadı")
@@ -1571,12 +1627,12 @@ def run(args):
     if surum.comparison(rules) == surum.FIRST:
         snapshots = surum.with_first_budget(config, sources, closing)
     company, controls, company_budget = read_control(
-        root / config["kontrol_dosyasi"],
+        source_file(root, config, "kontrol_dosyasi"),
         config["kontrol"],
         closing[0],
-        {key(mapping["direktorluk"]) for mapping in config["bolumler"].values()},
+        control_directors(config),
     )
-    indices = read_indices(root / config["endeks_dosyasi"], config["endeks"])
+    indices = read_indices(source_file(root, config, "endeks_dosyasi"), config["endeks"])
     detail, checks, missing = make_report(
         config, closing, report_period, months, snapshots, company, controls, indices, warnings
     )
@@ -1585,6 +1641,7 @@ def run(args):
     if (
         config["kontrol"].get("ciro_baslangici")
         and year == closing[0]
+        and company_budget
         and any(r[2] is None for r in revenue_rows)
     ):
         warnings.append([label(report_period), None, None, "Seçilen ayların bütçe cirosu eksik"])
@@ -1595,7 +1652,7 @@ def run(args):
     }
     year_span = month_caption(months, year)
     previous_span = month_caption(months, year - 1)
-    if revenue is None:
+    if revenue is None and config["kontrol_dosyasi"]:
         warnings.append([label(closing), None, None, "Seçilen dönem için şirket cirosu eksik"])
     departments = config["bolumler"]
     layout = list(hierarchy(departments))

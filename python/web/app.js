@@ -25,6 +25,7 @@ const pages = [
   ["priority", "Sapma öncelikleri"],
 ];
 const filterNames = {
+  director: "Direktörlük",
   manager: "Müdürlük",
   submanager: "Müdürlük altı",
   location: "Lokasyon",
@@ -133,9 +134,24 @@ function selected(key) {
 function label(key, v) {
   return key === "month" ? `${String(v).padStart(2, "0")} ${months[v - 1]}` : v;
 }
+// Şirketin kullanmadığı seviyenin ve tek değerli seviyenin filtresi gösterilmez (Tanımlar).
+function shownFilters() {
+  return Object.keys(filterNames).filter(
+    (k) =>
+      ["department", "year", "month"].includes(k) ||
+      (meta.levels[k].acik && meta.options[k].length > 1),
+  );
+}
+// Müdürlük seviyesi kapalıysa satırlarda tek grubun adı ("Genel") yazılmaz.
+const managerName = (r, after = "") => (meta.levels.manager.acik ? esc(r.manager) + after : "");
+// Verisi olmayan ekran menüde görünmez (ör. işlem adedi tutmayan şirkette birim maliyet).
+function shownPages() {
+  const need = { staff: "staff", transactions: "count", unit: "unit" };
+  return pages.filter(([id]) => !meta.custom || !need[id] || meta.features[need[id]]);
+}
 function buildFilters() {
   const scrolls = $$("#filters .listbox").map((el) => el.scrollTop);
-  $("#filters").innerHTML = Object.keys(filterNames)
+  $("#filters").innerHTML = shownFilters()
     .map(
       (key) =>
         `<div class="filter"><div class="filter-heading"><span>${filterNames[key]}</span><button data-filter-all="${key}">${selected(key).length === meta.options[key].length ? "Temizle" : "Tümü"}</button></div><div class="listbox" role="group" aria-label="${filterNames[key]}">${meta.options[key].map((v, i) => `<label><input type="checkbox" data-filter="${key}" data-index="${i}" ${selected(key).includes(v) ? "checked" : ""}>${esc(label(key, v))}</label>`).join("")}</div></div>`,
@@ -166,13 +182,13 @@ function filterBar() {
     sum.className = "filter-summary";
     head.after(sum);
   }
-  const daralan = Object.keys(filterNames)
+  const daralan = shownFilters()
     .filter((k) => !["year", "month"].includes(k) && selected(k).length !== meta.options[k].length)
     .map((k) => `${filterNames[k]}: ${selected(k).length}/${meta.options[k].length}`);
   sum.innerHTML = `<b>Etkin dönem:</b> ${esc(periodText(selected("year"), selected("month")))} · ${selected("department").length}/${meta.options.department.length} bölüm · ${esc(meta.budgetBasis === "first" ? "ilk bütçeyle" : "güncel bütçeyle")} karşılaştırma${daralan.length ? ` · <b>Daraltılan:</b> ${esc(daralan.join(" · "))}` : ""}`;
   bar.classList.toggle("kapali", !filtersOpen);
   t.setAttribute("aria-expanded", String(filtersOpen));
-  t.textContent = filtersOpen ? "Filtreleri gizle" : `Filtreleri aç (${Object.keys(filterNames).length})`;
+  t.textContent = filtersOpen ? "Filtreleri gizle" : `Filtreleri aç (${shownFilters().length})`;
   t.onclick = () => {
     filtersOpen = !filtersOpen;
     try {
@@ -182,7 +198,8 @@ function filterBar() {
   };
 }
 function renderNav() {
-  $("#nav").innerHTML = pages
+  if (!shownPages().some((p) => p[0] === page)) page = "general";
+  $("#nav").innerHTML = shownPages()
     .map(
       ([id, label], i) =>
         `<button data-page="${id}" class="${page === id ? "active" : ""}" aria-current="${page === id ? "page" : "false"}"><span class="nav-num">0${i + 1}</span>${label}</button>`,
@@ -217,7 +234,7 @@ function render() {
   renderNav();
   $("#pageTitle").textContent = pages.find((p) => p[0] === page)[1];
   $("#subtitle").textContent =
-    `${months[meta.closing[1] - 1]} ${meta.closing[0]} kapanışı · ${meta.options.department.length} bölüm · ${meta.options.manager.length} müdürlük`;
+    `${months[meta.closing[1] - 1]} ${meta.closing[0]} kapanışı · ${meta.options.department.length} bölüm${meta.levels.manager.acik ? ` · ${meta.options.manager.length} müdürlük` : ""}`;
   const sel = data.selection;
   $("#selectionCaption").textContent =
     `${sel.departments.length} bölüm · ${sel.years.join(", ") || "Yıl seçilmedi"} · ${sel.months.map((m) => months[m - 1]).join(", ") || "Ay seçilmedi"}`;
@@ -349,7 +366,7 @@ function topThree() {
     .slice(0, 3)
     .map(
       (r, i) =>
-        `<li><span class="rank">${i + 1}</span><div><strong class="bad">${esc(overText(r))}</strong><span class="metric-label">${esc(r.manager)} · gerçekleşen ${fmt(r.actual)}, bütçe ${fmt(r.budget)} milyon TL</span><div class="top3-actions"><button class="line-link" data-line="${r.code}" data-line-department="${esc(r.department)}">Kaynak kalemleri aç</button><button class="note-button ${r.status === "pending" ? "pending-note" : ""}" data-note="${i}">${esc(r.note || (r.stale ? "Tutar değişti · yeniden açıklama gir" : "＋ Açıklama ekle"))}</button></div></div></li>`,
+        `<li><span class="rank">${i + 1}</span><div><strong class="bad">${esc(overText(r))}</strong><span class="metric-label">${managerName(r, " · ")}gerçekleşen ${fmt(r.actual)}, bütçe ${fmt(r.budget)} milyon TL</span><div class="top3-actions"><button class="line-link" data-line="${r.code}" data-line-department="${esc(r.department)}">Kaynak kalemleri aç</button><button class="note-button ${r.status === "pending" ? "pending-note" : ""}" data-note="${i}">${esc(r.note || (r.stale ? "Tutar değişti · yeniden açıklama gir" : "＋ Açıklama ekle"))}</button></div></div></li>`,
     )
     .join("")}</ol></section>`;
 }
@@ -373,11 +390,22 @@ function renderGeneral() {
     selected.map((m) => months[m - 1].slice(0, 3)),
     { width: Math.max(600, selected.length * 64), height: 350, bounds: trendBounds },
   );
+  // Müdürlük seviyesi olmayan şirkette aynı grafikler bölüm bazında çizilir.
+  const grouped = meta.levels.manager.acik;
+  const bases = grouped
+    ? data.general.managers
+    : data.departments.expense
+        .filter((r) => r.kind === "department")
+        .map((r) => ({
+          name: r.name,
+          actual: r.values.reduce((t, v) => (v.actual === null || t === null ? null : t + v.actual), 0),
+          gap: years.length === 1 ? r.values[0].gap : null,
+        }));
   return (
     topThree() +
     cards(data.general.cards) +
-    opexStrip() +
-    `<div class="general-grid">${panel("Müdürlük bazında gerçekleşen gider", bars(data.general.managers), "Seçili yıl ve ayların toplamı")}${panel("Müdürlük bazında bütçe sapması", bars(data.general.managers, { field: "gap", signedColor: true }), "Bütçe − gerçekleşen · Milyon TL")}<section class="panel trend-panel"><div class="panel-head"><div><h3>Aylık bütçe ve gerçekleşen</h3><div class="panel-subtitle">Her ayın kendi değeri · Milyon TL</div></div></div>${legend(series.map((s) => [s.name, s.color]))}${chart}<div class="zoom-controls"><span>Dikey aralık</span><input id="ymin" type="number" aria-label="Grafik alt sınırı" placeholder="Alt" value="${trendBounds?.[0] ?? ""}"><input id="ymax" type="number" aria-label="Grafik üst sınırı" placeholder="Üst" value="${trendBounds?.[1] ?? ""}"><button data-zoom="apply">Uygula</button><button data-zoom="in" aria-label="Yakınlaştır">+</button><button data-zoom="out" aria-label="Uzaklaştır">−</button><button data-zoom="up" aria-label="Aralığı yukarı kaydır">↑</button><button data-zoom="down" aria-label="Aralığı aşağı kaydır">↓</button><button data-zoom="reset">Sıfırla</button></div></section></div>`
+    (meta.custom && !meta.features.revenue ? "" : opexStrip()) +
+    `<div class="general-grid">${panel(grouped ? "Müdürlük bazında gerçekleşen gider" : "Bölüm bazında gerçekleşen gider", bars(bases), "Seçili yıl ve ayların toplamı")}${panel(grouped ? "Müdürlük bazında bütçe sapması" : "Bölüm bazında bütçe sapması", bars(bases, { field: "gap", signedColor: true }), "Bütçe − gerçekleşen · Milyon TL")}<section class="panel trend-panel"><div class="panel-head"><div><h3>Aylık bütçe ve gerçekleşen</h3><div class="panel-subtitle">Her ayın kendi değeri · Milyon TL</div></div></div>${legend(series.map((s) => [s.name, s.color]))}${chart}<div class="zoom-controls"><span>Dikey aralık</span><input id="ymin" type="number" aria-label="Grafik alt sınırı" placeholder="Alt" value="${trendBounds?.[0] ?? ""}"><input id="ymax" type="number" aria-label="Grafik üst sınırı" placeholder="Üst" value="${trendBounds?.[1] ?? ""}"><button data-zoom="apply">Uygula</button><button data-zoom="in" aria-label="Yakınlaştır">+</button><button data-zoom="out" aria-label="Uzaklaştır">−</button><button data-zoom="up" aria-label="Aralığı yukarı kaydır">↑</button><button data-zoom="down" aria-label="Aralığı aşağı kaydır">↓</button><button data-zoom="reset">Sıfırla</button></div></section></div>`
   );
 }
 // OPEX / ciro özeti: Bölüm analizindeki oranın genel toplamı. Önceden yalnız Bölüm analizi sekmesinde
@@ -546,6 +574,7 @@ function localList(key) {
   return `<div class="local-filter"><details><summary>Tablo bölümleri · ${current.length} seçili</summary><div class="listbox"><div class="filter-heading"><button data-local-all="${key}">Tümü</button><button data-local-none="${key}">Temizle</button></div>${meta.options.department.map((n, i) => `<label><input type="checkbox" data-local="${key}" data-index="${i}" ${current.includes(n) ? "checked" : ""}>${esc(n)}</label>`).join("")}</div></details></div>`;
 }
 function matrix(rows, fields) {
+  if (!meta.levels.manager.acik) rows = rows.filter((r) => r.kind !== "manager");
   return `<div class="scroll-table" tabindex="0"><table><thead><tr><th>Bölüm / düzey</th>${fields.map((f) => `<th>${esc(f.label)}</th>`).join("")}</tr></thead><tbody>${
     rows
       .map(
@@ -600,18 +629,26 @@ function renderDepartments() {
     "department",
     [
       ["expense", "Bölüm bazlı gider tutarı"],
-      ["opex", "OPEX / ciro oranı"],
+      ...(meta.custom && !meta.features.revenue ? [] : [["opex", "OPEX / ciro oranı"]]),
     ],
     departmentMode,
   )}${ratio ? localList("opexLocal") : ""}</div>`;
   return (
     tools +
     panel(
-      ratio ? "Bölüm ve müdürlük bazında OPEX / şirket cirosu" : "Bölüm ve müdürlük bazında gider",
+      meta.levels.manager.acik
+        ? ratio
+          ? "Bölüm ve müdürlük bazında OPEX / şirket cirosu"
+          : "Bölüm ve müdürlük bazında gider"
+        : ratio
+          ? "Bölüm bazında OPEX / şirket cirosu"
+          : "Bölüm bazında gider",
       matrix(data.departments[departmentMode], fields),
       ratio
         ? "Önceki yıl verisi olmayan bölümler kıyastan çıkarılır. Şirket cirosu bir kez payda olarak kullanılır."
-        : "Tutarlar milyon TL. Müdürlük alt toplamları ilgili bölümlerden sonra gelir.",
+        : meta.levels.manager.acik
+          ? "Tutarlar milyon TL. Müdürlük alt toplamları ilgili bölümlerden sonra gelir."
+          : "Tutarlar milyon TL.",
     )
   );
 }
@@ -633,7 +670,7 @@ function renderUnit() {
         ["adjusted", `Endekslenmiş ${year - 1} BM`],
         ["rate", "Reel iyileşme %"],
         ["weight", `${year} Direktörlük gider ağırlığı %`],
-        ["managerWeight", "Müdürlük gider ağırlığı %"],
+        ...(meta.levels.manager.acik ? [["managerWeight", "Müdürlük gider ağırlığı %"]] : []),
       ].map(([key, label]) => ({
         year,
         key,
@@ -694,21 +731,32 @@ function sources() {
   sourcePreview = meta.configuration;
   showModal(
     "Kaynaklar ve eşleştirmeler",
-    `<div class="form-grid">${field("Ayar Excel dosyası", "settingPath", meta.settings, "text", true, "file")}<div class="form-field full source-actions"><button id="previewSettingsBtn">Seçilen ayarları oku</button><button id="showFilesBtn" class="primary">Dosyaları gör · Excel'de aç</button></div>${field("Maliyet dosyaları klasörü", "costFolder", sourcePreview.locations.costFolder, "text", true, "folder")}${field("Ciro ve tutar kontrol dosyası", "controlFile", sourcePreview.locations.controlFile, "text", true, "file")}${field("Endeks dosyası", "indexFile", sourcePreview.locations.indexFile, "text", true, "file")}${field("Kaynak kapanış yılı", "closingYear", meta.closing[0], "number")}${field("Kaynak kapanış ayı", "closingMonth", meta.closing[1], "number")}</div><p class="control-note">Konumları bir kez kaydedin; sonraki açılışlarda hatırlanır. Değişiklikte yeniden seçebilirsiniz. Konum kaydı öncesinde ayar Excel’inin yedeği alınır; eşleştirme sayfaları korunur.</p><div id="mappingPreview">${mappingPreview(sourcePreview)}</div><details><summary>Dosya adında yıl / ay kontrolü</summary>${rawTable(["Dosya", "Dönem", "Seçim sonucu"], meta.files || [])}</details><details><summary>Okunan bölüm kaynakları · ${meta.sources.length}</summary>${rawTable(
+    `<div class="form-grid">${field("Ayar Excel dosyası", "settingPath", meta.settings, "text", true, "file")}<div class="form-field full source-actions"><button id="previewSettingsBtn">Seçilen ayarları oku</button><button id="showFilesBtn" class="primary">Dosyaları gör · Excel'de aç</button><button id="definitionsBtn">Tanımlar</button></div>${field("Maliyet dosyaları klasörü", "costFolder", sourcePreview.locations.costFolder, "text", true, "folder")}${field("Ciro ve tutar kontrol dosyası", "controlFile", sourcePreview.locations.controlFile, "text", true, "file")}${field("Endeks dosyası", "indexFile", sourcePreview.locations.indexFile, "text", true, "file")}${field("Kaynak kapanış yılı", "closingYear", meta.closing[0], "number")}${field("Kaynak kapanış ayı", "closingMonth", meta.closing[1], "number")}</div><p class="control-note">Konumları bir kez kaydedin; sonraki açılışlarda hatırlanır. Değişiklikte yeniden seçebilirsiniz. Konum kaydı öncesinde ayar Excel’inin yedeği alınır; eşleştirme sayfaları korunur.</p><div id="mappingPreview">${mappingPreview(sourcePreview)}</div><details><summary>Dosya adında yıl / ay kontrolü</summary>${rawTable(["Dosya", "Dönem", "Seçim sonucu"], meta.files || [])}</details><details><summary>Okunan bölüm kaynakları · ${meta.sources.length}</summary>${rawTable(
       ["Bölüm", "Dosya"],
       meta.sources.map((s) => [s.department, s.file]),
     )}</details><div class="modal-actions"><button id="saveLocationsBtn" class="primary">Konumları kaydet ve yenile</button><button id="loadSourcesBtn">Yalnız kaynakları yenile</button></div>`,
   );
+  for (const k of sourcePreview.fixed || []) {
+    // Yeri Tanımlar'da belirlenen kaynak buradan değiştirilmez.
+    const input = $("#" + k);
+    input.disabled = true;
+    input.nextElementSibling.remove();
+    input.value = input.value || "—";
+    input.closest("label").insertAdjacentHTML("beforeend", '<small class="control-note">Yeri Tanımlar ekranında belirlenir.</small>');
+  }
 }
 function mappingPreview(config) {
+  const levels = [
+    ["mudurluk", "Müdürlük", "manager"],
+    ["direktorluk", "Direktörlük", "director"],
+    ["mudurluk_alti", "Müdürlük altı", "submanager"],
+    ["lokasyon", "Lokasyon", "location"],
+  ].filter(([, , k]) => !config.levels || config.levels[k].acik);
   return `${config.error ? `<div class="notice">${esc(config.error)}</div>` : ""}<details open><summary>Tüm bölüm eşleştirmeleri · ${config.mappings.length} kayıt</summary>${rawTable(
-    ["Bölüm", "Müdürlük", "Direktörlük", "Müdürlük altı", "Lokasyon", "Kontrol bölümü", "Endeks adı"],
+    ["Bölüm", ...levels.map(([, label]) => label), "Kontrol bölümü", "Endeks adı"],
     config.mappings.map((m) => [
       m.department,
-      m.mudurluk,
-      m.direktorluk,
-      m.mudurluk_alti,
-      m.lokasyon,
+      ...levels.map(([code]) => m[code]),
       m.kontrol_bolumu,
       m.endeks,
     ]),
@@ -727,7 +775,7 @@ async function readSettingsPreview() {
 function reportDialog() {
   showModal(
     "Excel raporlarını oluştur",
-    `<div class="form-grid">${field("Çıktı klasörü", "outputPath", meta.output, "text", true, "folder")}<label class="form-field"><span>Rapor yılı</span><select id="reportYear">${meta.options.year.map((y) => `<option ${y === (data.selection.years.length === 1 ? data.selection.years[0] : meta.budgetYear) ? "selected" : ""}>${y}</option>`).join("")}</select></label><label class="form-field"><span>Rapor dili</span><select id="reportLang"><option value="tr">Türkçe</option><option value="en"${window.BUTCE_LANG === "en" ? " selected" : ""}>English</option></select></label></div><p class="control-note">Aylar: ${esc(data.selection.months.map((m) => months[m - 1]).join(", ") || "Ay seçilmedi")}. Rapor kapsamı: ayar dosyasındaki tüm bölümler. Her müdürlük için ayrı dosya ve bir genel dosya oluşturulur.</p><p class="control-note">Kaynaklar yeniden okunur. Çıktılar seçilen klasör altında tarih/saat içeren yeni bir klasöre kaydedilir.</p><div class="modal-actions"><button id="createReportsBtn" class="primary">Raporları oluştur</button></div>`,
+    `<div class="form-grid">${field("Çıktı klasörü", "outputPath", meta.output, "text", true, "folder")}<label class="form-field"><span>Rapor yılı</span><select id="reportYear">${meta.options.year.map((y) => `<option ${y === (data.selection.years.length === 1 ? data.selection.years[0] : meta.budgetYear) ? "selected" : ""}>${y}</option>`).join("")}</select></label><label class="form-field"><span>Rapor dili</span><select id="reportLang"><option value="tr">Türkçe</option><option value="en"${window.BUTCE_LANG === "en" ? " selected" : ""}>English</option></select></label></div><p class="control-note">Aylar: ${esc(data.selection.months.map((m) => months[m - 1]).join(", ") || "Ay seçilmedi")}. Rapor kapsamı: ayar dosyasındaki tüm bölümler. ${meta.levels.manager.acik ? "Her müdürlük için ayrı dosya ve bir genel dosya oluşturulur." : "Bölümlerin açıklama dosyası ve bir genel dosya oluşturulur."}</p><p class="control-note">Kaynaklar yeniden okunur. Çıktılar seçilen klasör altında tarih/saat içeren yeni bir klasöre kaydedilir.</p><div class="modal-actions"><button id="createReportsBtn" class="primary">Raporları oluştur</button></div>`,
   );
 }
 async function runJob(kind, args) {
@@ -748,7 +796,7 @@ async function runJob(kind, args) {
     const result = job.result;
     if (result.meta) {
       meta = result.meta;
-      if (kind === "load" || kind === "configure" || kind === "layout") {
+      if (["load", "configure", "layout", "define"].includes(kind)) {
         defaults();
         buildFilters();
       }
@@ -1113,7 +1161,9 @@ document.addEventListener("click", async (e) => {
           expectedSettings: sourcePreview.settings,
           fingerprint: sourcePreview.fingerprint,
           locations: Object.fromEntries(
-            ["costFolder", "controlFile", "indexFile"].map((key) => [key, $("#" + key).value]),
+            ["costFolder", "controlFile", "indexFile"]
+              .filter((key) => !$("#" + key).disabled)
+              .map((key) => [key, $("#" + key).value]),
           ),
           closing: [Number($("#closingYear").value), Number($("#closingMonth").value)],
         });
@@ -1300,7 +1350,7 @@ async function showLineDetail(code, department) {
   const deptTable = `<div class="scroll-table" tabindex="0" role="region" aria-label="Bölüm kırılımı"><table><thead><tr><th>Bölüm</th><th>Bütçe<br>TL</th><th>Gerçekleşen<br>TL</th><th>Sapma<br>TL</th><th>İşlem adedi<br>gerç. / bütçe</th><th>Birim maliyet<br>gerç. / bütçe TL</th><th>Hacim etkisi<br>TL</th><th>Birim maliyet etkisi<br>TL</th></tr></thead><tbody>${d.departments
     .map(
       (r) =>
-        `<tr><td><strong>${esc(r.department)}</strong><br><span class="metric-label">${esc(r.manager)}${r.material ? " · önemli sapma" : ""}</span></td><td>${fmtTL(r.budget)}</td><td>${fmtTL(r.actual)}</td><td class="${signed(r.variance, false)}">${fmtTL(r.variance)}<br><span class="metric-label">${esc(r.direction || "")}</span></td><td>${fmt(r.count, 0)} / ${fmt(r.plannedCount, 0)}</td><td>${fmt(r.unitActual)} / ${fmt(r.unitBudget)}</td>${r.volume === null ? `<td colspan="2" class="metric-label">${lineEffectText(r)}</td>` : `<td class="${signed(r.volume, false)}">${fmtTL(r.volume)}</td><td class="${signed(r.price, false)}">${fmtTL(r.price)}</td>`}</tr>`,
+        `<tr><td><strong>${esc(r.department)}</strong><br><span class="metric-label">${managerName(r)}${r.material ? " · önemli sapma" : ""}</span></td><td>${fmtTL(r.budget)}</td><td>${fmtTL(r.actual)}</td><td class="${signed(r.variance, false)}">${fmtTL(r.variance)}<br><span class="metric-label">${esc(r.direction || "")}</span></td><td>${fmt(r.count, 0)} / ${fmt(r.plannedCount, 0)}</td><td>${fmt(r.unitActual)} / ${fmt(r.unitBudget)}</td>${r.volume === null ? `<td colspan="2" class="metric-label">${lineEffectText(r)}</td>` : `<td class="${signed(r.volume, false)}">${fmtTL(r.volume)}</td><td class="${signed(r.price, false)}">${fmtTL(r.price)}</td>`}</tr>`,
     )
     .join("")}</tbody></table></div>`;
   // Hesap izi: her adım tutarı, kaynağı (dosya ve kapanış dönemi) ve hesap yolu; % satırı oran olarak yazılır.
@@ -1421,7 +1471,7 @@ function renderCommentRows() {
     visible
       .map((i) => {
         const r = commentReview.rows[i];
-        return `<tr><td><input type="checkbox" aria-label="${esc(r.department + " " + r.item)} seç" data-comment-select="${i}" ${commentSelected.has(i) ? "checked" : ""} ${r.protected ? "disabled" : ""}></td><td><strong>${esc(r.department)}</strong><br>${esc(r.manager)}<br>${esc(r.item)} (${r.code})<br><span class="metric-label">${esc(commentState(r))}</span></td><td><div class="old-comment">${esc(r.oldNote || "—")}</div><small>${esc(r.previousClosing)} · ${esc(r.previousMonths)}</small></td><td><textarea data-comment-draft="${i}" maxlength="32000" ${r.protected ? "disabled" : ""} class="${r.status === "pending" ? "pending-note" : ""}" aria-label="${esc(r.department + " " + r.item)} bu dönem açıklaması">${esc(r.draft)}</textarea></td><td>${r.sameMonths ? "Aynı ay kümesi" : "<strong>Ay seçimi farklı</strong>"}<br>${r.dataChanged ? "Tutar / kapsam değişmiş" : "Tutarlar aynı"}<br><small>Gerçekleşen: ${fmt(r.actual === null ? null : r.actual / 1000000)} M TL<br>Bütçe: ${fmt(r.budget === null ? null : r.budget / 1000000)} M TL</small></td></tr>`;
+        return `<tr><td><input type="checkbox" aria-label="${esc(r.department + " " + r.item)} seç" data-comment-select="${i}" ${commentSelected.has(i) ? "checked" : ""} ${r.protected ? "disabled" : ""}></td><td><strong>${esc(r.department)}</strong><br>${managerName(r, "<br>")}${esc(r.item)} (${r.code})<br><span class="metric-label">${esc(commentState(r))}</span></td><td><div class="old-comment">${esc(r.oldNote || "—")}</div><small>${esc(r.previousClosing)} · ${esc(r.previousMonths)}</small></td><td><textarea data-comment-draft="${i}" maxlength="32000" ${r.protected ? "disabled" : ""} class="${r.status === "pending" ? "pending-note" : ""}" aria-label="${esc(r.department + " " + r.item)} bu dönem açıklaması">${esc(r.draft)}</textarea></td><td>${r.sameMonths ? "Aynı ay kümesi" : "<strong>Ay seçimi farklı</strong>"}<br>${r.dataChanged ? "Tutar / kapsam değişmiş" : "Tutarlar aynı"}<br><small>Gerçekleşen: ${fmt(r.actual === null ? null : r.actual / 1000000)} M TL<br>Bütçe: ${fmt(r.budget === null ? null : r.budget / 1000000)} M TL</small></td></tr>`;
       })
       .join("") ||
     '<tr><td colspan="5">Bu görünümde kayıt yok. Geçmiş dosyalarını seçebilir veya durum filtresini değiştirebilirsiniz.</td></tr>';

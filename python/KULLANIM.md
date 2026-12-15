@@ -84,6 +84,21 @@ Bu pencerede bütün bölüm eşleştirmelerinin yedi alanı, ana gider gruplar�
 - Ayar dosyası Excel'de açıkken **Konumları kaydet ve yenile** Windows'ta yazamaz; önce Excel'de kaydedip kapat.
 - Büyük sayfanın yalnız baş kısmı gösterilir ve bu ekranda yazar.
 
+### Tanımlar: şirketi programa tanıtma
+
+Üstteki **Tanımlar** düğmesi dört adımdır. Ayar Excel'ini açman gerekmez; program onu kendisi yazar, kaynak dosyalarına dokunmaz.
+
+1. **Dosyalar:** Her sayfanın ne olduğu (bölüm gideri, ciro ve dip toplam, endeks, okunmasın). Hepsi tek dosyada da olabilir.
+2. **Organizasyon:** Şirkette olmayan seviyeyi kapat, adı farklıysa değiştir (ör. Müdürlük → Bölge). Her bölümün bağlı olduğu yeri yaz; Excel'den birden çok hücre yapıştırılabilir.
+3. **Giderler:** Raporda görünen ad ve gider grubu. Aynı ad verilen giderler birleşir.
+4. **Kontrol ve kayıt:** Dosyalar bu tanımlarla okunur, toplamlar gösterilir. Kendi dosyanla karşılaştır, doğruysa **Kaydet ve kullan**.
+
+Yeni bir şirket için **Yeni şirket tanıt** ile klasörü seç; denemek için **Örnek şirketle dene**. Sonraki aylarda yalnız yeni dosyayı klasöre koyup Kaynaklar'dan kapanış ayını değiştirmen yeter.
+
+- Dosya adında yıl ve ay yoksa dosya seçilen kapanış ayının dosyası sayılır; bütçe değişimi karşılaştırması için ada ay yaz (ör. `Bütçe Ekim 2026.xlsx`).
+- Giderler bütün bölüm sayfalarında aynı sırada olmalı; farklıysa program hangi satırda ayrıldığını yazar ve kaydetmez.
+- Her bölümün ayrı sayfası olmalı. Bütün bölümlerin alt alta durduğu liste düzeni okunmaz.
+
 ### Konumlar ve kurallar
 
 Ayar Excel'inin sayfaları: Bölüm Eşleştirme; Gider Grupları; Gider Eşleştirme; Ortak Sayfalar; Dosya ve Konum Ayarları.

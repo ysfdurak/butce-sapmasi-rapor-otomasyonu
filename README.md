@@ -36,6 +36,7 @@ Windows'ta internetsiz çalışır; kurumlar için makrosuz Power Query yolu ön
 
 ## Neleri gösterir?
 
+- **Tanımlar** (Python ve demo) — Dosya düzeni ve organizasyonu farklı bir şirket program içinde tanıtılır: sayfalar taranır, seviyeler adlandırılır ya da kapatılır, filtreler ve raporlar buna uyar. [Nasıl yapılır?](python/KULLANIM.md#tanımlar-şirketi-programa-tanıtma)
 - **Pano** — Müdürlük, bölüm ve gider grubu açılır listeleriyle filtrelenen tablolar ve grafikler; formül tabanlı olduğundan her Excel'de makrosuz çalışır.
 - **Yönetici özeti** — Raporun ilk sayfası; toplam sapma ve yönü (Lehte/Aleyhte), yıl sonu tahmini, veri kontrolü ve en büyük önemli sapmalar. Tek sayfaya yazdırılır.
 - **Bütçe sapması ve gider yapısı** — Gerçekleşen, bütçe, bütçe eksi gerçekleşen, yüzde sapma ve ana/alt gider kırılımı.

@@ -9,6 +9,7 @@ from datetime import datetime
 import hashlib, shutil, os
 from openpyxl import load_workbook
 import butce
+import tanimlar
 
 KEYS = {"costFolder": "maliyet_klasoru", "controlFile": "kontrol_dosyasi", "indexFile": "endeks_dosyasi"}
 
@@ -42,16 +43,18 @@ def adopt(candidate, target):
             entry.update(path=str(target), name=target.name)
 
 
-def preview(path):
+def preview(path, closing=None):
     path = Path(path).expanduser().resolve()
     if path.suffix.lower() != ".xlsx":
         raise ValueError("Ayar dosyası .xlsx olmalı.")
-    cfg = butce.read_settings(path)
-    locations = {key: str((path.parent / cfg[code]).resolve()) for key, code in KEYS.items()}
+    cfg = butce.read_settings(path, closing)
+    locations = {key: str((path.parent / cfg[code]).resolve()) if cfg[code] else "" for key, code in KEYS.items()}
     return {
         "settings": str(path),
         "fingerprint": digest(path),
         "locations": locations,
+        "fixed": sorted(set(KEYS) - separate_keys(cfg)),
+        "levels": tanimlar.ui(cfg)["levels"],
         "mappings": [{"department": n, **m} for n, m in cfg["bolumler"].items()],
         "expenseGroups": cfg["gider_gruplari"],
         "expenseMappings": [
@@ -68,6 +71,15 @@ def preview(path):
     }
 
 
+def separate_keys(cfg):
+    """Kaynaklar penceresinden değiştirilebilen konumlar; ötekileri Tanımlar belirler (kapanış dosyası / yok)."""
+    from tanimlar import SEPARATE
+
+    modes = cfg["tanimlar"]["kaynak"]
+    return {k for k, code in KEYS.items()
+            if modes.get({"kontrol_dosyasi": "kontrol", "endeks_dosyasi": "endeks"}.get(code), SEPARATE) == SEPARATE}
+
+
 def update_locations(settings, expected_settings, fingerprint, locations, closing, factory):
     target = Path(settings).expanduser().resolve()
     if target != Path(expected_settings).expanduser().resolve():
@@ -75,8 +87,10 @@ def update_locations(settings, expected_settings, fingerprint, locations, closin
     current = preview(target)
     if current["fingerprint"] != fingerprint:
         raise ValueError("Ayar Excel’i son okumadan sonra değişti. Ayarları yeniden okuyun.")
-    if not isinstance(locations, dict) or set(locations) != set(KEYS):
-        raise ValueError("Üç kaynak konumunu birlikte seçin.")
+    expected = set(KEYS) - set(current["fixed"])
+    if not isinstance(locations, dict) or not expected <= set(locations) <= set(KEYS):
+        raise ValueError("Bütün kaynak konumlarını birlikte seçin.")
+    locations = {k: v for k, v in locations.items() if k in expected}
     resolved = {}
     for key, value in locations.items():
         if not isinstance(value, str) or not value.strip():
@@ -105,7 +119,8 @@ def update_locations(settings, expected_settings, fingerprint, locations, closin
                     raise ValueError("Mükerrer konum ayarı: " + code)
                 seen.add(code)
                 key = next(k for k, v in KEYS.items() if v == code)
-                row[2].value = resolved[key]
+                if key in resolved:
+                    row[2].value = resolved[key]
         if seen != set(KEYS.values()):
             raise ValueError("Ayar dosyasında kaynak konumları eksik.")
         with NamedTemporaryFile(dir=target.parent, prefix=".butce_ayar_", suffix=".xlsx", delete=False) as f:
@@ -185,7 +200,8 @@ def layout_preview(settings, department=None):
             if name is None or butce.key(name) not in titles:
                 continue
             ws = book[titles[butce.key(name)]]
-            first = cfg["maliyet"]["islem_adedi_satiri"] - 4
+            count = cfg["maliyet"].get("islem_adedi_satiri")
+            first = max(1, count - 4 if count else cfg["maliyet"]["ilk_gider_satiri"])
             from openpyxl.utils.cell import coordinate_to_tuple
 
             header, col = coordinate_to_tuple(cfg["maliyet"]["tarih_baslangici"])
