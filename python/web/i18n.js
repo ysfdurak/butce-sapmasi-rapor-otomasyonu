@@ -90,9 +90,11 @@
 
   const ATTRS = ["placeholder", "title", "aria-label", "alt"];
   const NO = new Set(["SCRIPT", "STYLE", "TEXTAREA", "CODE"]);
+  // translate="no": kaynak dosyanın içeriği (hücre, sayfa ve dosya adı) dosyadaki hâliyle gösterilir.
+  const own = (n) => (n.nodeType === 1 ? n : n.parentElement)?.closest('[translate="no"]');
   function textNode(n) {
     const p = n.parentNode;
-    if (!p || NO.has(p.nodeName)) return;
+    if (!p || NO.has(p.nodeName) || own(n)) return;
     const v = n.nodeValue;
     const r = T(v);
     if (r !== v) n.nodeValue = r;
@@ -111,7 +113,12 @@
     if (root.nodeType === 3) return textNode(root);
     if (root.nodeType !== 1) return;
     element(root);
-    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    if (own(root)) return;
+    // Önizlemedeki binlerce hücre tek tek denenmesin diye translate="no" alt ağacı baştan atlanır (öğenin kendi niteliği çevrilir).
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, (n) => {
+      if (n.nodeType === 1 && n.parentElement?.getAttribute("translate") === "no") return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
+    });
     while (w.nextNode()) (w.currentNode.nodeType === 3 ? textNode : element)(w.currentNode);
   }
   new MutationObserver((records) => {

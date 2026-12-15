@@ -75,6 +75,15 @@ Kaynak penceresinde dosya adındaki yıl/ay kontrolünü ve her bölümün hangi
 
 Bu pencerede bütün bölüm eşleştirmelerinin yedi alanı, ana gider grupları, gider birleştirme kayıtları ve dışlanan ortak sayfalar da gösterilir. Bunları ayar Excel'inde güncellediğinde yenileme ile tamamı yeniden kullanılır. “Tümü” seçimi yeni bölüm eklenince onu da kapsar; bilinçli olarak daralttığın bölüm seçimi ise kendi kapsamını korur.
 
+### Kaynak dosyalarını görmek ve Excel'de açmak
+
+**Kaynaklar › Dosyaları gör · Excel'de aç** bütün kaynak dosyaları (ayar, kontrol, endeks, ay ay maliyet) listeler. Dosyayı seçince sayfaları Excel'deki satır numarası ve sütun harfleriyle görünür; boş satır ve sütunlar gizlenir.
+
+- **Renkli hücreler** programın hesapta okuduğu hücrelerdir. Hücreye tıklayınca (ya da ok tuşlarıyla) adresi, tam değeri ve nerede kullanıldığı üstte yazar.
+- Önizleme dosyayı değiştirmez. Düzeltme için **Excel'de aç**, kaydet ve uygulama sekmesine dön: dosya "Değişti" diye işaretlenir. **Kaynakları yenile** deyince sonuçlar yeni dosyaya göre hesaplanır.
+- Ayar dosyası Excel'de açıkken **Konumları kaydet ve yenile** Windows'ta yazamaz; önce Excel'de kaydedip kapat.
+- Büyük sayfanın yalnız baş kısmı gösterilir ve bu ekranda yazar.
+
 ### Konumlar ve kurallar
 
 Ayar Excel'inin sayfaları: Bölüm Eşleştirme; Gider Grupları; Gider Eşleştirme; Ortak Sayfalar; Dosya ve Konum Ayarları.
