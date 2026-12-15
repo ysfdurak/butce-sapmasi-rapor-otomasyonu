@@ -56,6 +56,30 @@ class OnizlemeTest(unittest.TestCase):
         p = onizleme.preview(self.data, self.file("Endeks_2026_10.xlsx")["id"])
         self.assertEqual(sum(self.marked(p, "actual")), sum(v for v in self.data.indices.values() if v is not None))
 
+    def test_tek_kitapta_maliyet_ciro_ve_endeks(self):
+        cost = self.root / "maliyet" / "Ekim 2026 - Dosya 1.xlsx"
+        book = load_workbook(cost)
+        for name, title in (("Kontrol.xlsx", "Kontrol"), ("Endeks_2026_10.xlsx", "Endeks")):
+            target = book.create_sheet(title)
+            for row in load_workbook(self.root / name)[title].iter_rows():
+                for c in row:
+                    if c.value is not None:
+                        target[c.coordinate] = c.value
+        book.save(cost)
+        settings = load_workbook(self.root / "Ayarlar.xlsx")
+        for row in settings["Dosya ve Konum Ayarları"].iter_rows(min_row=5):
+            if row[1].value in ("kontrol_dosyasi", "endeks_dosyasi"):
+                row[2].value = "maliyet/" + cost.name
+        settings.save(self.root / "Ayarlar.xlsx")
+        self.data = Dataset(self.root / "Ayarlar.xlsx", (2026, 10))
+        files = onizleme.catalog(self.data)["files"]
+        self.assertEqual(len(files), len({f["id"] for f in files}))
+        ident = self.file(cost.name)["id"]
+        for title in ("Giriş", "Kontrol", "Endeks"):
+            p = onizleme.preview(self.data, ident, title)
+            self.assertEqual(p["usage"], "read", title)
+            self.assertGreater(p["marked"], 500, title)
+
     def test_kaymis_sayfada_isaretler_de_kayar(self):
         path = self.root / "maliyet" / "Ekim 2026 - Dosya 1.xlsx"
         before = onizleme.preview(self.data, self.file(path.name)["id"], "Giriş")

@@ -26,7 +26,10 @@ SETTINGS_SHEETS = (
 
 
 def source_paths(data):
-    """Uygulamanın kullandığı dosyalar: [(rol, yol, dönem)]."""
+    """Uygulamanın kullandığı dosyalar: [(roller, yol, dönem)] (tek kaynaklar, maliyet dosyaları).
+
+    Maliyet, ciro ve endeks aynı kitabın ayrı sayfalarında olabilir; dosya bir kez listelenir, rolleri birleşir.
+    """
     root, cfg = data.root, data.config
     paths = [
         ("settings", data.settings, None),
@@ -43,7 +46,12 @@ def source_paths(data):
             continue
         if butce.in_closing_scope(period, data.closing):
             cost.append(("cost", path, period))
-    return paths, cost
+    merged = {}
+    for role, path, period in [*paths, *cost]:
+        roles, _, old = merged.get(path.resolve(), ((), path, None))
+        merged[path.resolve()] = ((*roles, role), path, period or old)
+    values = list(merged.values())
+    return [v for v in values if "cost" not in v[0]], [v for v in values if "cost" in v[0]]
 
 
 def file_id(path):
@@ -57,7 +65,7 @@ def catalog(data):
     for (closing, name), snap in data.source_snapshots.items():
         departments.setdefault(snap[3], set()).add(name)
     files, seen = [], set()
-    for role, path, period in [*single, *sorted(cost, key=lambda x: (-x[2][0], -x[2][1], x[1].name))]:
+    for roles, path, period in [*single, *sorted(cost, key=lambda x: (-x[2][0], -x[2][1], x[1].name))]:
         full = str(path.resolve())
         seen.add(full)
         version = None
@@ -73,7 +81,8 @@ def catalog(data):
         files.append(
             {
                 "id": file_id(path),
-                "role": role,
+                "role": "cost" if "cost" in roles else roles[0],
+                "roles": list(roles),
                 "name": path.name,
                 "folder": str(path.resolve().parent),
                 "period": list(period) if period else None,
@@ -85,8 +94,9 @@ def catalog(data):
     # Okunduktan sonra silinen ya da adı değişen maliyet dosyası da listede görünür.
     for f in data.fingerprint:
         if f["path"] not in seen:
+            seen.add(f["path"])
             files.append(
-                {"id": file_id(f["path"]), "role": f["role"], "name": f["name"],
+                {"id": file_id(f["path"]), "role": f["role"], "roles": [f["role"]], "name": f["name"],
                  "folder": str(Path(f["path"]).parent), "period": None, "departments": [], "status": "missing",
                  "version": None}
             )
@@ -95,11 +105,11 @@ def catalog(data):
 
 def resolve(data, ident):
     single, cost = source_paths(data)
-    for role, path, period in [*single, *cost]:
+    for roles, path, period in [*single, *cost]:
         if file_id(path) == ident:
             if not path.is_file():
                 raise ValueError("Dosya bulunamadı. Kaynaklar'dan konumu kontrol edin: " + path.name)
-            return role, path.resolve(), period
+            return roles, path.resolve(), period
     raise ValueError("Bu dosya uygulamanın kaynakları arasında değil. Listeyi yenileyin.")
 
 
@@ -133,6 +143,12 @@ def _load(path, **options):
         raise ValueError("Dosya şu anda okunamıyor; başka bir program kilitlemiş olabilir: " + path.name) from None
     except (zipfile.BadZipFile, KeyError, OSError):
         raise ValueError("Dosya geçerli bir Excel dosyası değil ya da bozuk: " + path.name) from None
+
+
+def _sheet(data, roles, title):
+    """(kullanım, rol): sayfayı okuyan ilk rol; hiçbiri okumuyorsa dosyanın ana rolü."""
+    uses = [(_usage(data, role, title), role) for role in roles]
+    return next((u for u in uses if u[0] == "read"), next((u for u in uses if u[0] == "ignored"), uses[-1]))
 
 
 def _usage(data, role, title):
@@ -206,13 +222,13 @@ def _value(cell):
 
 
 def preview(data, ident, title=None):
-    role, path, period = resolve(data, ident)
+    roles, path, period = resolve(data, ident)
     book = _load(path, data_only=True)
     try:
         sheets = [
-            {"name": s.title, "usage": _usage(data, role, s.title)}
+            {"name": s.title, "usage": _sheet(data, roles, s.title)[0]}
             for s in book.worksheets
-            if s.sheet_state == "visible" or _usage(data, role, s.title) == "read"
+            if s.sheet_state == "visible" or _sheet(data, roles, s.title)[0] == "read"
         ]
         if not sheets:
             raise ValueError("Dosyada görünen çalışma sayfası yok: " + path.name)
@@ -220,7 +236,7 @@ def preview(data, ident, title=None):
         if title is not None and title not in names:
             raise ValueError("Sayfa dosyada bulunamadı. Listeyi yenileyin: " + str(title))
         title = title or next((s["name"] for s in sheets if s["usage"] == "read"), names[0])
-        usage = next(s["usage"] for s in sheets if s["name"] == title)
+        usage, role = _sheet(data, roles, title)
         source = book[title]
         source.reset_dimensions()  # Dosyada yazan boyut yanlış olabilir
         copy = Workbook().active
