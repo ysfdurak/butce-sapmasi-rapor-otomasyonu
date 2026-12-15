@@ -6,6 +6,7 @@ from datetime import datetime
 from collections import defaultdict
 import hashlib
 import butce
+import tanimlar
 from openpyxl import load_workbook
 from personel import budget_values
 
@@ -51,9 +52,9 @@ class Dataset:
         progress = progress or (lambda message: None)
         progress("Ayarlar okunuyor")
         self.settings = Path(settings).expanduser().resolve()
-        self.config = butce.read_settings(self.settings)
         self.root = self.settings.parent
         self.closing = tuple(closing)
+        self.config = butce.read_settings(self.settings, self.closing)
         self.budget_year, self.closing_month = self.closing
         if not (1901 <= self.budget_year <= 9998 and 1 <= self.closing_month <= 12):
             raise ValueError("Geçersiz kaynak kapanışı.")
@@ -79,13 +80,13 @@ class Dataset:
             self.snapshots = surum.with_first_budget(self.config, self.source_snapshots, self.closing)
         progress("Ciro ve dip toplam kaynakları okunuyor")
         self.revenue, self.controls, self.revenue_budget = butce.read_control(
-            self.root / self.config["kontrol_dosyasi"],
+            butce.source_file(self.root, self.config, "kontrol_dosyasi"),
             self.config["kontrol"],
             self.budget_year,
-            {butce.key(m["direktorluk"]) for m in self.config["bolumler"].values()},
+            butce.control_directors(self.config),
         )
         progress("Endeks okunuyor")
-        self.indices = butce.read_indices(self.root / self.config["endeks_dosyasi"], self.config["endeks"])
+        self.indices = butce.read_indices(butce.source_file(self.root, self.config, "endeks_dosyasi"), self.config["endeks"])
         self.departments = list(self.config["bolumler"])
         self.years = sorted(
             {
@@ -131,7 +132,23 @@ class Dataset:
         self.loaded_at = datetime.now().isoformat(timespec="seconds")
         self.identity = hashlib.sha256(str(self.settings).encode()).hexdigest()
 
+    def staff_rows(self, sheet, cfg):
+        """İşlem adedinin üstündeki dört personel satırı; tablo başlığına taşıyor ya da hiç adı yoksa boş liste."""
+        count = cfg.get("islem_adedi_satiri")
+        if not count:
+            return []
+        rows = list(range(count - 4, count))
+        if not self.config["tanimlar"]["ozel"]:
+            return rows
+        start = cfg.get("tarih_baslangici")
+        header = butce.excel_bounds(start, "Tarih", allow_cell=True)[1] if start else 0
+        column = cfg.get("gosterge_adi_sutunu", cfg.get("gider_sutunu"))
+        if rows[0] <= header or not any(isinstance(sheet.cell(r, column).value, str) for r in rows):
+            return []
+        return rows
+
     def _read_indicators(self):
+        self.has_count = self.has_staff = False
         books = {}
         try:
             for name in self.departments:
@@ -147,17 +164,25 @@ class Dataset:
                     sheet_cfg, actual_cols, budget_cols = butce.sheet_columns(
                         sheet, self.config["maliyet"], self.closing
                     )
-                    indicator_row = sheet_cfg["islem_adedi_satiri"]
-                    label_column = sheet_cfg.get("gosterge_adi_sutunu", sheet_cfg["gider_sutunu"])
+                    # İşlem adedi ve personel satırları her şirkette yoktur; olmayan gösterge boş kalır.
+                    indicator_row = sheet_cfg.get("islem_adedi_satiri")
+                    staff_rows = self.staff_rows(sheet, sheet_cfg)
+                    self.has_count |= bool(indicator_row)
+                    self.has_staff |= bool(staff_rows)
+                    label_column = sheet_cfg.get("gosterge_adi_sutunu", sheet_cfg.get("gider_sutunu"))
                     labels = []
-                    for r in range(indicator_row - 4, indicator_row + 1):
+                    for r in range(indicator_row - 4, indicator_row + 1) if indicator_row else ():
+                        if r != indicator_row and r not in staff_rows:
+                            labels.append("")
+                            continue
                         value = sheet.cell(r, label_column).value
                         label = value.strip() if isinstance(value, str) else ""
                         if not label:
                             label = f"Başlığı eksik gösterge ({sheet.cell(r,label_column).coordinate})"
                             self.warnings.append([butce.label(self.closing), name, snap[3], label])
                         labels.append(label)
-                    self.indicator_labels[name] = labels
+                    if labels:
+                        self.indicator_labels[name] = labels
                 for year in self.years:
                     for month in range(1, 13):
                         p = (year, month)
@@ -175,16 +200,19 @@ class Dataset:
                         budget_count = None
                         staff = [None] * 4
                         staff_budget = [None] * 4
-                        if sheet is not None:
+                        if sheet is not None and indicator_row:
                             row = indicator_row
-                            if p in actual_cols and live:
+                            if staff_rows and p in actual_cols and live:
                                 staff = [
                                     butce.number(sheet.cell(row - 4 + i, actual_cols[p]).value)
                                     for i in range(4)
                                 ]
                             if p in budget_cols and year == self.budget_year:
                                 budget_count = butce.number(sheet.cell(row, budget_cols[p]).value)
-                                raw = [sheet.cell(row - 4 + i, budget_cols[p]).value for i in range(4)]
+                                raw = [
+                                    sheet.cell(row - 4 + i, budget_cols[p]).value if staff_rows else None
+                                    for i in range(4)
+                                ]
                                 vals = [butce.number(v) for v in raw]
                                 if any(v not in (None, "") and n is None for v, n in zip(raw, vals)):
                                     raise ValueError(
@@ -207,7 +235,7 @@ class Dataset:
                 b.close()
 
     def meta(self):
-        fields = {"manager": "mudurluk", "submanager": "mudurluk_alti", "location": "lokasyon"}
+        fields = {"director": "direktorluk", "manager": "mudurluk", "submanager": "mudurluk_alti", "location": "lokasyon"}
         options = {
             k: list(dict.fromkeys(m.get(field) or "Tanımsız" for m in self.config["bolumler"].values()))
             for k, field in fields.items()
@@ -218,7 +246,7 @@ class Dataset:
             if path.name.startswith("~$"):
                 continue
             try:
-                period = butce.filename_period(path)
+                period = butce.file_period(path, self.config)
                 status = (
                     "Rapor kaynağı"
                     if period == self.closing
@@ -248,6 +276,14 @@ class Dataset:
             "sources": self.sources,
             "warnings": self.warnings,
             "revisionCount": len(self.revisions),
+            **tanimlar.ui(self.config),
+            "features": {
+                "count": self.has_count,
+                "staff": self.has_staff,
+                "revenue": bool(self.revenue),
+                "unit": self.has_count and bool(self.indices),
+                "controls": bool(self.controls),
+            },
             "budgetBasis": "first" if self.budget_basis != "Güncel bütçe" else "current",
             "defaults": {"year": [self.budget_year], "month": list(range(1, self.closing_month + 1))},
         }
@@ -288,6 +324,7 @@ class Dataset:
             if (
                 name in selected["department"]
                 and meta["mudurluk"] in selected["manager"]
+                and meta["direktorluk"] in selected["director"]
                 and (meta.get("mudurluk_alti") or "Tanımsız") in selected["submanager"]
                 and (meta.get("lokasyon") or "Tanımsız") in selected["location"]
             ):
@@ -344,7 +381,8 @@ class Dataset:
             result.extend((n, "department", [n]) for n in local)
             result.append((manager + " Toplamı", "manager", local))
         if names:
-            result.append(("Direktörlük Genel Toplamı", "total", names))
+            open_level = self.config["tanimlar"]["seviyeler"]["direktorluk"]["acik"]
+            result.append(("Direktörlük Genel Toplamı" if open_level else "Genel toplam", "total", names))
         return result
 
     def _unit_info(self, name, year, months):

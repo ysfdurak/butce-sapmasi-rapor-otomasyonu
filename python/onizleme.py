@@ -33,15 +33,14 @@ def source_paths(data):
     root, cfg = data.root, data.config
     paths = [
         ("settings", data.settings, None),
-        ("control", root / cfg["kontrol_dosyasi"], None),
-        ("index", root / cfg["endeks_dosyasi"], None),
+        *((role, root / cfg[k], None) for role, k in (("control", "kontrol_dosyasi"), ("index", "endeks_dosyasi")) if cfg[k]),
     ]
     cost = []
     for path in sorted((root / cfg["maliyet_klasoru"]).glob("*.xlsx")):
         if path.name.startswith("~$"):
             continue
         try:
-            period = butce.filename_period(path)
+            period = butce.file_period(path, cfg)
         except ValueError:
             continue
         if butce.in_closing_scope(period, data.closing):
@@ -179,18 +178,20 @@ def _marks(data, role, sheet, period):
         _, header, _, _ = butce.excel_bounds(cfg["tarih_baslangici"], "Tarih", allow_cell=True)
         first = cfg["ilk_gider_satiri"]
         rows = range(first, first + butce.item_count(cfg))
-        count = cfg["islem_adedi_satiri"]
+        count = cfg.get("islem_adedi_satiri")
         put([header], [*live, *budget.values()], "date")
         put(rows, [cfg["gider_sutunu"]], "name")
         put(rows, live, "actual")
         put(rows, budget.values(), "budget")
-        indicators = range(count - 4, count + 1) if period == data.closing else [count]
+        if not count:
+            return marks
+        indicators = [*data.staff_rows(sheet, cfg), count] if period == data.closing else [count]
         put(indicators, [cfg.get("gosterge_adi_sutunu", cfg["gider_sutunu"])], "name")
         put(indicators, [*live, *budget.values()], "count")
     elif role == "control":
-        directors = {butce.key(m["direktorluk"]) for m in data.config["bolumler"].values()}
+        directors = butce.control_directors(data.config)
         area = butce.control_cells(sheet, data.config["kontrol"], data.budget_year, directors)
-        title = data.config["kontrol"]["etiket_sutunu"]
+        title = data.config["kontrol"].get("etiket_sutunu")
         put([area["header"]], [*area["actual"].values(), *area["budget"].values()], "date")
         put([area["header"] + 1], area["actual"].values(), "actual")
         put([area["header"] + 1], area["budget"].values(), "budget")

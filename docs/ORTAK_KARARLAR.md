@@ -1,5 +1,13 @@
 # Ortak kararlar (Python ve Excel VBA)
 
+## Tanımlar — 15 Aralık 2026
+
+- **Önce program, sonra Power Query:** Başka şirketlere uyum (Tanımlar ekranı) önce Python ve tarayıcı demosunda yapıldı. Power Query şablonunun Tanımlar sayfasını okuması sonraki iş; makro bakım modunda olduğu için kapsam dışı.
+- **İç adlar sabit:** Hesap kodu `mudurluk`, `direktorluk`, `mudurluk_alti`, `lokasyon` ile çalışır; şirket yalnız adı ve görünürlüğü değiştirir. Sınırsız seviye bilerek yok: toplamların hangi seviyede alınacağı belirsizleşir, rapor düzeni bozulur.
+- **Program önerir, kullanıcı onaylar:** Sayfa rolü otomatik bulunur ama sessizce uygulanmaz; yanlış tanınan bir "Özet" sayfası gideri iki kez toplatırdı.
+- **Kapalı seviyeye sabit değer yazılır** (Genel / Tanımsız); böylece Tanımlar sayfasını tanımayan sürümler bölüm eşleştirmesini okuyabilir.
+- **Liste düzeni** (bölüm, gider, ay ve tutar sütunları) gerçek bir örnek dosya gelene kadar yapılmadı.
+
 ## V5.6 — 19 Kasım 2026
 
 - **Kalem ayrıntısı** (gider satırına tıklayınca bütçe, gerçekleşen, hacim etkisi, birim maliyet etkisi, kaynak hücreler ve açıklama durumu) Python web arayüzünde ve tarayıcı demosunda uygulandı. Hesap kuralı bölüm düzeyindeki Hacim ve Birim Maliyet sayfasıyla aynıdır; kaleme bölümün işlem adedi uygulanır. [Ayrıntı](KALEM_AYRINTISI.md)

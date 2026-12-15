@@ -229,14 +229,15 @@ def input_rows(settings_path, config, closing):
         return [kind, path.name, butce.label(period) if period else None, round(stat.st_size / 1024, 1),
                 datetime.fromtimestamp(stat.st_mtime).strftime("%Y-%m-%d %H:%M:%S"), status or "Okundu"]
 
-    rows = [info(settings_path, "Ayarlar"), info(root / config["kontrol_dosyasi"], "Kontrol"),
-            info(root / config["endeks_dosyasi"], "Endeks")]
+    rows = [info(settings_path, "Ayarlar")]
+    rows += [info(root / config[k], kind) for k, kind in (("kontrol_dosyasi", "Kontrol"), ("endeks_dosyasi", "Endeks"))
+             if config[k]]
     cost_dir = root / config["maliyet_klasoru"]
     for path in sorted(cost_dir.iterdir(), key=lambda p: p.name):
         if not path.is_file() or path.suffix.lower() != ".xlsx" or path.name.startswith("~$"):
             continue
         try:
-            p = butce.filename_period(path)
+            p = butce.file_period(path, config)
         except ValueError:
             rows.append(info(path, "Maliyet", "Dönem bulunamadı"))
             continue

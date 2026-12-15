@@ -25,14 +25,17 @@ def write_json(path, value):
 def inventory(data):
     paths = [
         ("settings", data.settings),
-        ("control", data.root / data.config["kontrol_dosyasi"]),
-        ("index", data.root / data.config["endeks_dosyasi"]),
+        *(
+            (role, data.root / data.config[k])
+            for role, k in (("control", "kontrol_dosyasi"), ("index", "endeks_dosyasi"))
+            if data.config[k]
+        ),
     ]
     for path in sorted((data.root / data.config["maliyet_klasoru"]).glob("*.xlsx")):
         if path.name.startswith("~$"):
             continue
         try:
-            p = butce.filename_period(path)
+            p = butce.file_period(path, data.config)
         except ValueError:
             continue
         if butce.in_closing_scope(p, data.closing):
@@ -187,7 +190,7 @@ def source_cells(data, names, years, months, code=None, counts=False):
                         add(target, title, "Gerçekleşen", r, a, year, m)
                         if budget_ok and year == data.budget_year:
                             add(target, title, "Bütçe", r_b, b_cols, year, m, b_ws, b_path)
-            if counts:
+            if counts and lcfg.get("islem_adedi_satiri"):
                 r = lcfg["islem_adedi_satiri"]
                 for year in years:
                     for m in months:
@@ -382,6 +385,7 @@ class Workspace:
                     "notes.py",
                     "note_review.py",
                     "analiz.py",
+                    "tanimlar.py",
                 )
             },
         }
@@ -467,6 +471,7 @@ class Workspace:
                     "notes.py",
                     "note_review.py",
                     "analiz.py",
+                    "tanimlar.py",
                 )
                 or configuration.digest(Path(__file__).parent / name) != checksum
             ):

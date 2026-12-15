@@ -18,6 +18,7 @@ Endeks   "Bölüm Gider Endeksi" veya "Bölüm Adı" yazan ve sağında tarih ol
 """
 
 from datetime import date
+from pathlib import Path
 import re
 
 from openpyxl.utils import get_column_letter
@@ -65,6 +66,10 @@ def is_number(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
+def is_total(value):
+    return bool(re.match(r"((genel|dip|ara|gider|giderler|opex) )?(toplam|toplamı)( gider(ler)?)?$|(grand )?total$", key(value)))
+
+
 def grid(sheet):
     """Dolu hücreler: {(satır, sütun): değer}. İlk 400 satır ve 1500 sütun taranır."""
     cells = {}
@@ -103,11 +108,18 @@ def cost_layout(sheet, cells=None):
                       if "işlem aded" in key(cells.get((r, name_col))) or "islem aded" in key(cells.get((r, name_col)))),
                      None)
     if count_row is None:
-        return found
-    found["islem_adedi_satiri"] = count_row
-    found["ilk_gider_satiri"] = count_row + 1
+        # İşlem adedi tutmayan şirket: giderler, başlığın altında adı ve tutarı olan ilk satırdan başlar.
+        first = next((r for r in range(header + 1, header + 60)
+                      if is_text(cells.get((r, name_col))) and is_number(cells.get((r, start)))), None)
+        if first is None:
+            return found
+    else:
+        found["islem_adedi_satiri"] = count_row
+        first = count_row + 1
+    found["ilk_gider_satiri"] = first
     size = 0
-    while is_text(cells.get((count_row + 1 + size, name_col))):
+    # Giderlerin hemen altına yazılmış toplam satırı gider sayılırsa tutar iki kat çıkar; orada durulur.
+    while is_text(cells.get((first + size, name_col))) and not is_total(cells.get((first + size, name_col))):
         size += 1
     if size:
         found["gider_kalem_sayisi"] = size
@@ -171,7 +183,7 @@ def complete(config, root):
         ignored = {key(s) for s in config["ortak_sayfalar"]}
         configured = {key(s) for s in config["bolumler"]}
         files = sorted(butce.cost_files(root / config["maliyet_klasoru"]),
-                       key=lambda p: (_period_or_none(butce, p) or (0, 0), p.name), reverse=True)
+                       key=lambda p: (_period_or_none(butce, p, config) or (0, 0), p.name), reverse=True)
         for path in files:
             book = load_workbook(path, data_only=True, read_only=True)
             try:
@@ -187,8 +199,8 @@ def complete(config, root):
                 break
     control = config["kontrol"]
     wanted = missing(control, CONTROL_KEYS, "ciro_baslangici", CONTROL_LEGACY)
-    path = root / config["kontrol_dosyasi"]
-    if wanted and path.is_file():
+    path = root / config["kontrol_dosyasi"] if config["kontrol_dosyasi"] else None
+    if wanted and path and path.is_file():
         book = load_workbook(path, data_only=True, read_only=True)
         try:
             sheet = book[control["sayfa"]] if control.get("sayfa") in book.sheetnames else book.worksheets[0]
@@ -200,9 +212,9 @@ def complete(config, root):
         if added:
             notes.append(("Kontrol", path.name, describe(added)))
     index = config["endeks"]
-    path = root / config["endeks_dosyasi"]
+    path = root / config["endeks_dosyasi"] if config["endeks_dosyasi"] else None
     if (not index.get("baslik_satiri") and not index.get("endeks_araligi") and not index.get("ilk_veri_satiri")
-            and path.is_file()):
+            and path and path.is_file()):
         book = load_workbook(path, data_only=True, read_only=True)
         try:
             sheet = book[index["sayfa"]] if index.get("sayfa") in book.sheetnames else book.worksheets[0]
@@ -214,19 +226,21 @@ def complete(config, root):
             notes.append(("Endeks", path.name, describe(found)))
     lacking = []
     if not legacy_mode(cost, "tarih_baslangici", COST_LEGACY):
-        lacking += [f"Maliyet › {k}" for k in ("tarih_baslangici", "butce_etiketi", "islem_adedi_satiri",
-                                                "ilk_gider_satiri") if cost.get(k) in (None, "")]
-    if not legacy_mode(control, "ciro_baslangici", CONTROL_LEGACY):
-        lacking += [f"Kontrol › {k}" for k in CONTROL_KEYS if control.get(k) in (None, "")]
-    if not any(index.get(k) for k in ("baslik_satiri", "endeks_araligi", "ilk_veri_satiri")):
+        lacking += [f"Maliyet › {k}" for k in ("tarih_baslangici", "butce_etiketi", "ilk_gider_satiri")
+                    if cost.get(k) in (None, "")]
+        if cost.get("islem_adedi_satiri") in (None, "") and not lacking:
+            notes.append(("Maliyet", Path(config["maliyet_klasoru"]).name, "İşlem adedi satırı bulunamadı; birim maliyet hesaplanmaz"))
+    if config["kontrol_dosyasi"] and not legacy_mode(control, "ciro_baslangici", CONTROL_LEGACY):
+        lacking += [f"Kontrol › {k}" for k in ("ciro_baslangici",) if control.get(k) in (None, "")]
+    if config["endeks_dosyasi"] and not any(index.get(k) for k in ("baslik_satiri", "endeks_araligi", "ilk_veri_satiri")):
         lacking.append("Endeks › endeks_araligi")
     if lacking:
         raise ValueError("Konum dosyadan bulunamadı; Ayarlar › Dosya ve Konum Ayarları'na girin: " + ", ".join(lacking))
     return config
 
 
-def _period_or_none(butce, path):
+def _period_or_none(butce, path, config):
     try:
-        return butce.filename_period(path)
+        return butce.file_period(path, config)
     except ValueError:
         return None
