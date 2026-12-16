@@ -30,7 +30,7 @@
       <header>
         <div>
           <div class="eyebrow">OPERASYON & BÜTÇE</div>
-          <h1 id="pageTitle">Genel durum</h1>
+          <h1 id="pageTitle" tabindex="-1">Genel durum</h1>
           <p id="subtitle">Kaynaklar hazırlanıyor…</p>
         </div>
         <div class="toolbar">
@@ -55,7 +55,7 @@
     </main>
     <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
     <div id="toast" role="status" hidden></div>
-    <dialog id="modal">
+    <dialog id="modal" aria-labelledby="modalTitle">
       <div class="modal-head">
         <h2 id="modalTitle"></h2>
         <button id="modalClose" class="icon-button" aria-label="Pencereyi kapat">×</button>

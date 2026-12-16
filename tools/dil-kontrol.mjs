@@ -55,6 +55,9 @@ const ornek = [
   ["Metin olarak girilmiş 1 tutar sayıya çevrildi (Giriş: EI86). Kaynakta sayı biçimine çevirin.", "1 amount(s) typed as text were converted to numbers (Giriş: EI86). Change them to number format in the source."],
   ["Bütçe: 180 hücre toplamı 574,949 TL · hesap — TL · tutmuyor", "Budget: 180 cells total TL 574,949 · calculated — · does not match"],
   ["Aramaya uyan kayıt yok: yerlestirme", "No record matches the search: yerlestirme"],
+  ["Birleşik rapor oluşturulmadı; şu müdürlüklerin dosyası seçilmedi: Mal Kabul, Sevkiyat. Bölümleri: Giriş, Tartım", "The merged report was not created; the files of these divisions were not chosen: Inbound, Shipping. Their departments: Receiving, Weighing"],
+  ["6 açıklama başka ay seçiminde kayıtlı: Ocak–Ekim.", "6 explanations are saved under another month selection: January–October."],
+  ["3 açıklama işlendi. Demo kayıtları yalnız bu sekmede tutulur; sekme kapanınca silinir.", "3 explanations processed. The demo keeps records only in this tab; they are deleted when the tab is closed."],
   // Karşılığı olmayan kullanıcı metni olduğu gibi kalır
   ["Rampa 3 arızası nedeniyle fazla mesai", "Rampa 3 arızası nedeniyle fazla mesai"],
 ];
