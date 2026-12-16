@@ -296,7 +296,6 @@ Private Sub Parca4(ByVal d As Object)
     d("Uyarılar") = "Warnings"
     d("Uyarı") = "Warning"
     d("Ardışık dosya eksik. Bu kapanış için revizyon karşılaştırması yapılamadı.") = "Consecutive file missing. No revision comparison was possible for this close."
-    d("Bilgi: ardışık kapanış dosyası klasörde yok; bu kapanış için revizyon karşılaştırması yapılamadı.") = "Note: the consecutive closing file is not in the folder; no revision comparison was possible for this close."
     d("Kapanış dosyası yok veya kaynak okunamadı") = "No closing file, or the source could not be read"
     d("Tutar hücresi boş") = "Amount cell empty"
     d("Dip toplam satırı kalemlerin toplamından farklı") = "The total row differs from the sum of its lines"
@@ -367,10 +366,10 @@ Private Sub Parca4(ByVal d As Object)
     d("Ayarlar okunamadı") = "Settings could not be read"
     d("{n} bölüm; {n} müdürlük. Tüm kayıtlar ayar Excel'inden okundu.") = "{n} departments; {n} divisions. All records were read from the settings Excel."
     d("Klasör seç") = "Choose folder"
+    d("Dosya seç") = "Choose file"
 End Sub
 
 Private Sub Parca5(ByVal d As Object)
-    d("Dosya seç") = "Choose file"
     d("Ayarları oku") = "Read settings"
     d("Konumları kaydet") = "Save locations"
     d("Kaynakları yenile") = "Refresh sources"
@@ -450,10 +449,10 @@ Private Sub Parca5(ByVal d As Object)
     d("Arşiv imza listesi geçersiz.") = "The archive signature list is invalid."
     d("Arşiv yolu geçersiz.") = "The archive path is invalid."
     d("Saklanan girdi değişmiş") = "A stored input has changed"
+    d("Arşive sonradan dosya eklenmiş") = "A file was added to the archive later"
 End Sub
 
 Private Sub Parca6(ByVal d As Object)
-    d("Arşive sonradan dosya eklenmiş") = "A file was added to the archive later"
     d("İncele / yenile") = "Review / refresh"
     d("Düzeni doğrula ve kaydet") = "Check and save the layout"
     d("Kaynak hücresinden seç") = "Pick from a source cell"
@@ -533,10 +532,10 @@ Private Sub Parca6(ByVal d As Object)
     d("Görünürleri seç") = "Select visible"
     d("Seçileni onayla") = "Approve selected"
     d("Seçileni geçersiz say") = "Mark selected invalid"
+    d("Taslakları kaydet") = "Save drafts"
 End Sub
 
 Private Sub Parca7(ByVal d As Object)
-    d("Taslakları kaydet") = "Save drafts"
     d("Ortak metni seçilene uygula") = "Apply the common text to the selected"
     d("Bekleyenleri göster") = "Show pending"
     d("Tümünü göster") = "Show all"
@@ -616,10 +615,10 @@ Private Sub Parca7(ByVal d As Object)
     d("OPEX/ciro: önceki yıl aynı seçili ayları bulunan bölümler; payda şirket cirosudur.") = "OPEX/revenue: departments with the same selected months in the previous year; the denominator is company revenue."
     d("Tüm ana giderler toplamı") = "Total of all cost groups"
     d("Birim maliyet — TL / işlem") = "Unit cost — TL / transaction"
+    d("{n} Gerçekleşen BM") = "{n} Actual UC"
 End Sub
 
 Private Sub Parca8(ByVal d As Object)
-    d("{n} Gerçekleşen BM") = "{n} Actual UC"
     d("{n} Bütçe BM") = "{n} Budget UC"
     d("Dönem enflasyonu %") = "Period inflation %"
     d("Endekslenmiş önceki yıl BM") = "Indexed previous-year UC"
@@ -699,10 +698,10 @@ Private Sub Parca8(ByVal d As Object)
     d("Açıklama en çok {n} karakter olmalı.") = "An explanation can be at most {n} characters."
     d("Dönem, ay seçimi veya ayar değişti.") = "The period, month selection or settings changed."
     d("Listeyi yenileyin; hiçbir yorum değiştirilmedi.") = "Refresh the list; no comment was changed."
+    d("Yorum veya tutarlar değişti.") = "The comment or the amounts changed."
 End Sub
 
 Private Sub Parca9(ByVal d As Object)
-    d("Yorum veya tutarlar değişti.") = "The comment or the amounts changed."
     d("Yorum kaydında mükerrer kimlik var") = "Duplicate ID in the comment records"
     d("Kaydedilmemiş yorum taslakları var.") = "There are unsaved comment drafts."
     d("Önce taslakları kaydedin veya onaylayın.") = "First save or approve the drafts."
