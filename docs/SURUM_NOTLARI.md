@@ -1,6 +1,23 @@
 # Sürüm notları
 
-## Yayınlanmamış
+## V5.10.0 — 16 Aralık 2026 (eksik veride dürüst sonuç, kaybolmayan açıklamalar)
+
+Çok gözlü incelemede bulunan ve tarayıcıda yeniden üretilen hatalar. Hesap kuralları ve temiz örnek verinin sonuçları değişmedi (gerçekleşen 3.449.383.390,31 TL, bütçe 3.440.938.980,13 TL); değişen, verinin eksik ya da hatalı olduğu durumda ne gösterildiğidir.
+
+- **Eksik veri "sorun yok" gibi görünmüyor:** Boş hücre, eksik dosya ya da kapanıştan sonraki ay seçiliyken ekran "bütçeyi aşan kayıt yok" ve "0 kayıt" diyordu. Artık tam olan kayıtlar sıralanır, sıralanamayanlar bölüm adıyla yazılır. Bütçe tutarı tamsa görünür; gerçekleşenin yanında "11/12 bölümün toplamı" ve eksik bölümler durur. OPEX / ciro, eksik bölümle hesaplanıp olduğundan iyi görünmez: boş kalır ve nedeni (eksik bölüm, boş ciro hücresi, önceki yıl verisi) yazılır.
+- **Excel raporunda kısmi toplam yok:** Pano ve Gider Seçim Paneli eksik bölümleri 0 sayıp toplam gösteriyordu; artık o toplamlar boş, bölüm adları kırmızı satırda. Kaynağı hiç olmayan müdürlüğün Yönetici Özeti "0 kalem" yerine "Veri yok" der. Pano filtresi listede olmayan metni kabul etmez, eşleşmeyen seçimi bildirir.
+- **Yazılan açıklama kaybolmuyor:** "Açıklama yükle" elle yazılmış metnin üstüne sormadan yazmıyor; korunan kayıtlar listelenir, istenirse tek düğmeyle değiştirilir. Tutarı sonradan değişen açıklama rapordan sessizce düşmüyor: "[Tutar değişti — yeniden doğrulayın]" etiketiyle kalır, ekranda ve toplu düzenlemede eski ve yeni tutarla görünür. Birleştirmede grup toplamı ve TOPLAM satırına yazılanlar da taşınır. Açıklama penceresi Escape ya da × ile kapanırken yazılan metni sorar.
+- **Tarayıcı demosu yenilenince sıfırlanmıyor:** Açıklamalar, görünümler ve yüklenen dosyalar aynı sekmede sayfa yenilense ya da dil değişse de durur; dil düğmesi açık sayfayı ve seçimi taşır ([ayrıntı](TARAYICI_DEMOSU.md)).
+- **Kontrol merkezi hücreyi söylüyor:** Boş tutar, dip toplamı tutmayan sütun, negatif adet, gideri olan ayda 0 işlem, boş ya da birimi şüpheli ciro adresiyle listelenir. Dip toplam farkında konum artık hep D18 değil, farkın olduğu hücredir. Okunamayan dosya adıyla yazılır ve diğer dosyaların okunmasını durdurmaz.
+- **İş pencereleri:** Rapor ve birleştirme sürerken ilerleme pencerenin içinde; hata olursa form, girilen değerlerle geri gelir. Yenileme ve rapor sonucu kaç bölümün okunduğunu ve açık konu sayısını yazar. "Kaydet ve yenile"den sonra "Hesap nasıl oluştu?" açılır.
+- **Raporun uyarı sayısı:** Geçmiş kapanış dosyası olmadığını söyleyen bilgi satırları sayılmaz (örnekte 96 → 0); Power Query şablonunda da aynı. Kaynak eksilince sayı artık azalmaz, artar.
+- **Adlar ve görünüm:** Bütçe Değişimi'nde iki sütun da aynı yılın bütçesiydi ama "Önceki yıl / Güncel yıl" yazıyordu: "Önceki ay dosyasındaki / Kapanış dosyasındaki yıllık bütçe" oldu; "Değişen ay" → "Değişen ay sayısı" (Python, Power Query ve makro 5.10.1). Ay sütunları ### göstermez. Önemli Sapmalar'da kontrol bekleyen metin "Açıklandı" sayılmaz; direktörlük dosyasında durum dosyadaki açıklamaya göre yazılır. İngilizce raporda grafik başlıkları çevrilir.
+- **Ekran:** Personel toplamı "adam-ay" olarak adlandırıldı, "Aylık ortalama" görünümü eklendi; kaynakta olmayan personel bütçesi etiketli ve kesikli çizilir. Bölüm sayacı bütün filtrelerden sonra sayar. Arama Türkçe harf istemez ve sonuç yoksa bunu söyler. Olmayan "Ayarlar" menüsüne yönlendirme kaldırıldı.
+- **İngilizce:** Sunucudan gelen hata ve sonuç iletileri ile demo bandı çevrildi.
+- **Koruma:** `python/tests/test_eksik_veri.py` (31 test), `tools/demo_tarayici_test.py` (demonun uçtan uca denemesi, CI `demo-tarayici`), `tools/dil-kontrol.mjs` artık Python kaynaklarındaki iletileri tarar ve İngilizcesi olmayanı hata sayar; `sablon_dogrula.py` uyarı sayısını iki sürümde karşılaştırır. Değişen eski test: `test_pano_sheet_filters_with_formulas` (düz SUMIFS beklentisi kısmi toplamı doğru sayıyordu).
+- **Bilinen fark:** Makro (bakım modu) Pano'da eksik ayı 0 saymayı ve bilgi satırlarını uyarı saymayı sürdürür.
+
+### Önceki yayınlanmamış değişiklikler
 
 - **Tarayıcı demosu: anlaşılır başlatma hatası ve telefonda dokunma alanı (8 Aralık 2026, ortak ajan):** Python motoru (Pyodide) cdn.jsdelivr.net'ten indirilemeyince (kurum ağları sık engeller) ekranda "Failed to fetch dynamically imported module: https://cdn…" yazıyordu. Artık TR/EN olarak ağın CDN'i engelliyor olabileceği ve tam sürümün indirilebileceği söyleniyor; motor yüklenemediğinde her isteğin döndüğü ham hata da aynı iletiye çevriliyor (`demo/bridge.js`). Telefonda düğmeler 21 px'ti; dokunmatik ve dar ekranda en az 44 px (`python/web/style.css`, `demo/demo.css`). **Koruma:** ysfdurak.com `statik-ajan.yml` her Pazartesi demoyu gezgin/telefon/erişilebilirlik personalarıyla dener (ham "Failed to fetch" metni ve 32 px altı dokunma alanı bulgu sayılır).
 

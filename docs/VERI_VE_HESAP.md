@@ -27,9 +27,9 @@ Birden fazla bölüm aynı kontrol grubuna bağlanabilir. Örnekte Giriş ve Tar
 
 | Sayfa | Kural |
 | --- | --- |
-| **Yönetici Özeti** (ilk sayfa, tek sayfaya yazdırılır) | Kapsamın gerçekleşen, bütçe, sapma, sapma oranı ve yönü; yıl sonu tahmini; veri kontrolü (doğrulanan / toplam); uyarı sayısı; önemli sapma sayısı; en büyük *N* aleyhte ve *N* lehte önemli sapma (`ozet_kalem_sayisi`, varsayılan 5). Kapanış kaynağı eksik bölüm varsa toplamlar boş kalır. |
-| **Pano** (ikinci sayfa) | Müdürlük, bölüm ve gider grubu açılır listeleri (B4:B6, varsayılan Tümü); toplam kartları, aylık tablo, gider grubu ve bölüm tabloları, aylık gerçekleşen/bütçe ve gider grubu sapma grafikleri. Formüller gizli `_Pano Veri` sayfasındaki bölüm × gider kalemi × seçili ay satırlarını SUMIFS ile toplar; pivot yenilemesi veya makro gerekmez. Eksik aylık tutar 0 sayılır (kesin toplamlar Genel Özet'tedir). |
-| **Önemli Sapmalar** | Bölüm × alt gider × seçili ay toplamında \|sapma\| ≥ `onemlilik_tutari` **ve** \|sapma / bütçe\| ≥ `onemlilik_orani`. Bütçe sıfırsa oran tanımsızdır; yalnız tutar eşiği uygulanır. Sıralama \|sapma\| büyükten küçüğe. Müdürlük dosyasında açıklama hücresi turuncu olur ve **Açıklama durumu** formülü `Açıklandı` / `Açıklama gerekli` gösterir. |
+| **Yönetici Özeti** (ilk sayfa, tek sayfaya yazdırılır) | Kapsamın gerçekleşen, bütçe, sapma, sapma oranı ve yönü; yıl sonu tahmini; veri kontrolü (doğrulanan / toplam); uyarı sayısı (geçmiş kapanış dosyası olmadığını söyleyen bilgi satırları sayılmaz); önemli sapma sayısı; en büyük *N* aleyhte ve *N* lehte önemli sapma (`ozet_kalem_sayisi`, varsayılan 5). Kapanış kaynağı eksik bölüm varsa toplamlar boş kalır ve adları A3'te yazılır; kapsamda hiç kaynak yoksa göstergeler 0 yerine "Veri yok" olur. |
+| **Pano** (ikinci sayfa) | Müdürlük, bölüm ve gider grubu açılır listeleri (B4:B6, varsayılan Tümü); toplam kartları, aylık tablo, gider grubu ve bölüm tabloları, aylık gerçekleşen/bütçe ve gider grubu sapma grafikleri. Formüller gizli `_Pano Veri` sayfasındaki bölüm × gider kalemi × seçili ay satırlarını SUMIFS ile toplar; pivot yenilemesi veya makro gerekmez. Eksik aylık tutar ya da kapanış kaynağı eksik bölüm içeren toplam boş kalır; bölüm adları A3'te kırmızı yazılır. Birbiriyle eşleşmeyen filtre seçimi A7'de bildirilir. |
+| **Önemli Sapmalar** | Bölüm × alt gider × seçili ay toplamında \|sapma\| ≥ `onemlilik_tutari` **ve** \|sapma / bütçe\| ≥ `onemlilik_orani`. Bütçe sıfırsa oran tanımsızdır; yalnız tutar eşiği uygulanır. Sıralama \|sapma\| büyükten küçüğe. Müdürlük dosyasında açıklama hücresi turuncu olur ve **Açıklama durumu** formülü `Açıklandı` / `Açıklama gerekli` / `Kontrol bekliyor` / `Yeniden doğrulanmalı` gösterir. Direktörlük dosyasında durum, o dosyaya yazılan açıklamalara göre dolar. |
 | **Yıl Sonu Tahmini** | Kapanış yılı için. Yöntem 1: Ocak–kapanış ayı gerçekleşen + kalan ayların bütçesi. Yöntem 2 (aylık ortalama gidiş): Ocak–kapanış gerçekleşen / kapanış ayı × 12. Her ikisi yıllık bütçeyle karşılaştırılır. Seçili ay listesinden bağımsızdır. |
 | **Hacim ve Birim Maliyet** | Seçili aylarda: **hacim etkisi** = (gerçekleşen adet − bütçe adet) × bütçe birim maliyeti; **birim maliyet etkisi** = gerçekleşen gider − bütçe birim maliyeti × gerçekleşen adet. İki etkinin toplamı gerçekleşen − bütçe farkıdır. Sıfır/negatif adetli ay bulunan bölümde etkiler boş kalır. |
 | **Kalem Ayrıntısı** | Aynı iki etki tek gider kalemi için: kalem bütçe birim maliyeti = kalemin bütçesi ÷ bölümün bütçe adedi; adetler bölümün işlem adetleridir. Python web arayüzünde tıklamayla, PQ şablonunda seçimle, makro raporunda filtreyle açılır. [Ayrıntı](KALEM_AYRINTISI.md) |
@@ -37,6 +37,22 @@ Birden fazla bölüm aynı kontrol grubuna bağlanabilir. Örnekte Giriş ve Tar
 Seçili yıl bütçe yılı değilse önemlilik uygulanmaz; tahmin ve hacim sayfaları oluşturulmaz.
 
 **Kalem ayrıntısı (V5.6, Python):** hacim ve birim maliyet etkisi tek gider satırına da ayrılır. Kalem bütçe birim maliyeti = kalem bütçesi / bölümün bütçe işlem adedi; formüller yukarıdakiyle aynıdır. Bir bölümün bütün kalemlerinin etkileri toplamı bölüm satırına eşittir. [Kalem ayrıntısı](KALEM_AYRINTISI.md)
+
+## Eksik ve şüpheli kaynak değerleri (V5.10)
+
+Hiçbir değer değiştirilmez; sorun dosya, sayfa ve hücre adresiyle **Çalışma merkezi › Kontrol merkezi**'nde ve raporun Uyarılar bölümünde yazılır.
+
+| Durum | Kural |
+| --- | --- |
+| Boş tutar hücresi | Kapanış yılının kapanışa kadarki gerçekleşeni ve 12 ay bütçesi. Onu içeren toplam boş kalır; ekranda tamam olan bölümlerin toplamı "11/12 bölümün toplamı" etiketiyle ayrıca yazılır. |
+| OPEX / ciro | Payda şirket cirosunun tamamıdır; verisi eksik bölüm varken toplam ve o müdürlüğün oranı boş kalır. Önceki yıl gideri olmayan bölüm önceki gibi kıyas dışıdır ve adı yazılır. |
+| Aşım sıralaması | Verisi tam olan bölüm–gider kayıtları sıralanır; eksikler sayılır ve bölüm adıyla yazılır. Brüt aşım ve ilk 5 payı boş kalır. |
+| Dip toplam satırı | Sayfanın kendi dip toplamı (`dip_toplam_satiri`) kalemlerin toplamından `tolerans`tan fazla farklıysa bildirilir (gerçekleşen ve bütçe). |
+| Negatif adet, sıfır işlem | Personel ve işlem adedinde eksi değer; gideri olan ayda işlem adedi 0. |
+| Şirket cirosu | Kapanış yılında boş ay; son iki yılın ortanca ayından 10 kattan fazla uzak değer (birim hatası). |
+| Personel 3. ve 4. satır bütçesi | Kaynakta boşsa 2. (o da boşsa 1.) satırın bütçesi çizilir; grafik bunu yazar ve çizgiyi kesikli çizer. |
+
+**Sürümler arası fark:** Pano'da eksik ayı boş bırakma, "Veri yok" metinleri, etiketli açıklamanın durumu ve "Uyarı sayısı"nın bilgi satırlarını saymaması Python raporundadır. Uyarı sayısı Power Query şablonunda da aynıdır. Bakım modundaki makro eski davranışı sürdürür: eksik ayı 0 sayar, bilgi satırlarını uyarı olarak sayar. Bütçe Değişimi sütun adları üç sürümde aynıdır.
 
 ## V5.4 bütçe sürümleri ve trend
 
@@ -49,7 +65,7 @@ Python (`surum.py`), makro (`MakroSurum`) ve Power Query şablonu aynı kurallar
 | İlk bütçe | Bölümün kapanış yılında okunan ilk kapanış dosyası (Ocak yoksa ilk bulunan ay; Girdi Kaydı'nda görünür). |
 | Karşılaştırma bütçesi | `karsilastirma_butcesi = İlk bütçe` ise tüm sapma sayfaları ilk bütçeyi kullanır; kalem bütçesi ilk dosyadan, toplam yalnız kapanış dosyasındaki kalemlerden (eksik varsa boş). Bütçe işlem adedi ve ciro güncel kalır; revizyonlar kaynak dosyalardan hesaplanır. |
 | Bütçe - Bölüm / Müdürlük / Direktörlük | Güncel bütçe ay ay; yıl toplamı yalnız 12 ay doluysa; ilk bütçe yıl toplamı ve fark. |
-| Bütçe Değişimi | Güncel − önceki ay bütçesi; yalnız \|fark\| > `tolerans` olan satır ve kalemler. Kalem, iki dosyada da olmalı. |
+| Bütçe Değişimi | Güncel − önceki ay bütçesi; yalnız \|fark\| > `tolerans` olan satır ve kalemler. Kalem, iki dosyada da olmalı. Yan yana iki bütçe de kapanış yılınındır: önceki ay dosyasındaki ve kapanış dosyasındaki yıllık bütçe. |
 | Trend | Aylık gerçekleşen − karşılaştırma bütçesi. Kalem, kapanış ayında biten seride üst üste `trend_en_az_ay` ay boyunca fark ≥ `trend_aylik_esik` ise listelenir; sıra: seri uzunluğu, sonra seri toplamı (büyükten küçüğe). |
 | Yönetici Özeti | İki satır: bütçesi değişen kalem sayısı ve yıllık etkisi; üst üste aleyhte giden kalem sayısı. |
 
