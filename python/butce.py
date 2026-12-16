@@ -540,7 +540,11 @@ def control_period(value, year):
     return year, month(value)
 
 
-def positioned_control(sheet, cfg, year, directors):
+def control_cells(sheet, cfg, year, directors):
+    """Kontrol sayfasında okunan konumlar; hesap (positioned_control) ve dosya önizlemesi aynı konumu kullanır.
+
+    header: tarih satırı (ciro bir altında), actual/budget: {dönem: sütun}, rows: [(direktörlük, ad, satır)].
+    """
     budget_left, _, _, _ = excel_bounds(cfg["butce_ciro_baslangici"], "Bütçe ciro", allow_cell=True)
     actual = dated_columns(sheet, cfg["ciro_baslangici"])
     if not actual:
@@ -559,26 +563,32 @@ def positioned_control(sheet, cfg, year, directors):
             budgets.append(block)
     if len(budgets) != 1:
         raise ValueError("Ciro için gerçekleşenden sonraki tek 12 aylık bütçe bloğu bulunamadı")
-    planned = budgets[0]
-    company = {p: number(sheet.cell(header + 1, c).value) for p, c in actual.items()}
-    company_budget = {p: number(sheet.cell(header + 1, c).value) for p, c in planned.items()}
     title_col = cfg["etiket_sutunu"]
-    rows = {}
+    rows = []
     for r in range(header + 2, sheet.max_row + 1):
         director = key(sheet.cell(r, title_col).value)
         if director not in directors or key(sheet.cell(r + 2, title_col).value) != "opex toplamı":
             continue
-        rows.setdefault((director, "opex toplamı"), []).append(
-            {p: number(sheet.cell(r + 2, c).value) for p, c in actual.items()}
-        )
+        rows.append((director, "opex toplamı", r + 2))
         for k in range(r + 3, sheet.max_row + 1):
             name = key(sheet.cell(k, title_col).value)
             if not name or name in directors:
                 break
-            rows.setdefault((director, name), []).append(
-                {p: number(sheet.cell(k, c).value) for p, c in actual.items()}
-            )
-    return company, rows, company_budget
+            rows.append((director, name, k))
+    return {"header": header, "actual": actual, "budget": budgets[0], "rows": rows}
+
+
+def positioned_control(sheet, cfg, year, directors):
+    area = control_cells(sheet, cfg, year, directors)
+
+    def values(row, columns):
+        return {p: number(sheet.cell(row, c).value) for p, c in columns.items()}
+
+    rows = {}
+    for director, name, row in area["rows"]:
+        rows.setdefault((director, name), []).append(values(row, area["actual"]))
+    first = area["header"] + 1
+    return values(first, area["actual"]), rows, values(first, area["budget"])
 
 
 def read_control(path, cfg, year, directors=()):
@@ -658,6 +668,25 @@ def period_index(indices, name, periods):
             return None
         factors.append(current / previous)
     return ratio(total(factors), len(factors))
+
+
+def index_cells(sheet, cfg):
+    """Endeks sayfasında okunan konumlar: (başlık satırı, ad sütunu, ay sütunları, bölüm satırları)."""
+    if not (cfg.get("baslik_satiri") or cfg.get("endeks_araligi")):
+        raise KeyError("ilk_veri_satiri")
+    left, top, right, bottom = 3, cfg.get("baslik_satiri"), None, None
+    area = cfg.get("endeks_araligi")
+    if area:
+        left, top, right, bottom = excel_bounds(area, "Endeks", allow_cell=True)
+        if ":" not in area:
+            right, bottom = None, None
+    cols = []
+    for c in range(left + 1, (right or sheet.max_column) + 1):
+        if sheet.cell(top, c).value in (None, ""):
+            break
+        cols.append(c)
+    rows = [r for r in range(top + 1, (bottom or sheet.max_row) + 1) if key(sheet.cell(r, left).value)]
+    return top, left, cols, rows
 
 
 def read_indices(path, cfg):
