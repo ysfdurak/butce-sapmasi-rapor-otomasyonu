@@ -34,6 +34,15 @@ const filterNames = {
 };
 // Ekrandaki dil (python/web/i18n.js); yalnız aramada çevrilmiş adlarla eşleşmek için
 const tx = (s) => (window.BUTCE_T ? window.BUTCE_T(String(s ?? "")) : String(s ?? ""));
+// Türkçe harfsiz yazılan arama da eşleşsin: "yerlestirme" → Yerleştirme
+const fold = (s) =>
+  String(s ?? "")
+    .toLocaleLowerCase("tr")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/ı/g, "i");
+// Tarayıcı demosu (demo/bridge.js) kayıtları yalnız bu sekmede tutar; kayıt iletileri bunu söyler.
+const tabOnly = () => (window.BUTCE_DEMO ? " Demo kayıtları yalnız bu sekmede tutulur; sekme kapanınca silinir." : "");
 const palette = ["#4b7daf", "#8d6cb0", "#398c82", "#cb8640", "#b95872", "#6b8d45", "#586db5", "#468eaa"];
 let meta,
   data,
@@ -49,6 +58,13 @@ let groupsOpen = new Set(),
   trendBounds = null,
   prioritySearch = "";
 let lineDetail = null;
+// Açıklama penceresindeki kaydedilmemiş metin, × / Escape / geri ile sorulmadan silinmesin.
+const noteChanged = () => {
+  const t = $("#noteText");
+  return Boolean($("#modal").open && t && t.value !== t.defaultValue);
+};
+const leaveNote = () => window.confirm("Yazdığınız açıklama kaydedilmedi. Kaydetmeden çıkılsın mı?");
+let lastImport = null;
 let sourcePreview = null,
   workspaceData = null,
   layoutData = null;
@@ -149,6 +165,13 @@ let filtersOpen = false;
 try {
   filtersOpen = localStorage.getItem("butce.filtreler") === "acik";
 } catch (e) {}
+// Bütün filtreler (müdürlük, lokasyon…) uygulandıktan sonra kalan bölümler; model.selection ile aynı kural.
+function scopeDepartments() {
+  const fields = { manager: "mudurluk", submanager: "mudurluk_alti", location: "lokasyon", department: "department" };
+  return meta.mappings
+    .filter((m) => Object.entries(fields).every(([key, field]) => selected(key).includes(m[field] || "Tanımsız")))
+    .map((m) => m.department);
+}
 function filterBar() {
   const bar = $(".selection-bar"),
     head = bar && bar.querySelector(".section-label");
@@ -169,7 +192,10 @@ function filterBar() {
   const daralan = Object.keys(filterNames)
     .filter((k) => !["year", "month"].includes(k) && selected(k).length !== meta.options[k].length)
     .map((k) => `${filterNames[k]}: ${selected(k).length}/${meta.options[k].length}`);
-  sum.innerHTML = `<b>Etkin dönem:</b> ${esc(periodText(selected("year"), selected("month")))} · ${selected("department").length}/${meta.options.department.length} bölüm · ${esc(meta.budgetBasis === "first" ? "ilk bütçeyle" : "güncel bütçeyle")} karşılaştırma${daralan.length ? ` · <b>Daraltılan:</b> ${esc(daralan.join(" · "))}` : ""}`;
+  const scope = scopeDepartments(),
+    read = new Set(meta.sources.map((s) => s.department)),
+    missing = scope.filter((n) => !read.has(n));
+  sum.innerHTML = `<b>Etkin dönem:</b> ${esc(periodText(selected("year"), selected("month")))} · ${scope.length}/${meta.options.department.length} bölüm${missing.length ? ` · <b class="bad">Kapanış kaynağı eksik:</b> ${esc(missing.join(", "))}` : ""} · ${esc(meta.budgetBasis === "first" ? "ilk bütçeyle" : "güncel bütçeyle")} karşılaştırma${daralan.length ? ` · <b>Daraltılan:</b> ${esc(daralan.join(" · "))}` : ""}`;
   bar.classList.toggle("kapali", !filtersOpen);
   t.setAttribute("aria-expanded", String(filtersOpen));
   t.textContent = filtersOpen ? "Filtreleri gizle" : `Filtreleri aç (${Object.keys(filterNames).length})`;
@@ -223,13 +249,19 @@ function render() {
     `${sel.departments.length} bölüm · ${sel.years.join(", ") || "Yıl seçilmedi"} · ${sel.months.map((m) => months[m - 1]).join(", ") || "Ay seçilmedi"}`;
   $("#unitCaption").textContent =
     page === "staff" || page === "transactions"
-      ? "Birim: adet · binlik ayıraç"
+      ? page === "staff" && staffMode === "totals"
+        ? "Birim: adam-ay · aylık adetlerin toplamı"
+        : "Birim: adet · binlik ayıraç"
       : page === "unit"
         ? "Birim: TL / işlem"
         : "Tüm tutarlar: Milyon TL";
-  $("#messages").innerHTML = [...(meta.startupNotice ? [meta.startupNotice] : []), ...data.messages]
-    .map((m) => `<div class="notice">${esc(m)}</div>`)
-    .join("");
+  $("#messages").innerHTML =
+    [...(meta.startupNotice ? [meta.startupNotice] : []), ...data.messages]
+      .map(
+        (m) =>
+          `<div class="notice">${esc(m)}${m.includes("Kontrol merkezi") ? ` <button class="line-link" data-issues="1">Kontrol merkezini aç</button>` : ""}</div>`,
+      )
+      .join("") + staleNotice();
   $("#sourceStamp").textContent =
     `Kaynak yenileme: ${meta.loadedAt.replace("T", " ")} · Bütçe yılı ${meta.budgetYear}`;
   $("#content").innerHTML = {
@@ -243,12 +275,27 @@ function render() {
   }[page]();
   $("#tooltip").hidden = true;
 }
+// Açıklama yazıldıktan sonra tutarı değişen kalemler; metin saklanır, rapora "yeniden doğrulayın" etiketiyle girer.
+function staleNotice() {
+  const rows = data.staleNotes || [];
+  if (!rows.length) return "";
+  return `<div class="notice"><span>${rows.length} açıklamanın tutarı değişti; yeniden doğrulayın:</span> ${rows
+    .map(
+      (r) =>
+        `<button class="line-link" data-line="${r.code}" data-line-department="${esc(r.department)}">${esc(r.department)} · ${esc(r.item)}</button>`,
+    )
+    .join(", ")}</div>`;
+}
 function card(label, value, unit, color = "") {
   return `<div class="card"><div class="card-label">${esc(label)}</div><div class="card-value ${color}">${value}</div><div class="card-unit">${unit}</div></div>`;
 }
 function cards(c, counts = false, title = "İşlem adedi") {
-  const d = counts ? 0 : 2;
-  return `<div class="cards">${card(counts ? "Bütçe · " + title : "Bütçe tutarı", fmt(c.budget, d), c.unit)}${card(counts ? "Gerçekleşen · " + title : "Gerçekleşen tutar", fmt(c.actual, d), c.unit)}${card("Bütçe − gerçekleşen", fmt(c.gap, d), counts || !c.gap ? c.unit : `${c.unit} · ${c.gap < 0 ? (meta.budgetBasis === "first" ? "ilk bütçe aşıldı" : "güncel bütçe aşıldı") : (meta.budgetBasis === "first" ? "ilk bütçenin altında" : "güncel bütçenin altında")}`, signed(c.gap, !counts))}${card("Bütçe sapma oranı", pct(c.rate), "Sapma / bütçe", signed(c.rate, !counts))}</div>`;
+  const d = counts ? 0 : 2,
+    p = c.partial,
+    actualUnit = p
+      ? `${c.unit} · ${p.departments}/${p.expected} bölümün toplamı ${fmt(p.actual, d)} · Eksik: ${esc(p.missing.join(", "))}`
+      : c.unit;
+  return `<div class="cards">${card(counts ? "Bütçe · " + title : "Bütçe tutarı", fmt(c.budget, d), c.unit)}${card(counts ? "Gerçekleşen · " + title : "Gerçekleşen tutar", fmt(c.actual, d), actualUnit)}${card("Bütçe − gerçekleşen", fmt(c.gap, d), counts || !c.gap ? c.unit : `${c.unit} · ${c.gap < 0 ? (meta.budgetBasis === "first" ? "ilk bütçe aşıldı" : "güncel bütçe aşıldı") : (meta.budgetBasis === "first" ? "ilk bütçenin altında" : "güncel bütçenin altında")}`, signed(c.gap, !counts))}${card("Bütçe sapma oranı", pct(c.rate), "Sapma / bütçe", signed(c.rate, !counts))}</div>`;
 }
 function panel(title, content, sub = "", extra = "") {
   return `<section class="panel"><div class="panel-head"><div><h3>${esc(title)}</h3>${sub ? `<div class="panel-subtitle">${esc(sub)}</div>` : ""}</div>${extra}</div>${content}</section>`;
@@ -336,6 +383,11 @@ function lineChart(
   }
   return `<div class="chart wide" tabindex="0" role="region" aria-label="Grafik · yatay kaydırılabilir"><svg width="${width}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Dönem çizgi grafiği">${body}</svg></div>`;
 }
+// Sıralamaya girmeyen kayıtlar: hangi bölümün verisi eksik, açıkça yazılır ("aşım yok" ile karışmasın).
+function rankingGap(p) {
+  if (!p.incomplete) return "";
+  return `Eksik veri nedeniyle sıralanamayan ${fmt(p.incomplete, 0)} bölüm–gider kaydı: ${p.incompleteDepartments.join(", ")}`;
+}
 function topThree() {
   const p = data.priority,
     sel = data.selection,
@@ -343,6 +395,9 @@ function topThree() {
     head = `<div class="panel-head"><div><h3>En büyük 3 bütçe aşımı</h3><div class="panel-subtitle">Etkin dönem: ${esc(periodText(sel.years, sel.months))} · ${sel.departments.length} bölüm · bölüm–alt gider bazında · ${esc(basisText())}</div></div>${ready && p.rows.length ? `<button data-page="priority">Tüm aşımlar (${fmt(p.rows.length, 0)}) →</button>` : ""}</div>`;
   if (!ready)
     return `<section class="panel top3">${head}<p class="control-note">Sıralama yalnız bütçe yılı (${meta.budgetYear}) tek başına seçiliyken hesaplanır.</p></section>`;
+  const gap = p.incomplete ? `<p class="control-note">${esc(rankingGap(p))}</p>` : "";
+  if (!p.rows.length && p.incomplete)
+    return `<section class="panel top3">${head}<p class="control-note"><strong>Eksik veri nedeniyle sıralanamadı.</strong></p>${gap}</section>`;
   if (!p.rows.length)
     return `<section class="panel top3">${head}<p class="control-note">Seçili dönemde bütçeyi aşan bölüm–gider kaydı yok.</p></section>`;
   return `<section class="panel top3">${head}<ol class="top3-list">${p.rows
@@ -351,7 +406,7 @@ function topThree() {
       (r, i) =>
         `<li><span class="rank">${i + 1}</span><div><strong class="bad">${esc(overText(r))}</strong><span class="metric-label">${esc(r.manager)} · gerçekleşen ${fmt(r.actual)}, bütçe ${fmt(r.budget)} milyon TL</span><div class="top3-actions"><button class="line-link" data-line="${r.code}" data-line-department="${esc(r.department)}">Kaynak kalemleri aç</button><button class="note-button ${r.status === "pending" ? "pending-note" : ""}" data-note="${i}">${esc(r.note || (r.stale ? "Tutar değişti · yeniden açıklama gir" : "＋ Açıklama ekle"))}</button></div></div></li>`,
     )
-    .join("")}</ol></section>`;
+    .join("")}</ol>${gap}</section>`;
 }
 function renderGeneral() {
   const years = data.selection.years,
@@ -382,15 +437,22 @@ function renderGeneral() {
 }
 // OPEX / ciro özeti: Bölüm analizindeki oranın genel toplamı. Önceden yalnız Bölüm analizi sekmesinde
 // ikinci düğmenin arkasındaydı; kullanıcı bulamadı. Kart, tam tabloya tek tıkla götürür.
+function opexNote() {
+  const d = data.departments,
+    parts = [];
+  if (d.opexMissing.length) parts.push("Gerçekleşen gideri eksik, toplamlar boş bırakıldı: " + d.opexMissing.join(", "));
+  if (d.opexExcluded.length) parts.push("Kıyas dışı (önceki yıl gideri veya ciro eksik): " + d.opexExcluded.join(", "));
+  return parts.map((p) => `<p class="control-note">${esc(p)}</p>`).join("");
+}
 function opexStrip() {
   const total = (data.departments?.opex || []).find((r) => r.kind === "total"),
     v = total?.values.find((x) => x.year === meta.budgetYear) || total?.values.at(-1);
   const head = `<div class="panel-head"><div><h3>OPEX / şirket cirosu</h3><div class="panel-subtitle">Seçili bölümlerin gideri ÷ şirket cirosu · ${esc(periodText(data.selection.years, data.selection.months))}${state.opexLocal ? " · tablo bölümleri listesine göre" : ""}</div></div><button data-page="departments" data-opex="1">Bölüm bazında OPEX / ciro →</button></div>`;
   if (!v || v.actual === null || v.actual === undefined)
-    return `<section class="panel">${head}<p class="control-note">Seçili dönem için şirket cirosu ya da karşılaştırılabilir bölüm yok. Ciro kontrol dosyasını Kaynaklar adımında seçin.</p></section>`;
-  return `<section class="panel">${head}<div class="cards">${card("Gerçekleşen OPEX / ciro", pct(v.actual), `${v.year}`)}${card("Bütçe OPEX / ciro", v.budget === null || v.budget === undefined ? "—" : pct(v.budget), `${v.year} bütçe`)}${card("Önceki yıla göre iyileşme", v.annualImprovement === null || v.annualImprovement === undefined ? "—" : pct(v.annualImprovement), "Oran düştükçe olumlu", signed(v.annualImprovement))}${card("Bütçeye göre iyileşme", v.budgetImprovement === null || v.budgetImprovement === undefined ? "—" : pct(v.budgetImprovement), "Bütçe oranının altı olumlu", signed(v.budgetImprovement))}</div></section>`;
+    return `<section class="panel">${head}<p class="control-note"><strong>Oran hesaplanamadı.</strong> ${esc(data.departments.opexReason || "Seçimde karşılaştırılabilir bölüm yok.")}</p></section>`;
+  return `<section class="panel">${head}<div class="cards">${card("Gerçekleşen OPEX / ciro", pct(v.actual), `${v.year}`)}${card("Bütçe OPEX / ciro", v.budget === null || v.budget === undefined ? "—" : pct(v.budget), `${v.year} bütçe`)}${card("Önceki yıla göre iyileşme", v.annualImprovement === null || v.annualImprovement === undefined ? "—" : pct(v.annualImprovement), "Oran düştükçe olumlu", signed(v.annualImprovement))}${card("Bütçeye göre iyileşme", v.budgetImprovement === null || v.budgetImprovement === undefined ? "—" : pct(v.budgetImprovement), "Bütçe oranının altı olumlu", signed(v.budgetImprovement))}</div>${opexNote()}</section>`;
 }
-function combo(rows, totals = false) {
+function combo(rows, totals = false, filled = null) {
   const years = data.selection.years,
     ms = totals ? [null] : data.selection.months;
   const categories = totals ? ["Seçili aylar"] : ms.map((m) => months[m - 1].slice(0, 3));
@@ -427,7 +489,7 @@ function combo(rows, totals = false) {
     (m) => rows.find((r) => r.year === meta.budgetYear && (totals || r.month === m))?.budget ?? null,
   );
   if (b.some((v) => v !== null)) {
-    out += `<polyline fill="none" stroke="#bd743b" stroke-width="2.5" points="${b.map((v, i) => (v === null ? "" : `${x(i)},${yy(v)}`)).join(" ")}"/>`;
+    out += `<polyline fill="none" stroke="#bd743b" stroke-width="2.5"${filled ? ' stroke-dasharray="6 5"' : ""} points="${b.map((v, i) => (v === null ? "" : `${x(i)},${yy(v)}`)).join(" ")}"/>`;
     b.forEach((v, i) => {
       if (v !== null)
         out += `<circle cx="${x(i)}" cy="${yy(v)}" r="4" fill="#bd743b"/><text x="${x(i)}" y="${yy(v) + 18}" text-anchor="middle" class="value-label">${fmt(v, 0)}</text>`;
@@ -436,7 +498,7 @@ function combo(rows, totals = false) {
   return (
     legend([
       ...years.map((y, i) => [`${y} Gerçekleşen`, palette[i % palette.length]]),
-      ...(b.some((v) => v !== null) ? [[`${meta.budgetYear} Bütçe`, "#bd743b"]] : []),
+      ...(b.some((v) => v !== null) ? [[`${meta.budgetYear} Bütçe${filled ? " · kaynakta yok" : ""}`, "#bd743b"]] : []),
     ]) +
     `<div class="chart wide" tabindex="0" role="region" aria-label="Grafik · yatay kaydırılabilir"><svg width="${width}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Personel sütun ve bütçe çizgi grafiği">${out}</svg></div>`
   );
@@ -449,10 +511,22 @@ function renderStaff() {
     "staff",
     [
       ["monthly", "Yıl / ay bazında"],
-      ["totals", "Seçili aylar toplamı"],
+      ["averages", "Aylık ortalama"],
+      ["totals", "Seçili aylar toplamı (adam-ay)"],
     ],
     staffMode,
-  )}<span class="control-note">Başlıklar kaynak Excel’den okunur. Çok yıl seçildiğinde grafik yatay genişler.</span></div><div class="chart-grid">${data.staff.map((s) => panel(s.name, combo(s[staffMode], staffMode === "totals"), s.titleVariants?.length > 1 ? s.titleVariants.map((v) => `${v.name}: ${v.departments.join(", ")}`).join(" · ") : "")).join("")}</div>`;
+  )}<span class="control-note">Başlıklar kaynak Excel’den okunur. Çok yıl seçildiğinde grafik yatay genişler.</span></div><div class="chart-grid">${data.staff.map((s) => panel(s.name, combo(s[staffMode], staffMode !== "monthly", s.budgetFilled), staffNote(s))).join("")}</div>`;
+}
+// Boş bütçe satırı başka göstergenin bütçesiyle tamamlanır (python/personel.py); çizgi kaynak bütçesi sanılmasın.
+function staffNote(s) {
+  const parts = [];
+  if (s.titleVariants?.length > 1) parts.push(...s.titleVariants.map((v) => `${v.name}: ${v.departments.join(", ")}`));
+  if (s.budgetFilled)
+    parts.push(
+      `Kaynakta bütçesi boş bölüm: ${s.budgetFilled.departments}`,
+      `Çizgide kullanılan gösterge bütçesi: ${s.budgetFilled.source}`,
+    );
+  return parts.join(" · ");
 }
 function pair(c) {
   return `${fmt(c.value, 0)} (${pct(c.rate)})`;
@@ -612,7 +686,8 @@ function renderDepartments() {
       ratio
         ? "Önceki yıl verisi olmayan bölümler kıyastan çıkarılır. Şirket cirosu bir kez payda olarak kullanılır."
         : "Tutarlar milyon TL. Müdürlük alt toplamları ilgili bölümlerden sonra gelir.",
-    )
+    ) +
+    (ratio ? opexNote() : "")
   );
 }
 function renderUnit() {
@@ -650,6 +725,9 @@ function renderUnit() {
       matrix(data.unit.rows, fields),
       "TL / işlem · Endeks, seçili aylardaki yıllık oranların aritmetik ortalamasıdır.",
     ) +
+    (data.unit.excluded.length
+      ? `<p class="control-note">${data.unit.eligible.length}/${data.unit.scope} bölüm kıyasta; toplamlar yalnız bu bölümleri kapsar · ${esc(data.unit.excluded.map(([n, why]) => `${n}: ${why}`).join(" · "))}</p>`
+      : "") +
     `<div class="summary-wide"><div><h3>Genel reel iyileşme</h3><p>Seçili karşılaştırılabilir bölümler · Güncel gider ağırlıklarıyla</p></div><div class="number ${signed(data.unit.rate)}">${pct(data.unit.rate)}</div></div>`
   );
 }
@@ -657,14 +735,14 @@ function renderPriority() {
   const p = data.priority,
     filtered = p.rows.filter((r) =>
       // Arama ekrandaki (çevrilmiş) adlarla da eşleşir
-      `${r.department} ${r.item} ${r.group} ${tx(r.department)} ${tx(r.item)} ${tx(r.group)}`
-        .toLocaleLowerCase("tr")
-        .includes(prioritySearch.toLocaleLowerCase("tr")),
+      fold(`${r.department} ${r.item} ${r.group} ${tx(r.department)} ${tx(r.item)} ${tx(r.group)}`).includes(
+        fold(prioritySearch.trim()),
+      ),
     );
   const ready = data.selection.years.length === 1 && data.selection.years[0] === meta.budgetYear;
-  const table = `<div class="scroll-table" tabindex="0"><table><thead><tr><th>Bölüm / alt gider</th><th>Gerçekleşen<br>Milyon TL</th><th>Bütçe<br>Milyon TL</th><th>Durum</th><th>Açıklama</th></tr></thead><tbody>${filtered.map((r, i) => `<tr><td><span class="rank">${p.rows.indexOf(r) + 1}</span><strong>${esc(r.department)}</strong><br><button class="line-link metric-label" data-line="${r.code}" data-line-department="${esc(r.department)}" title="Kalem ayrıntısını aç">${esc(r.item)}</button></td><td>${fmt(r.actual)}</td><td>${fmt(r.budget)}</td><td class="bad"><strong>${esc(overShort(r))}</strong></td><td><button class="note-button ${r.status === "pending" ? "pending-note" : ""}" data-note="${p.rows.indexOf(r)}">${esc(r.note || (r.stale ? "Tutar değişti · yeniden açıklama gir" : "＋ Açıklama ekle"))}</button></td></tr>`).join("") || `<tr><td colspan="6">${!ready ? "Bütçe yılını tek başına seçin." : p.incomplete ? "Eksik gider/bütçe verisi nedeniyle sıralama oluşturulmadı." : "Seçimde bütçe aşımı yok."}</td></tr>`}</tbody></table></div>`;
+  const table = `<div class="scroll-table" tabindex="0"><table><thead><tr><th>Bölüm / alt gider</th><th>Gerçekleşen<br>Milyon TL</th><th>Bütçe<br>Milyon TL</th><th>Durum</th><th>Açıklama</th></tr></thead><tbody>${filtered.map((r, i) => `<tr><td><span class="rank">${p.rows.indexOf(r) + 1}</span><strong>${esc(r.department)}</strong><br><button class="line-link metric-label" data-line="${r.code}" data-line-department="${esc(r.department)}" title="Kalem ayrıntısını aç">${esc(r.item)}</button></td><td>${fmt(r.actual)}</td><td>${fmt(r.budget)}</td><td class="bad"><strong>${esc(overShort(r))}</strong></td><td><button class="note-button ${r.status === "pending" ? "pending-note" : ""}" data-note="${p.rows.indexOf(r)}">${esc(r.note || (r.stale ? "Tutar değişti · yeniden açıklama gir" : "＋ Açıklama ekle"))}</button></td></tr>`).join("") || `<tr><td colspan="6">${!ready ? "Bütçe yılını tek başına seçin." : p.rows.length ? `Aramaya uyan kayıt yok: ${esc(prioritySearch)}` : p.incomplete ? "Eksik veri nedeniyle sıralanamadı." : "Seçimde bütçe aşımı yok."}</td></tr>`}</tbody></table></div>`;
   return (
-    `<div class="cards">${card("Brüt bütçe aşımı", fmt(p.gross), "Milyon TL", p.gross > 0 ? "bad" : "")}${card("Net bütçeyi aşan bölüm", fmt(p.netDepartments, 0), "bölüm")}${card("En büyük 5 aşımın payı", pct(p.top5), "Brüt bütçe aşımı içindeki pay")}${card("Bölüm–gider aşım kaydı", ready ? fmt(p.rows.length, 0) : "—", "kayıt")}</div><div class="section-tools"><input class="mini-search" id="prioritySearch" value="${esc(prioritySearch)}" placeholder="Bölüm veya gider ara" aria-label="Sapma tablosunda ara"><div><button data-comments="review">Açıklamaları toplu düzenle</button> <button id="importNotesBtn">Açıklama yükle</button> <button id="mergeNotesBtn">Rapor açıklamalarını birleştir</button></div></div>` +
+    `<div class="cards">${card("Brüt bütçe aşımı", fmt(p.gross), "Milyon TL", p.gross > 0 ? "bad" : "")}${card("Net bütçeyi aşan bölüm", fmt(p.netDepartments, 0), p.incomplete && p.netDepartments !== null ? `bölüm · Eksik verisi olan hariç: ${esc(p.incompleteDepartments.join(", "))}` : "bölüm")}${card("En büyük 5 aşımın payı", pct(p.top5), "Brüt bütçe aşımı içindeki pay")}${card("Bölüm–gider aşım kaydı", ready && (p.rows.length || !p.incomplete) ? fmt(p.rows.length, 0) : "—", p.incomplete ? `kayıt · ${fmt(p.incomplete, 0)} kayıt sıralanamadı` : "kayıt")}</div>${p.incomplete ? `<div class="notice">${esc(rankingGap(p))}</div>` : ""}<div class="section-tools"><input class="mini-search" id="prioritySearch" value="${esc(prioritySearch)}" placeholder="Bölüm veya gider ara" aria-label="Sapma tablosunda ara"><div><button data-comments="review">Açıklamaları toplu düzenle</button> <button id="importNotesBtn">Açıklama yükle</button> <button id="mergeNotesBtn">Rapor açıklamalarını birleştir</button></div></div>` +
     panel(
       "En büyük 10 bütçe aşımı",
       bars(
@@ -677,7 +755,7 @@ function renderPriority() {
     panel(
       "Bütçe aşımı ve açıklamalar",
       table,
-      `${basisText()}. Değiştirmek için: Ayarlar › Rapor › Karşılaştırma bütçesi. Açıklamalar tam seçili ay kümesine bağlıdır. ${data.noteCount} kayıtlı açıklama.`,
+      `${basisText()}. Değiştirmek için ayar Excel’indeki “Dosya ve Konum Ayarları” sayfasına Rapor / karsilastirma_butcesi satırı ekleyip “İlk bütçe” ya da “Güncel bütçe” yazın. Açıklamalar tam seçili ay kümesine bağlıdır. ${data.noteCount} kayıtlı açıklama.`,
     )
   );
 }
@@ -693,7 +771,7 @@ function sources() {
   sourcePreview = meta.configuration;
   showModal(
     "Kaynaklar ve eşleştirmeler",
-    `<div class="form-grid">${field("Ayar Excel dosyası", "settingPath", meta.settings, "text", true, "file")}<div class="form-field full"><button id="previewSettingsBtn">Seçilen ayarları oku</button></div>${field("Maliyet dosyaları klasörü", "costFolder", sourcePreview.locations.costFolder, "text", true, "folder")}${field("Ciro ve tutar kontrol dosyası", "controlFile", sourcePreview.locations.controlFile, "text", true, "file")}${field("Endeks dosyası", "indexFile", sourcePreview.locations.indexFile, "text", true, "file")}${field("Kaynak kapanış yılı", "closingYear", meta.closing[0], "number")}${field("Kaynak kapanış ayı", "closingMonth", meta.closing[1], "number")}</div><p class="control-note">Konumları bir kez kaydedin; sonraki açılışlarda hatırlanır. Değişiklikte yeniden seçebilirsiniz. Konum kaydı öncesinde ayar Excel’inin yedeği alınır; eşleştirme sayfaları korunur.</p><div id="mappingPreview">${mappingPreview(sourcePreview)}</div><details><summary>Dosya adında yıl / ay kontrolü</summary>${rawTable(["Dosya", "Dönem", "Seçim sonucu"], meta.files || [])}</details><details><summary>Okunan bölüm kaynakları · ${meta.sources.length}</summary>${rawTable(
+    `<div class="form-grid">${field("Ayar Excel dosyası", "settingPath", meta.settings, "text", true, "file")}<div class="form-field full"><button id="previewSettingsBtn">Seçilen ayarları oku</button></div>${field("Maliyet dosyaları klasörü", "costFolder", sourcePreview.locations.costFolder, "text", true, "folder")}${field("Ciro ve tutar kontrol dosyası", "controlFile", sourcePreview.locations.controlFile, "text", true, "file")}${field("Endeks dosyası", "indexFile", sourcePreview.locations.indexFile, "text", true, "file")}${field("Kaynak kapanış yılı", "closingYear", meta.closing[0], "number")}${field("Kaynak kapanış ayı", "closingMonth", meta.closing[1], "number")}</div><p class="control-note">${window.BUTCE_DEMO ? "Demo, konumları ve yüklediğiniz dosyaları yalnız bu sekmede hatırlar." : "Konumları bir kez kaydedin; sonraki açılışlarda hatırlanır."} Değişiklikte yeniden seçebilirsiniz. Konum kaydı öncesinde ayar Excel’inin yedeği alınır; eşleştirme sayfaları korunur.</p><div id="mappingPreview">${mappingPreview(sourcePreview)}</div><details><summary>Dosya adında yıl / ay kontrolü</summary>${rawTable(["Dosya", "Dönem", "Seçim sonucu"], meta.files || [])}</details><details><summary>Okunan bölüm kaynakları · ${meta.sources.length}</summary>${rawTable(
       ["Bölüm", "Dosya"],
       meta.sources.map((s) => [s.department, s.file]),
     )}</details><div class="modal-actions"><button id="saveLocationsBtn" class="primary">Konumları kaydet ve yenile</button><button id="loadSourcesBtn">Yalnız kaynakları yenile</button></div>`,
@@ -726,13 +804,54 @@ async function readSettingsPreview() {
 function reportDialog() {
   showModal(
     "Excel raporlarını oluştur",
-    `<div class="form-grid">${field("Çıktı klasörü", "outputPath", meta.output, "text", true, "folder")}<label class="form-field"><span>Rapor yılı</span><select id="reportYear">${meta.options.year.map((y) => `<option ${y === (data.selection.years.length === 1 ? data.selection.years[0] : meta.budgetYear) ? "selected" : ""}>${y}</option>`).join("")}</select></label><label class="form-field"><span>Rapor dili</span><select id="reportLang"><option value="tr">Türkçe</option><option value="en"${window.BUTCE_LANG === "en" ? " selected" : ""}>English</option></select></label></div><p class="control-note">Aylar: ${esc(data.selection.months.map((m) => months[m - 1]).join(", ") || "Ay seçilmedi")}. Rapor kapsamı: ayar dosyasındaki tüm bölümler. Her müdürlük için ayrı dosya ve bir genel dosya oluşturulur.</p><p class="control-note">Kaynaklar yeniden okunur. Çıktılar seçilen klasör altında tarih/saat içeren yeni bir klasöre kaydedilir.</p><div class="modal-actions"><button id="createReportsBtn" class="primary">Raporları oluştur</button></div>`,
+    `<div class="form-grid">${field("Çıktı klasörü", "outputPath", meta.output, "text", true, "folder")}<label class="form-field"><span>Rapor yılı</span><select id="reportYear">${meta.options.year.map((y) => `<option ${y === (data.selection.years.length === 1 ? data.selection.years[0] : meta.budgetYear) ? "selected" : ""}>${y}</option>`).join("")}</select></label><label class="form-field"><span>Rapor dili</span><select id="reportLang"><option value="tr">Türkçe</option><option value="en"${window.BUTCE_LANG === "en" ? " selected" : ""}>English</option></select></label></div><p class="control-note">Aylar: ${esc(data.selection.months.map((m) => months[m - 1]).join(", ") || "Ay seçilmedi")}. Rapor kapsamı: ayar dosyasındaki tüm bölümler. Her müdürlük için ayrı dosya ve bir genel dosya oluşturulur.</p><p class="control-note">Kaynaklar yeniden okunur. Çıktılar seçilen klasör altında tarih/saat içeren yeni bir klasöre kaydedilir.</p><div id="reportIssues" role="status"></div><div class="modal-actions"><button id="createReportsBtn" class="primary">Raporları oluştur</button></div>`,
   );
+  reportIssues();
 }
+const issueNotice = (n) =>
+  `<div class="notice"><strong>${n} açık konu var.</strong> Eksik kaynaklar raporda boş toplam ve uyarı olarak görünür. <button class="line-link" data-issues="1">Kontrol merkezini aç</button></div>`;
+// Rapor, ekrandaki bölüm filtresinden bağımsız bütün bölümleri kapsar; açık konular da öyle sayılır.
+async function reportIssues() {
+  const box = $("#reportIssues"),
+    year = Number($("#reportYear").value);
+  if (!data.selection.months.length) return;
+  try {
+    const { quality } = await api("workspace", { state: { filters: { year: [year], month: data.selection.months } } });
+    if (box.isConnected) box.innerHTML = quality.issues.length ? issueNotice(quality.issues.length) : "";
+  } catch {}
+}
+// İşlem sürerken pencerede ilerleme görünür; hata olursa form, girilen değerlerle geri gelir.
 async function runJob(kind, args) {
+  const body = $("#modalBody"),
+    form = document.createDocumentFragment();
+  form.append(...body.childNodes);
+  body.innerHTML = `<div class="progress" id="jobProgress" role="status">İşlem hazırlanıyor…</div>${window.BUTCE_DEMO ? '<p class="control-note">Tarayıcıda hesaplanıyor… Rapor üretimi 15–40 saniye sürebilir.</p>' : '<button id="cancelJobBtn">Güvenli durdur</button>'}`;
+  const progress = $("#jobProgress");
+  try {
+    return await pollJob(kind, args);
+  } catch (err) {
+    if (progress.isConnected) {
+      body.innerHTML = `<div class="notice" role="alert">${esc(err.message)}</div>`;
+      if (form.childNodes.length) body.append(form);
+      else body.insertAdjacentHTML("beforeend", '<p class="control-note">Dosyaları düzeltip yeniden deneyebilirsiniz.</p>');
+    }
+    throw err;
+  }
+}
+function jobResult(result) {
+  const list = (rows) => rows.map(([n, item]) => `${n} / ${item}`).join(", ");
+  return `<div class="path-result"><strong>${esc(result.message || "İşlem tamamlandı.")}</strong>${(result.details || []).map((d) => `<p>${esc(d)}</p>`).join("")}${
+    result.kept?.length
+      ? `<p>${result.kept.length} mevcut açıklama korundu: ${esc(list(result.kept))}</p><button id="overwriteNotesBtn">Dosyadaki metinle değiştir (${result.kept.length})</button>`
+      : ""
+  }${result.replaced?.length ? `<p>${result.replaced.length} mevcut açıklama değiştirildi: ${esc(list(result.replaced))}</p>` : ""}${
+    result.groups
+      ? `<p>${result.groups} grup/toplam satırı açıklaması yüklenmedi; açıklamalar alt gider satırında saklanır.</p>`
+      : ""
+  }${result.folder ? `<p>Kaydedilen klasör: ${esc(result.folder)}</p>` : ""}${result.backup ? `<p>Ayar yedeği: ${esc(result.backup)}</p>` : ""}${(result.downloads || []).map((d) => `<a href="${esc(d.url)}" download>${esc(d.name)} ↓</a>`).join("")}</div>${result.issues ? issueNotice(result.issues) : ""}`;
+}
+async function pollJob(kind, args) {
   await api("job", { kind, args });
-  $("#modalBody").innerHTML =
-    '<div class="progress" id="jobProgress" role="status">İşlem hazırlanıyor…</div><button id="cancelJobBtn">Güvenli durdur</button>';
   while (true) {
     await new Promise((r) => setTimeout(r, 400));
     const job = await api("job");
@@ -753,8 +872,7 @@ async function runJob(kind, args) {
       }
       await refresh();
     }
-    $("#modalBody").innerHTML =
-      `<div class="path-result"><strong>${esc(result.message || "İşlem tamamlandı.")}</strong>${result.folder ? `<p>Kaydedilen klasör: ${esc(result.folder)}</p>` : ""}${result.backup ? `<p>Ayar yedeği: ${esc(result.backup)}</p>` : ""}${(result.downloads || []).map((d) => `<a href="${esc(d.url)}" download>${esc(d.name)} ↓</a>`).join("")}</div>`;
+    $("#modalBody").innerHTML = jobResult(result);
     if (kind === "import") await refresh();
     return result;
   }
@@ -791,6 +909,7 @@ function hover(cell, event) {
 }
 document.addEventListener("change", (e) => {
   const el = e.target;
+  if (el.id === "reportYear") reportIssues();
   if (el.dataset.commentSelect !== undefined) {
     const i = Number(el.dataset.commentSelect);
     el.checked ? commentSelected.add(i) : commentSelected.delete(i);
@@ -834,7 +953,12 @@ document.addEventListener("click", async (e) => {
     commentDirty.clear();
     commentOpen = false;
   }
+  if (noteChanged() && (b.id === "modalClose" || (b.dataset.line && $("#modal").contains(b))) && !leaveNote()) return;
   try {
+    if (b.dataset.issues) {
+      await showWorkspace();
+      return;
+    }
     if (b.dataset.comments) {
       if (b.dataset.comments === "review") await showComments();
       return;
@@ -917,7 +1041,7 @@ document.addEventListener("click", async (e) => {
       const r = lineDetail.departments[Number(b.dataset.lineNote)];
       showModal(
         `${r.department} · ${lineDetail.name}`,
-        `<label class="form-field"><span>Seçili aylar için açıklama</span><textarea id="noteText" maxlength="32767">${esc(r.note)}</textarea></label><p class="control-note">${esc(data.selection.months.map((m) => months[m - 1]).join(", "))} ${meta.budgetYear} · Sapma ${fmtTL(r.variance)} TL (${esc(r.direction || "—")}) · Hacim etkisi ${fmtTL(r.volume)} TL · Birim maliyet etkisi ${fmtTL(r.price)} TL. Tutarlar değişirse açıklama yeniden doğrulama ister.</p><div class="modal-actions"><button data-line="${lineDetail.code}" data-line-department="${esc(lineDetail.scope.single ? r.department : "")}">← Kalem ayrıntısına dön</button><button id="saveNoteBtn" data-department="${esc(r.department)}" data-code="${lineDetail.code}" class="primary">Açıklamayı kaydet</button></div>`,
+        `<label class="form-field"><span>Seçili aylar için açıklama</span><textarea id="noteText" maxlength="32767">${esc(r.note || r.staleNote)}</textarea></label><p class="control-note">${esc(data.selection.months.map((m) => months[m - 1]).join(", "))} ${meta.budgetYear} · Sapma ${fmtTL(r.variance)} TL (${esc(r.direction || "—")}) · Hacim etkisi ${fmtTL(r.volume)} TL · Birim maliyet etkisi ${fmtTL(r.price)} TL. Tutarlar değişirse açıklama yeniden doğrulama ister.</p><div class="modal-actions"><button data-line="${lineDetail.code}" data-line-department="${esc(lineDetail.scope.single ? r.department : "")}">← Kalem ayrıntısına dön</button><button id="saveNoteBtn" data-department="${esc(r.department)}" data-code="${lineDetail.code}" class="primary">Açıklamayı kaydet</button></div>`,
       );
       return;
     }
@@ -925,7 +1049,7 @@ document.addEventListener("click", async (e) => {
       const r = data.priority.rows[Number(b.dataset.note)];
       showModal(
         `${r.department} · ${r.item}`,
-        `<label class="form-field"><span>Seçili aylar için açıklama</span><textarea id="noteText" maxlength="32767">${esc(r.note)}</textarea></label><p class="control-note">${esc(data.selection.months.map((m) => months[m - 1]).join(", "))} ${meta.budgetYear} · Tutarlar değişirse açıklama yeniden doğrulama ister.</p><div class="modal-actions"><button id="saveNoteBtn" data-department="${esc(r.department)}" data-code="${r.code}" class="primary">Açıklamayı kaydet</button></div>`,
+        `<label class="form-field"><span>Seçili aylar için açıklama</span><textarea id="noteText" maxlength="32767">${esc(r.note || r.staleNote)}</textarea></label><p class="control-note">${esc(data.selection.months.map((m) => months[m - 1]).join(", "))} ${meta.budgetYear} · Tutarlar değişirse açıklama yeniden doğrulama ister.</p><div class="modal-actions"><button id="saveNoteBtn" data-department="${esc(r.department)}" data-code="${r.code}" class="primary">Açıklamayı kaydet</button></div>`,
       );
       return;
     }
@@ -1095,7 +1219,7 @@ document.addEventListener("click", async (e) => {
         break;
       case "saveFiltersBtn":
         await api("save-selection", state);
-        toast("Ortak seçimler ve yerel tablo kapsamları kaydedildi.");
+        toast("Ortak seçimler ve yerel tablo kapsamları kaydedildi." + tabOnly());
         break;
       case "loadSourcesBtn":
         await runJob("load", {
@@ -1134,15 +1258,19 @@ document.addEventListener("click", async (e) => {
         });
         $("#modal").close();
         await refresh();
-        toast("Açıklama kaydedildi.");
+        toast("Açıklama kaydedildi." + tabOnly());
         break;
       case "importNotesBtn": {
         const result = await api("pick", { mode: "files" });
         if (!result.value.length) break;
-        showModal("Açıklamalar yükleniyor", "");
-        await runJob("import", { paths: result.value, state });
+        showModal("Açıklama yükle", "");
+        lastImport = { paths: result.value, state: JSON.parse(JSON.stringify(state)) };
+        await runJob("import", lastImport);
         break;
       }
+      case "overwriteNotesBtn":
+        await runJob("import", { ...lastImport, overwrite: true });
+        break;
       case "mergeNotesBtn":
         showModal(
           "Müdürlük açıklamalarını genel raporda birleştir",
@@ -1150,6 +1278,9 @@ document.addEventListener("click", async (e) => {
         );
         break;
       case "mergeRunBtn":
+        if (!$("#mergeGeneral").value.trim()) throw Error("Genel raporu seçin.");
+        if (!$("#mergeManagers").value.trim()) throw Error("En az bir müdürlük raporu seçin.");
+        if (!$("#mergeOutput").value.trim()) throw Error("Çıktı klasörünü seçin.");
         await runJob("merge", {
           general: $("#mergeGeneral").value,
           managers: $("#mergeManagers")
@@ -1170,9 +1301,11 @@ document.addEventListener("click", async (e) => {
     }
   } catch (err) {
     toast(err.message);
-    if ($("#modal").open && $("#modalBody .progress"))
-      $("#modalBody").innerHTML =
-        `<div class="notice">${esc(err.message)}</div><p class="control-note">Kaynaklar veya Rapor oluştur düğmesiyle yeniden deneyebilirsiniz.</p>`;
+    // Açık pencere sayfanın üst katmanındadır, alttaki ileti kutusu görünmeyebilir: hata pencerede de yazılır.
+    if ($("#modal").open && b.closest("#modalBody")) {
+      $("#modalBody [role=alert]")?.remove();
+      $("#modalBody").insertAdjacentHTML("afterbegin", `<div class="notice" role="alert">${esc(err.message)}</div>`);
+    }
   } finally {
     b.disabled = false;
   }
@@ -1188,6 +1321,7 @@ document.addEventListener("input", (e) => {
     $("#commentSelectedCount").textContent =
       commentSelected.size + " satır seçili · Kaydedilmemiş düzenleme var";
   }
+  if (e.target.closest("#modalBody")) $("#modalBody [role=alert]")?.remove();
   if (e.target.id === "commentSearch") {
     commentSearch = e.target.value;
     commentSelected.clear();
@@ -1280,7 +1414,7 @@ function lineNotes(d) {
               : r.material
                 ? "Önemli sapma · açıklama bekleniyor"
                 : "Açıklama yok";
-      return `<div class="line-note ${r.noteStatus === "pending" ? "pending-note" : ""}"><div><strong>${esc(r.department)}</strong> <span class="tag">${esc(status)}</span>${r.note ? `<p>${esc(r.note)}</p>` : ""}</div><button data-line-note="${i}">${r.note ? "Açıklamayı düzenle" : "＋ Açıklama ekle"}</button></div>`;
+      return `<div class="line-note ${r.noteStatus === "pending" ? "pending-note" : ""}"><div><strong>${esc(r.department)}</strong> <span class="tag">${esc(status)}</span>${r.note || r.staleNote ? `<p>${esc(r.note || r.staleNote)}</p>` : ""}</div><button data-line-note="${i}">${r.note || r.staleNote ? "Açıklamayı düzenle" : "＋ Açıklama ekle"}</button></div>`;
     })
     .join("")}</div>`;
 }
@@ -1314,7 +1448,7 @@ async function showLineDetail(code, department) {
     .join("");
   showModal(
     `${d.name} · ${scope}`,
-    `<p class="control-note">${esc(d.group)} · gider kodu ${d.code} · ${esc(period)} · Önemlilik eşiği ${esc(d.threshold)}${d.material ? " · <strong>önemli sapma</strong>" : ""}</p>${cardsHtml}${bridge}<h3 class="line-heading">Hesap izi · karşılaştırma: ${esc(d.basis)}</h3>${traceTable}<h3 class="line-heading">Bölüm kırılımı</h3>${deptTable}<h3 class="line-heading">Açıklama</h3>${lineNotes(d)}<details class="line-details"><summary>Rakamı oluşturan kaynak satırlar · ${fmt(d.sources.length, 0)} hücre</summary><ul class="line-rec">${rec}</ul>${d.missingDepartments.length ? `<div class="notice">Eksik kaynak: ${esc(d.missingDepartments.join(", "))}</div>` : ""}${lineSources(d)}</details><details class="line-details"><summary>Hesap kuralı</summary><p class="control-note">${esc(d.formula)}</p><p class="control-note">Detay durum tablosundaki “Bütçe − gerçekleşen” sütunu bu sapmanın ters işaretlisidir.</p></details>`,
+    `<p class="control-note">${esc(d.group)} · gider kodu ${d.code} · ${esc(period)} · Önemlilik eşiği ${esc(d.threshold)}${d.material ? " · <strong>önemli sapma</strong>" : ""}</p>${cardsHtml}${bridge}<h3 class="line-heading">Hesap izi · karşılaştırma: ${esc(d.basis)}</h3>${traceTable}<h3 class="line-heading">Bölüm kırılımı</h3>${deptTable}<h3 class="line-heading">Açıklama</h3>${lineNotes(d)}<details class="line-details"><summary>Rakamı oluşturan kaynak satırlar · ${fmt(d.sources.length, 0)} hücre</summary><ul class="line-rec">${rec}</ul>${d.missingDepartments.length ? `<div class="notice">Eksik kaynak: ${esc(d.missingDepartments.join(", "))}</div>` : ""}${lineSources(d)}</details><details class="line-details"><summary>Hesap kuralı</summary><p class="control-note">${esc(d.formula)}</p><p class="control-note">${esc(d.formulaNote)}</p><p class="control-note">Detay durum tablosundaki “Bütçe − gerçekleşen” sütunu bu sapmanın ters işaretlisidir.</p></details>`,
   );
 }
 async function showTrace(department = "", code = null) {
@@ -1384,9 +1518,9 @@ function commentVisible() {
           tx(r.department) +
           " " +
           tx(r.item)
-        ).toLocaleLowerCase("tr-TR");
+        );
       return (
-        (!commentSearch || text.includes(commentSearch.toLocaleLowerCase("tr-TR"))) &&
+        (!commentSearch || fold(text).includes(fold(commentSearch.trim()))) &&
         (commentFilter === "all" ||
           (commentFilter === "changed" && r.dataChanged) ||
           (commentFilter === "same" && !r.dataChanged) ||
@@ -1395,7 +1529,9 @@ function commentVisible() {
     });
 }
 function commentState(r) {
-  return r.protected
+  return r.status === "current" && r.dataChanged
+    ? "Tutar değişti · yeniden açıklama gerekli"
+    : r.protected
     ? "Bu dönem açıklaması korunuyor"
     : {
         pending: "Kontrol bekliyor",
@@ -1414,13 +1550,18 @@ async function showComments() {
   showModal("Açıklama inceleme", "");
   renderComments();
 }
+// Açıklama yazılırken ve bugün: "70,48 → 72,48 M TL"; değişmediyse tek tutar.
+function amountChange(old, now) {
+  const m = (v) => fmt(v === null || v === undefined ? null : v / 1000000);
+  return (old === null || old === undefined || Number(old) === Number(now) ? m(now) : `${m(old)} → ${m(now)}`) + " M TL";
+}
 function renderCommentRows() {
   const visible = commentVisible();
   $("#commentRows").innerHTML =
     visible
       .map((i) => {
         const r = commentReview.rows[i];
-        return `<tr><td><input type="checkbox" aria-label="${esc(r.department + " " + r.item)} seç" data-comment-select="${i}" ${commentSelected.has(i) ? "checked" : ""} ${r.protected ? "disabled" : ""}></td><td><strong>${esc(r.department)}</strong><br>${esc(r.manager)}<br>${esc(r.item)} (${r.code})<br><span class="metric-label">${esc(commentState(r))}</span></td><td><div class="old-comment">${esc(r.oldNote || "—")}</div><small>${esc(r.previousClosing)} · ${esc(r.previousMonths)}</small></td><td><textarea data-comment-draft="${i}" maxlength="32000" ${r.protected ? "disabled" : ""} class="${r.status === "pending" ? "pending-note" : ""}" aria-label="${esc(r.department + " " + r.item)} bu dönem açıklaması">${esc(r.draft)}</textarea></td><td>${r.sameMonths ? "Aynı ay kümesi" : "<strong>Ay seçimi farklı</strong>"}<br>${r.dataChanged ? "Tutar / kapsam değişmiş" : "Tutarlar aynı"}<br><small>Gerçekleşen: ${fmt(r.actual === null ? null : r.actual / 1000000)} M TL<br>Bütçe: ${fmt(r.budget === null ? null : r.budget / 1000000)} M TL</small></td></tr>`;
+        return `<tr><td><input type="checkbox" aria-label="${esc(r.department + " " + r.item)} seç" data-comment-select="${i}" ${commentSelected.has(i) ? "checked" : ""} ${r.protected ? "disabled" : ""}></td><td><strong>${esc(r.department)}</strong><br>${esc(r.manager)}<br>${esc(r.item)} (${r.code})<br><span class="metric-label">${esc(commentState(r))}</span></td><td><div class="old-comment">${esc(r.oldNote || "—")}</div><small>${esc(r.previousClosing)} · ${esc(r.previousMonths)}</small></td><td><textarea data-comment-draft="${i}" maxlength="32000" ${r.protected ? "disabled" : ""} class="${r.status === "pending" ? "pending-note" : ""}" aria-label="${esc(r.department + " " + r.item)} bu dönem açıklaması">${esc(r.draft)}</textarea></td><td>${r.sameMonths ? "Aynı ay kümesi" : "<strong>Ay seçimi farklı</strong>"}<br>${r.dataChanged ? "Tutar / kapsam değişmiş" : "Tutarlar aynı"}<br><small>Gerçekleşen: ${amountChange(r.oldActual, r.actual)}<br>Bütçe: ${amountChange(r.oldBudget, r.budget)}</small></td></tr>`;
       })
       .join("") ||
     '<tr><td colspan="5">Bu görünümde kayıt yok. Geçmiş dosyalarını seçebilir veya durum filtresini değiştirebilirsiniz.</td></tr>';
@@ -1480,6 +1621,10 @@ async function saveCommentBatch(action, dirtyOnly = false) {
   toast(entries.length + " açıklama işlendi.");
 }
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && noteChanged() && !leaveNote()) {
+    e.preventDefault();
+    return;
+  }
   if (e.key === "Escape" && commentOpen && commentDirty.size) {
     if (!window.confirm("Kaydedilmemiş taslaklar var. Kaydetmeden çıkılsın mı?")) e.preventDefault();
     else {
@@ -1488,12 +1633,36 @@ document.addEventListener("keydown", (e) => {
     }
   }
 });
+// Dil düğmesi sayfayı yeniden açar: açık sayfa ve seçim yeni dile taşınır (python/web/i18n.js "butce:dil" olayı).
+window.addEventListener("butce:dil", () => {
+  try {
+    sessionStorage.setItem("butce.devir", JSON.stringify({ page, staffMode, departmentMode, state }));
+  } catch (e) {}
+});
+window.addEventListener("butce:adim", (e) => {
+  if ($("#jobProgress")) $("#jobProgress").textContent = e.detail;
+});
+function carriedView() {
+  try {
+    const value = JSON.parse(sessionStorage.getItem("butce.devir") || "null");
+    sessionStorage.removeItem("butce.devir");
+    return value;
+  } catch (e) {
+    return null;
+  }
+}
 async function init() {
   try {
     meta = await api("meta");
     defaults();
-    if (meta.savedFilters) {
-      const saved = meta.savedFilters;
+    const carried = carriedView();
+    if (carried && pages.some((p) => p[0] === carried.page)) {
+      page = carried.page;
+      staffMode = carried.staffMode;
+      departmentMode = carried.departmentMode;
+    }
+    if (carried?.state || meta.savedFilters) {
+      const saved = carried?.state || meta.savedFilters;
       try {
         await api("query", saved);
         state = saved;

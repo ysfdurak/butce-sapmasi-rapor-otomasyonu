@@ -43,6 +43,18 @@ const ornek = [
   // Dosya adı ve yol çevrilmez
   ["Ekim 2026 - Dosya 1.xlsx", "Ekim 2026 - Dosya 1.xlsx"],
   ["/home/kullanici/ornek/Ekim 2026", "/home/kullanici/ornek/Ekim 2026"],
+  // Etiket çevrilir, sonundaki dosya adı ya da yol olduğu gibi kalır (16 Aralık 2026)
+  ["Kaydedilen klasör: /app/ciktilar/Raporlar_2026", "Saved in: /app/ciktilar/Raporlar_2026"],
+  ["Rapor kimliği yok: Kontrol.xlsx", "This is not a report made by the app (no report ID): Kontrol.xlsx"],
+  ["Geçersiz kaynak kapanışı.", "Invalid source close."],
+  ["Seçilen kapanışta okunabilir gerçekleşen veri yok.", "There is no readable actual data for the chosen close."],
+  ["6 geçmiş yorum getirildi; 0 mevcut kayıt korundu. Giriş / 3: Önceki dosyadaki yorum da kontrol bekliyordu.", "6 past comments brought in; 0 existing records kept. Giriş / 3: The comment in the previous file was also awaiting review."],
+  ["· Sentetik veri · Python kodu tarayıcınızda çalışır, dosyalar hiçbir yere gönderilmez.", "· Synthetic data · The Python code runs in your browser; files are sent nowhere."],
+  ["Gerçekleşen gideri eksik bölüm: Giriş, Tartım. Toplamlar boş bırakıldı; eksik hücreler Çalışma merkezi › Kontrol merkezi’nde.", "Departments with missing actual cost: Receiving, Weighing. Totals are left empty; the missing cells are listed in the Control center."],
+  ["Karşılaştırma bazı: güncel bütçe (yıl içindeki son revizyon, Ekim 2026 kapanış dosyası). 6 kayıtlı açıklama.", "Baseline: current budget (latest revision in the year, October 2026 closing file). 6 saved explanations."],
+  ["Metin olarak girilmiş 1 tutar sayıya çevrildi (Giriş: EI86). Kaynakta sayı biçimine çevirin.", "1 amount(s) typed as text were converted to numbers (Giriş: EI86). Change them to number format in the source."],
+  ["Bütçe: 180 hücre toplamı 574,949 TL · hesap — TL · tutmuyor", "Budget: 180 cells total TL 574,949 · calculated — · does not match"],
+  ["Aramaya uyan kayıt yok: yerlestirme", "No record matches the search: yerlestirme"],
   // Karşılığı olmayan kullanıcı metni olduğu gibi kalır
   ["Rampa 3 arızası nedeniyle fazla mesai", "Rampa 3 arızası nedeniyle fazla mesai"],
 ];
@@ -54,4 +66,23 @@ for (const [k, v] of Object.entries(en.BUTCE_EN)) {
   assert.equal(say(v, "n"), say(k, "n"), "{n} sayısı: " + k);
   assert.equal(say(v, "m"), say(k, "m"), "{m} sayısı: " + k);
 }
-console.log(`Dil denetimi geçti: ${ornek.length} örnek, ${Object.keys(en.BUTCE_EN).length} sözlük girdisi.`);
+// Python'un ekrana giden hata ve sonuç iletileri: her birinin İngilizcesi olmalı (ham Türkçe ileti İngilizce ekrana
+// düşüyordu). f-string yer tutucuları örnek değerle doldurulur; biri çevriliyorsa yeterlidir.
+const PY = new URL("../python/", import.meta.url);
+const MESAJ = /(?:ValueError|Cancelled|checkpoint|progress|(?:issues|notes|result)\.append|"(?:message|action|error)":)\s*\(?\s*((?:f?"(?:[^"\\]|\\.)*"\s*)+)/g;
+const eksik = [];
+let mesajSayisi = 0;
+for (const f of ["app", "jobs", "notes", "note_review", "workspace", "configuration", "kalem", "model", "butce", "konum"]) {
+  const kaynak = readFileSync(new URL(f + ".py", PY), "utf8");
+  for (const m of kaynak.matchAll(MESAJ)) {
+    const ham = [...m[1].matchAll(/f?"((?:[^"\\]|\\.)*)"/g)].map((x) => x[1]).join("");
+    if (!/[çğıöşüÇĞİÖŞÜ]|[a-z] [a-z]/.test(ham)) continue;
+    mesajSayisi++;
+    const aday = ["Müdürlük", "X", "3"].map((d) => ham.replace(/\{[^{}]*\.name\}/g, "Ay.xlsx").replace(/\{[^{}]*\}/g, d).replace(/[:,]? ?$/, ""));
+    if (!aday.some((a) => T(a) !== a && !/[çğışÇĞİŞ]/.test(T(a).replace(/Müdürlük|Dosya ve Konum Ayarları|Bölüm Adı|Bölüm Gider Endeksi|İlk bütçe|Güncel bütçe/g, ""))))
+      eksik.push(`${f}.py: ${ham} → ${T(aday[1])}`);
+  }
+}
+assert.deepEqual(eksik, [], "İngilizcesi olmayan ileti:\n" + eksik.join("\n"));
+assert.ok(mesajSayisi > 120, "ileti taraması çalışmıyor: " + mesajSayisi);
+console.log(`Dil denetimi geçti: ${ornek.length} örnek, ${mesajSayisi} Python iletisi, ${Object.keys(en.BUTCE_EN).length} sözlük girdisi.`);

@@ -56,19 +56,42 @@
 
   function core(t, depth) {
     if (has(t)) return D[t];
+    const bare = /[.:]$/.test(t) ? t.slice(0, -1) : t;
+    if (bare !== t) {
+      const whole = has(bare) ? D[bare] : template(bare);
+      if (whole !== null) return whole + t.slice(-1);
+    }
+    if (t.startsWith("· ")) return "· " + core(t.slice(2).trim(), depth + 1);
+    // "Kaydedilen klasör: /…", "Rapor kimliği yok: X.xlsx": baştaki etiket çevrilir, ad ya da yol olduğu gibi kalır
+    if (SKIP.test(t) && depth <= 4 && t.includes(": ")) {
+      const [head, rest] = [t.slice(0, t.indexOf(": ")), t.slice(t.indexOf(": ") + 2)];
+      const label = SKIP.test(head) ? head : core(head, depth + 1);
+      if (label !== head) {
+        // "X.xlsx. Sonraki cümle" biçiminde dosya adından sonra gelen cümle de çevrilir
+        const cut = rest.search(/(?<=\.xls[xm]?)\.\s/i);
+        return label + ": " + (cut < 0 ? core(rest, depth + 1) : rest.slice(0, cut) + ". " + core(rest.slice(cut + 2).trim(), depth + 1));
+      }
+    }
     if (SKIP.test(t) || depth > 4) return t;
     const tpl = template(t);
     if (tpl !== null) return tpl;
     if (/ ·$/.test(t)) return core(t.slice(0, -2), depth + 1) + " ·";
+    if (t.includes(" · ")) return t.split(" · ").map((p) => (p.trim() ? core(p.trim(), depth + 1) : p)).join(" · ");
+    const sentences = t.split(/(?<=\.)\s+(?=\p{Lu}|\d)/u);
+    if (sentences.length > 1) return sentences.map((p) => core(p, depth + 1)).join(" ");
+    // "…, satır 4" ve "… (değer)": sondaki konum ya da değer korunur ("(Giriş: EI86)" içindeki iki nokta ayraç değildir)
+    const tail = bare.match(/^([^:]+?) \(([^()]*)\)$/),
+      tailHead = tail && core(tail[1], depth + 1);
+    if (tail && tailHead !== tail[1]) return tailHead + ` (${tail[2]})` + t.slice(bare.length);
+    const row = t.match(/^(.+), satır (\d+)$/);
+    if (row) return core(row[1], depth + 1) + ", row " + row[2];
+    const i = t.indexOf(": ");
+    if (i > 0) return core(t.slice(0, i), depth + 1) + ": " + core(t.slice(i + 2), depth + 1);
+    // Sondaki nokta ya da iki nokta en son atılır: önce atılırsa son cümle sözlükteki noktalı hâliyle eşleşmez
     if (/[.:]$/.test(t)) {
       const inner = core(t.slice(0, -1), depth + 1);
       if (inner !== t.slice(0, -1)) return inner + t.slice(-1);
     }
-    if (t.includes(" · ")) return t.split(" · ").map((p) => (p.trim() ? core(p.trim(), depth + 1) : p)).join(" · ");
-    const sentences = t.split(/(?<=\.)\s+(?=\p{Lu}|\d)/u);
-    if (sentences.length > 1) return sentences.map((p) => core(p, depth + 1)).join(" ");
-    const i = t.indexOf(": ");
-    if (i > 0) return core(t.slice(0, i), depth + 1) + ": " + core(t.slice(i + 2), depth + 1);
     // "Giriş, Tartım" gibi ad listesi: her parçanın karşılığı varsa
     if (t.includes(", ")) {
       const parts = t.split(", ");
@@ -146,6 +169,7 @@ document.addEventListener("DOMContentLoaded", () => {
   b.addEventListener("click", () => {
     const u = new URL(location.href);
     u.searchParams.set("lang", en ? "tr" : "en");
+    window.dispatchEvent(new Event("butce:dil")); // app.js açık sayfayı ve seçimi saklar
     location.href = u.toString();
   });
   box.appendChild(b);
