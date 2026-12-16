@@ -14,7 +14,8 @@ from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.workbook.defined_name import DefinedName
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.worksheet.hyperlink import Hyperlink
-from openpyxl.utils import get_column_letter, range_boundaries
+from openpyxl.worksheet.properties import PageSetupProperties
+from openpyxl.utils import column_index_from_string, get_column_letter, range_boundaries
 from openpyxl.utils.exceptions import InvalidFileException
 
 MONTHS = "Ocak Şubat Mart Nisan Mayıs Haziran Temmuz Ağustos Eylül Ekim Kasım Aralık".split()
@@ -164,7 +165,11 @@ def selected_months(value, default):
 
 
 def month_caption(months, year):
-    return ", ".join(MONTHS[m - 1] for m in months) + f" {year}"
+    """Ardışık aylar aralıkla yazılır: "Ocak–Ekim 2026"; aralıklı seçimde aylar tek tek: "Ocak, Mart 2026"."""
+    names = [MONTHS[m - 1] for m in months]
+    if len(months) > 1 and all(b == a + 1 for a, b in zip(months, months[1:])):
+        return f"{names[0]}–{names[-1]} {year}"
+    return ", ".join(names) + f" {year}"
 
 
 def month_signature(months):
@@ -1102,13 +1107,20 @@ def add_table(book, name, headers, rows, percentages=()):
     sheet.freeze_panes = "A2"
     sheet.auto_filter.ref = sheet.dimensions
     if any("\n" in str(title) for title in headers):
-        sheet.row_dimensions[1].height = 32
+        sheet.row_dimensions[1].height = 48
     for cell in sheet[1]:
         cell.alignment = Alignment(wrap_text=True, vertical="center")
         cell.fill = PatternFill("solid", fgColor="E7EEF2")
         cell.font = Font(color="263746", bold=True)
     for i, cells in enumerate(sheet.columns, 1):
-        width = max(len(line) for c in cells for line in str(c.value or "").split("\n"))
+        # Sayı sütununu başlık değil sayı belirler; uzun başlık satır kırar. Metin sütununda en uzun satır.
+        numeric = any(c.data_type == "n" and c.value is not None for c in cells[1:])
+        width = max(
+            min(len(line), 18) if numeric and c is cells[0] else
+            (9 if i in percentages else len(f"{c.value:,.2f}")) if c.data_type == "n" and c.value is not None else
+            len(line)
+            for c in cells for line in str(c.value or "").split("\n")
+        )
         sheet.column_dimensions[get_column_letter(i)].width = max(14, min(62, width + 3))
         for c in cells[1:]:
             if c.data_type == "f":
@@ -1229,7 +1241,7 @@ def add_expense_matrix(book, detail, departments, period_name, editable):
     sheet.insert_rows(1, 4)
     sheet.row_dimensions[1].height = 23
     sheet.row_dimensions[4].height = 23
-    sheet.row_dimensions[5].height = 34
+    sheet.row_dimensions[5].height = 50
     sheet.freeze_panes = "D6"
     sheet.auto_filter.ref = f"A5:{get_column_letter(sheet.max_column)}{sheet.max_row}"
     sheet.merge_cells("A1:C1")
@@ -1710,6 +1722,7 @@ def run(args):
                     args.ayar, config, sources, snapshots, closing, report_layout, months, year, names, rules
                 ),
             },
+            draft=getattr(args, "taslak", False),
         )
     return [path.resolve() for path, *_ in reports]
 
@@ -1996,6 +2009,7 @@ def write_report(
     snapshots,
     closing,
     analysis=None,
+    draft=False,
 ):
     book = Workbook()
     book.remove(book.active)
@@ -2064,7 +2078,7 @@ def write_report(
     ):
         metadata.append([name, departments[name]["mudurluk"], departments[name]["direktorluk"]])
     metadata.sheet_state = "veryHidden"
-    save_report(book, path)
+    save_report(book, path, draft)
 
 
 def load_report(path, **kwargs):
@@ -2089,12 +2103,49 @@ def translate_reports(paths, lang):
             book.close()
 
 
-def save_report(book, path):
+def page_setup(book):
+    """Yazdırma düzeni: yatay A4, sayfa genişliğine sığdırma, her sayfada başlık satırı ve ad sütunu.
+
+    Kendi düzeni olan sayfaya (Yönetici Özeti) dokunulmaz. Çok geniş sayfa tek sayfaya küçültülmez (okunmaz olurdu);
+    yaklaşık 190 karakterlik sayfalara bölünür.
+    """
+    for sheet in book.worksheets:
+        if sheet.sheet_state != "visible":
+            continue
+        sheet.page_setup.paperSize = sheet.PAPERSIZE_A4
+        own = sheet.sheet_properties.pageSetUpPr
+        if own and own.fitToPage:
+            continue
+        frozen = re.fullmatch(r"([A-Z]+)(\d+)", sheet.freeze_panes or "A1")
+        rows, column = int(frozen[2]) - 1, column_index_from_string(frozen[1]) - 1
+        width = sum(
+            sheet.column_dimensions[get_column_letter(c)].width
+            if get_column_letter(c) in sheet.column_dimensions
+            else 9
+            for c in range(1, sheet.max_column + 1)
+        )
+        sheet.page_setup.orientation = "landscape"
+        sheet.page_setup.fitToWidth = max(1, -(-int(width) // 190))
+        sheet.page_setup.fitToHeight = 0
+        sheet.sheet_properties.pageSetUpPr = PageSetupProperties(fitToPage=True)
+        if rows:
+            sheet.print_title_rows = f"1:{rows}"
+        if sheet.page_setup.fitToWidth > 1:
+            sheet.print_title_cols = f"A:{get_column_letter(max(1, column))}"
+
+
+def save_report(book, path, draft=False):
+    """Raporu yazar. draft: ardından açıklama yazma ya da çeviri geliyor; formül sonuçları son kayıtta eklenir."""
+    import sonuc
+
+    page_setup(book)
     path.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(dir=path.parent, suffix=".xlsx", delete=False) as handle:
         temp_path = Path(handle.name)
     try:
         book.save(temp_path)
+        if not draft:
+            sonuc.store(book, temp_path)
         temp_path.replace(path)
     finally:
         temp_path.unlink(missing_ok=True)
@@ -2226,7 +2277,13 @@ def merge_explanations(general_path, manager_paths, output_path, summary=None):
             except (KeyError, ValueError) as exc:
                 raise ValueError(f"{path.name}: {exc}") from exc
         if missing := departments.keys() - recorded:
-            raise ValueError("Müdürlük dosyası eksik. Kapsanmayan bölümler: " + ", ".join(sorted(missing)))
+            managers = dict.fromkeys(departments[name][0] for name in departments if name in missing)
+            raise ValueError(
+                "Birleşik rapor oluşturulmadı; şu müdürlüklerin dosyası seçilmedi: "
+                + ", ".join(managers)
+                + ". Bölümleri: "
+                + ", ".join(name for name in departments if name in missing)
+            )
 
         result = []
         for index, group, title in items:
@@ -2260,7 +2317,7 @@ def merge_explanations(general_path, manager_paths, output_path, summary=None):
             )
         mark_explained(general, {(name, item[0]): text for item, by in notes.items() for name, text in by.items()},
                        "Açıklama yok")
-        save_report(general, output_path)
+        save_report(general, output_path, draft=True)  # jobs.merge son düzenlemeden sonra yeniden kaydeder
         if summary is not None:
             summary.update(lines=sum(map(len, notes.values())), groups=sum(map(len, extra.values())))
         # Birleşik rapor, genel raporun dilinde kalır: çeviriyi çağıran yapar (jobs.merge son düzenlemeden sonra).
@@ -2280,6 +2337,7 @@ if __name__ == "__main__":
     parser.add_argument("--dil", choices=["tr", "en"], default="tr", help="Rapor dili (varsayılan: tr).")
     try:
         args = parser.parse_args()
+        args.taslak = args.dil == "en"
         paths = run(args)
         translate_reports(paths, args.dil)
         print(f"{len(paths)} rapor kaydedildi: {paths[0].parent}")

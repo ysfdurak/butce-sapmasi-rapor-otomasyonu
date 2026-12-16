@@ -31,6 +31,7 @@ def report(data, year, months, output, notes=None, checkpoint=None, lang="tr"):
         stage = Path(folder) / "raporlar"
         stage.mkdir()
         checkpoint("Raporlar yazılıyor; bu adım sonunda durdurulabilir")
+        with_notes = bool(notes) and year == data.budget_year
         actual = butce.run(
             SimpleNamespace(
                 ayar=data.settings,
@@ -38,12 +39,13 @@ def report(data, year, months, output, notes=None, checkpoint=None, lang="tr"):
                 kapanis=butce.label(data.closing),
                 aylar=",".join(str(m) for m in months),
                 bulgular=data.finding_warnings(),
+                taslak=with_notes or lang == "en",
                 cikti=stage / f'Direktorluk_Genel_{year}_Aylar_{"-".join(f"{m:02}" for m in months)}.xlsx',
             )
         )
         checkpoint("Rapor dosyaları doğrulandı")
-        if notes and year == data.budget_year:
-            write_notes(actual, notes)
+        if with_notes:
+            write_notes(actual, notes, draft=lang == "en")
         if lang == "en":
             # Uygulamanın kontrolleri Türkçe adlarla bitti; yayından hemen önce rapor İngilizceye çevrilir.
             butce.translate_reports(actual, lang)
@@ -52,7 +54,7 @@ def report(data, year, months, output, notes=None, checkpoint=None, lang="tr"):
     return {"folder": str(final), "files": [str(final / p.name) for p in actual]}
 
 
-def write_notes(paths, notes):
+def write_notes(paths, notes, draft=False):
     from openpyxl import load_workbook
 
     for path in paths:
@@ -62,6 +64,7 @@ def write_notes(paths, notes):
             _, members, columns, items = butce.explanation_layout(book, kind)
             texts = {(n, code): report_text(notes.get((n, code), {})) for n in members for code, _, _ in items}
             if not any(texts.values()):
+                butce.save_report(book, Path(path), draft)
                 continue
 
             def flagged(text):
@@ -163,7 +166,7 @@ def write_notes(paths, notes):
             for row in audit:
                 for cell in row:
                     cell.alignment = Alignment(wrap_text=True, vertical="top")
-            butce.save_report(book, Path(path))
+            butce.save_report(book, Path(path), draft)
         finally:
             book.close()
 

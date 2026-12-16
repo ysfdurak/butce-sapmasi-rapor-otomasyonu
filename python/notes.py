@@ -74,6 +74,23 @@ class Notes:
                 value.update(lastAction=last["action"], actor=last["user"], actedAt=last["at"])
         return result
 
+    def elsewhere(self, data, months):
+        """Aynı kapanışta başka ay seçimlerine yazılmış açıklamalar: [{"months": [1, 2], "count": 3}]."""
+        identity, closing, signature = self.key(data, months)
+        with self.connect() as c:
+            rows = c.execute(
+                "SELECT months,department,code FROM notes WHERE dataset=? AND closing=? AND months<>? AND trim(note)<>''",
+                (identity, closing, signature),
+            ).fetchall()
+        counts = {}
+        for other, name, code in rows:
+            if name in data.departments and code in data.catalog:
+                counts[other] = counts.get(other, 0) + 1
+        return [
+            {"months": [int(m) for m in other.removeprefix("aylar:").split(",")], "count": count}
+            for other, count in sorted(counts.items(), key=lambda item: -item[1])
+        ]
+
     def save(self, data, months, rows, source="Uygulamada girildi"):
         staged = []
         if not months:

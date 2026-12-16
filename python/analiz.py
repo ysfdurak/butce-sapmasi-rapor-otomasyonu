@@ -225,6 +225,7 @@ def summary(detail, material, forecast, checks, warnings, rules, missing=()):
     return {
         "actual": actual,
         "budget": planned,
+        "prior": _total(r[6] for r in detail) if detail and not missing else None,
         "variance": variance,
         "rate": _ratio(variance, planned),
         "direction": direction(variance),
@@ -439,6 +440,17 @@ def add_executive_sheet(book, facts, rules, caption, closing, budget_year, extra
         ),
         ("Önemlilik eşiği", threshold_text(rules), None),
     ]
+    if not budget_year:
+        # Bütçesi bu kaynakta olmayan yıl: boş bütçe satırları yerine önceki yılla karşılaştırma.
+        change = _delta(facts["actual"], facts["prior"])
+        kpis = [
+            kpis[0],
+            ("Önceki yıl gerçekleşen (TL)", facts["prior"], MONEY),
+            ("Gerçekleşen − önceki yıl (TL)", change, MONEY),
+            ("Önceki yıla göre değişim (%)", _ratio(change, facts["prior"]), PERCENT),
+            ("Bütçe karşılaştırması", "Bütçe yılı dışında", None),
+            *kpis[8:],
+        ]
     if extra:  # V5.4: bütçe değişimi ve üst üste aleyhte giden kalem (surum.facts)
         kpis += [("Bütçe değişimi (önceki aya göre)", extra["facts"][0], None),
                  ("Üst üste aleyhte giden kalem", extra["facts"][1], None)]

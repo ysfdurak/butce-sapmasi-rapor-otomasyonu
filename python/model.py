@@ -723,7 +723,7 @@ class Dataset:
                         "year": y,
                         "actual": a,
                         "budget": b,
-                        "annualImprovement": div(sub(prior, a), prior) if y == self.budget_year else None,
+                        "annualImprovement": div(sub(prior, a), prior),
                         "budgetImprovement": div(sub(b, a), b) if y == self.budget_year else None,
                     }
                 )
@@ -732,12 +732,17 @@ class Dataset:
         infos = {
             (n, y): self._unit_info(n, y, months) for n in bm_names for y in set(years + [self.budget_year])
         }
-        if active:
-            bm_names = [n for n in bm_names if infos[n, self.budget_year]["eligible"]]
+        # Önceki yılıyla karşılaştırılan yıl: bütçe yılı seçiliyse o, değilse seçilen son yıl. Önceki yılı kaynakta
+        # olmayan yılda (ör. ilk yıl) karşılaştırma yapılmaz, birim maliyetler yine listelenir.
+        compared = self.budget_year if active else max(years, default=None)
+        eligible = [n for n in bm_names if compared and infos[n, compared]["eligible"]]
+        if active or eligible:
+            bm_names = eligible
         else:
+            compared = None
             bm_names = [n for n in bm_names if any(infos[n, y]["visible"] for y in years)]
         bm = []
-        active_cost = total(infos[n, self.budget_year]["cost"] for n in bm_names) if active else None
+        active_cost = total(infos[n, compared]["cost"] for n in bm_names) if compared else None
         for label, kind, local in self._entities(bm_names):
             vals = []
             for y in years:
@@ -745,19 +750,12 @@ class Dataset:
                 cost = total(infos[n, y]["cost"] for n in visible)
                 counts = total(infos[n, y]["count"] for n in visible)
                 info = {"year": y, "actual": div(cost, counts)}
-                if y == self.budget_year:
+                if y == compared:
                     info.update(
                         prior=div(
                             total(self.aggregate([n], [y - 1], months) for n in local),
                             total(
                                 self.aggregate([n], [y - 1], months, "count", positive_only=True)
-                                for n in local
-                            ),
-                        ),
-                        budget=div(
-                            total(self.aggregate([n], [y], months, "budget") for n in local),
-                            total(
-                                self.aggregate([n], [y], months, "count_budget", positive_only=True)
                                 for n in local
                             ),
                         ),
@@ -790,6 +788,11 @@ class Dataset:
                             if kind == "department"
                             else None
                         ),
+                    )
+                if y == compared == self.budget_year:
+                    info["budget"] = div(
+                        total(self.aggregate([n], [y], months, "budget") for n in local),
+                        total(self.aggregate([n], [y], months, "count_budget", positive_only=True) for n in local),
                     )
                 vals.append(info)
             bm.append({"name": label, "kind": kind, "values": vals})
@@ -912,6 +915,7 @@ class Dataset:
                 "opexReason": self._opex_reason(opex_scope, years, months, unread),
             },
             "unit": {
+                "year": compared,
                 "rows": bm,
                 "eligible": bm_names,
                 "scope": len(bm_scope),
@@ -919,13 +923,13 @@ class Dataset:
                 "rate": (
                     next(
                         (
-                            r["values"][years.index(self.budget_year)].get("rate")
+                            r["values"][years.index(compared)].get("rate")
                             for r in bm
                             if r["kind"] == "total"
                         ),
                         None,
                     )
-                    if active
+                    if compared
                     else None
                 ),
             },

@@ -153,6 +153,11 @@ class Application:
         )
         for row in result["priority"]["rows"]:
             row.update(notes.get((row["department"], row["code"]), {"note": "", "stale": False}))
+        result["otherNotes"] = (
+            self.notes.elsewhere(data, result["selection"]["months"])
+            if result["selection"]["years"] == [data.budget_year]
+            else []
+        )
         result["noteCount"] = sum(bool(n["note"] or n.get("staleNote")) for n in notes.values())
         # Tutarı değiştiği için yeniden doğrulanması gereken açıklamalar, kalem aşım listesinde olmasa da bildirilir.
         result["staleNotes"] = [
