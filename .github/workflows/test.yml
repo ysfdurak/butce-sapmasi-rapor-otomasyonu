@@ -59,10 +59,22 @@ jobs:
           python-version: "3.13"
       - name: Playwright
         run: pip install playwright==1.63.0 && python -m playwright install --with-deps chromium
-      - name: Yenileme, dil değişimi, eksik veri ve iş pencereleri
+      - name: Pyodide (demo/worker.js'teki sürüm; npm paketi CDN'dekiyle aynı dosyalardır, çalışırken CDN'e gidilmez)
+        run: |
+          surum=$(grep -oP 'npm/pyodide@\K[0-9.]+(?=/)' demo/worker.js)
+          npm install --prefix "$RUNNER_TEMP/pyo" --no-save --no-package-lock --ignore-scripts "pyodide@$surum"
+      - name: Yenileme, dil değişimi, eksik veri, klavye, telefon ve iş pencereleri
         env:
           PYTHONIOENCODING: utf-8
-        run: python tools/demo_tarayici_test.py
+        run: python tools/demo_tarayici_test.py --pyodide "$RUNNER_TEMP/pyo/node_modules/pyodide" --gorsel "$RUNNER_TEMP/gorsel"
+      - name: Yarıda kalan bölümün ekran görüntüsü
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: demo-tarayici-gorsel
+          path: ${{ runner.temp }}/gorsel
+          if-no-files-found: ignore
+          retention-days: 5
 
   python:
     name: Python ${{ matrix.python }} / ${{ matrix.os }}
@@ -166,6 +178,10 @@ jobs:
         env:
           PYTHONIOENCODING: utf-8
         run: python tools/pqtest/sablon_dogrula.py --aciklama python/ornek/pq_aciklama
+      - name: Raporlara yazılan formül sonuçları = LibreOffice'in hesapladığı
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python tools/sonuc_dogrula.py
       - name: İngilizce şablon = Türkçe şablon (aynı örnek veri, LibreOffice ile aynı formül sonuçları)
         env:
           PYTHONIOENCODING: utf-8

@@ -54,7 +54,7 @@ python/web/app.js  ── fetch("/api/…") ─▶  demo/bridge.js isteği yakal
 
 ## Bakım
 
-- Uçtan uca deneme: `python tools/demo_tarayici_test.py` (Playwright Chromium; yerel Pyodide için `--pyodide KLASOR`). CI'da `demo-tarayici` işi çalıştırır.
+- Uçtan uca deneme: `python tools/demo_tarayici_test.py` (Playwright Chromium; yerel Pyodide için `--pyodide KLASOR`, tek bölüm için `--bolum telefon`). CI'da `demo-tarayici` işi `demo/worker.js`'teki sürümün npm paketiyle çalıştırır; bir bölüm yarıda kalırsa ekran görüntüsü yapıt olarak yüklenir.
 
 - Örnek veri veya yeni bir `.py` modülü eklenince `python tools/demo_manifest.py` çalıştırın. GitHub Actions listenin güncel olduğunu denetler.
 - Pyodide sürümü `demo/worker.js` içindeki `PYODIDE_URL` satırındadır. Yerel test için: `python -m http.server` ile repo kökünü açıp `demo/?pyodide=<yerel-pyodide-adresi>/` kullanılabilir.

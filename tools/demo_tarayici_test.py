@@ -4,22 +4,28 @@ Birim testlerinin göremediği akışlar: pencere içi ilerleme ve hata, sayfa y
 korunması, eksik kaynakta ekran metinleri, Escape ile kapanan açıklama penceresi.
 
     python tools/demo_tarayici_test.py                      # Pyodide CDN'den
-    python tools/demo_tarayici_test.py --pyodide KLASOR     # yerel Pyodide kopyası
+    python tools/demo_tarayici_test.py --pyodide KLASOR     # npm "pyodide" paketinin kopyası (CI böyle çalışır)
+    python tools/demo_tarayici_test.py --bolum telefon      # yalnız bir bölüm
+
+KLASOR'daki sürüm demo/worker.js'teki CDN sürümüyle aynı olmalı; farklıysa deneme başlamaz.
 """
 
 import argparse
 import functools
 import http.server
+import json
 import shutil
 import sys
 import tempfile
 import threading
 import time
+import traceback
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
+PYODIDE_CDN = "https://cdn.jsdelivr.net/npm/pyodide@"  # dışarıya giden tek istek; ölçüm ve bağlantılar kapatılır
 ORNEK = ROOT / "python" / "ornek"
 sonuclar = []
 
@@ -80,6 +86,10 @@ class Demo:
         self.p.wait_for_selector("#modalBody .path-result, #modalBody [role=alert]")
         return self.metin("#modalBody")
 
+    def odak(self):
+        """Odaktaki öğe: kimliği ya da data-* değerleri, yoksa etiketi."""
+        return self.p.evaluate("() => { const e = document.activeElement; return e.id || Object.values(e.dataset).join(':') || e.tagName; }")
+
     def kapat(self):
         self.p.click("#modalClose")
 
@@ -131,6 +141,9 @@ def temel(d, soru):
 
     d.sayfa("general")
     p.locator(".top3 [data-note]").first.click()
+    p.click("#saveNoteBtn")
+    p.wait_for_selector("#modalBody [role=alert]")
+    kontrol("boş açıklama kaydedildi denmez", "Önce açıklamayı yazın." in d.metin("#modalBody"))
     p.fill("#noteText", "BENIM YORUMUM")
     soru.update(cevap=False, sayi=0)
     p.press("#noteText", "Escape")
@@ -174,10 +187,129 @@ def temel(d, soru):
     bekle(p, "document.querySelector('#selectionCaption').textContent.includes('Ocak')")
     d.sayfa("priority")
     kontrol("yenileme açıklamaları korur", "BENIM YORUMUM" in d.metin() and "6 kayıtlı açıklama" in d.metin())
+    aylar_ve_yillar(d)
+    d.sayfa("priority")
     p.click(".lang-switch")
     p.wait_for_url("**lang=en**")
     d.hazir()
     kontrol("dil değişince sayfa, dönem ve açıklama taşınır", d.metin("#pageTitle") == "Variance priorities" and "BENIM YORUMUM" in d.metin() and "January" in d.metin("#selectionCaption"), d.metin("#pageTitle") + d.metin("#selectionCaption"))
+
+
+def klavye(d):
+    """Klavye ve ekran okuyucu: odak yeniden çizimde kaybolmaz; grafik, pencere ve açma düğmeleri adlıdır."""
+    p = d.p
+    d.sayfa("general")
+    p.focus('#nav [data-page="detail"]')
+    p.keyboard.press("Enter")
+    kontrol("sayfa değişince odak başlıkta", d.odak() == "pageTitle", d.odak())
+    grup = p.locator("#content [data-group]").first
+    ad = grup.get_attribute("data-group")
+    kontrol("gider grubunu açan düğme adıyla okunur", grup.get_attribute("aria-label") == ad + " · alt giderler", grup.get_attribute("aria-label"))
+    grup.focus()
+    p.keyboard.press("Enter")
+    kontrol("grup açılınca odak düğmede kalır", d.odak() == ad and p.locator("#content tr.detail").count() > 0, d.odak())
+    p.keyboard.press("Enter")
+    if p.locator("#filterToggle").get_attribute("aria-expanded") == "false":
+        p.click("#filterToggle")
+    p.focus('[data-filter="month"][data-index="9"]')
+    p.keyboard.press("Space")
+    bekle(p, "!document.querySelector('#selectionCaption').textContent.includes('Ekim')")
+    kontrol("ay işaretlenince odak kutuda kalır", d.odak() == "month:9", d.odak())
+    p.keyboard.press("Space")
+    bekle(p, "document.querySelector('#selectionCaption').textContent.includes('Ekim')")
+    p.click("#workspaceBtn")
+    p.wait_for_selector("#traceBtn")
+    kontrol("pencerenin erişilebilir adı başlığı", p.get_by_role("dialog", name="Çalışma merkezi").count() == 1)
+    d.kapat()
+    for kimlik, sayi in (("general", 3), ("staff", 4)):
+        d.sayfa(kimlik)
+        adlar = p.locator("#content [data-chart] svg").evaluate_all("e => e.map((x) => x.getAttribute('aria-label'))")
+        kontrol(f"grafik adları ayrı ({kimlik})", len(adlar) == sayi == len(set(adlar)), adlar)
+    tablo = p.locator("#content .sr-only table").first.text_content()
+    kontrol("grafiğin değerleri ekran okuyucu tablosunda", "Personel 1 · grafik verileri" in tablo and "1.103" in tablo, tablo[:200])
+    kontrol("çubuk üstündeki bütçe etiketi beyaz zeminli", "stroke" in p.locator(".on-bar").first.evaluate("e => getComputedStyle(e).paintOrder") and p.locator(".on-bar").first.evaluate("e => getComputedStyle(e).stroke") == "rgb(255, 255, 255)")
+
+
+def aylar_ve_yillar(d):
+    """Başka ay seçimine yazılmış açıklamalar, toplu düzenleme, önceki yıl karşılaştırması."""
+    p = d.p
+    d.sayfa("priority")
+    p.click('[data-comments="review"]')
+    p.wait_for_selector("#commentRows textarea")
+    kontrol("toplu düzenleme bu dönemin açıklamalarını açar", p.locator("#commentRows textarea:enabled").count() == 6, p.locator("#commentRows textarea").count())
+    alan = p.locator("#commentRows tr", has_text="Yerleştirme").locator("textarea").filter(has_text="BENIM YORUMUM")
+    alan.fill("BENIM YORUMUM, toplu düzenlendi")
+    p.click("#commentSaveBtn")
+    p.wait_for_selector("text=1 açıklama işlendi.")
+    d.kapat()
+    kontrol("toplu düzenlenen metin ekranda", "BENIM YORUMUM, toplu düzenlendi" in d.metin())
+    p.uncheck('[data-filter="month"][data-index="9"]')
+    p.wait_for_selector("text=6 açıklama başka ay seçiminde kayıtlı: Ocak–Ekim.")
+    kontrol("başka ay seçimindeki açıklamalar anılır", "0 kayıtlı açıklama" in d.metin())
+    p.click("[data-note-months]")
+    bekle(p, "document.querySelector('#content').innerText.includes('6 kayıtlı açıklama')")
+    kontrol("tek tıkla o ay seçimine dönülür", "BENIM YORUMUM" in d.metin())
+    p.click('[data-filter-all="year"]')  # yalnız bütçe yılı seçili → Tümü
+    bekle(p, "document.querySelector('#selectionCaption').textContent.includes('2024, 2025, 2026')")
+    kontrol("yılda Tümü gerçekten bütün yılları seçer", "bütçe karşılaştırması yok" in d.metin("#filterSummary"), d.metin("#filterSummary"))
+    p.click('[data-filter-all="year"]')
+    p.locator('#filters label', has_text="2024").locator("input").check()
+    bekle(p, "document.querySelector('#selectionCaption').textContent.includes('· 2024 ·')")
+    d.sayfa("general")
+    ana = d.metin()
+    kart = p.locator(".card", has_text="Önceki yıla göre iyileşme").inner_text()
+    kontrol("2024 OPEX / ciro önceki yılla karşılaştırılır", "%" in kart, kart)
+    d.sayfa("unit")
+    kontrol("2024 birim maliyeti 2023 ile karşılaştırılır", "2023 Gerçekleşen BM" in d.metin() and "Endekslenmiş 2023 BM" in d.metin() and "2024 Bütçe BM" not in d.metin(), d.metin()[:300])
+    p.click("#reportBtn")
+    kontrol("bütçesi olmayan rapor yılı baştan söylenir", "2024 yılının bütçesi bu kaynakta yok" in d.metin("#reportYearNote"), d.metin("#modalBody")[:300])
+    d.kapat()
+    p.click("#resetBtn")
+    bekle(p, "document.querySelector('#selectionCaption').textContent.includes('· 2026 ·')")
+
+
+def genislik(d):
+    """Grafikler kartın genişliğine sığar: kapanış ayı kesilmez."""
+    p = d.p
+    for w in (1440, 1280):
+        p.set_viewport_size({"width": w, "height": 900})
+        for kimlik in ("general", "staff"):
+            d.sayfa(kimlik)
+            p.wait_for_timeout(300)
+            tasan = p.locator("[data-chart]").evaluate_all("e => e.filter((x) => x.scrollWidth > x.clientWidth + 1).length")
+            son = p.locator("[data-chart] svg").last.evaluate("e => [...e.querySelectorAll('text')].some((t) => t.textContent === 'Eki')") if kimlik == "staff" else True
+            kontrol(f"{w} px {kimlik}: on ay kaydırmadan görünür", tasan == 0 and son, tasan)
+
+
+def telefon(d):
+    """390 px: yana taşma yok, yazılar okunur, dil ve doğrulama düğmeleri erişilir."""
+    p = d.p
+    p.goto(d.adres + "&lang=tr")
+    p.click(".demo-start")
+    d.hazir()
+    for kimlik in ("general", "staff", "transactions", "detail", "departments", "unit", "priority"):
+        d.sayfa(kimlik)
+        p.wait_for_timeout(200)
+        en = p.evaluate("() => document.documentElement.scrollWidth")
+        yazi = p.evaluate("() => Math.min(99, ...[...document.querySelectorAll('[data-chart] svg text')].map((e) => e.getBoundingClientRect().height))")
+        kontrol(f"telefonda {kimlik} yana taşmaz, grafik yazısı küçülmez", en <= 390 and yazi >= 12, (en, yazi))
+        if kimlik == "general":
+            kutu = p.locator("[data-chart]").last.evaluate("e => [e.scrollLeft + e.clientWidth, e.scrollWidth]")
+            kontrol("telefonda aylık grafik kapanış ayıyla açılır", kutu[0] >= kutu[1] - 1, kutu)
+        if kimlik == "detail":
+            # Üçüncü sayı (bütçe − gerçekleşen) kaydırmadan görünür
+            sag = p.locator("#content tr.group td:nth-child(4)").first.evaluate("e => { const r = document.createRange(); r.selectNodeContents(e); return [r.getBoundingClientRect().right, e.closest('.scroll-table').getBoundingClientRect().right]; }")
+            kontrol("telefonda Detay durum sapması görünür", sag[0] <= sag[1] + 1, sag)
+        if kimlik == "priority":
+            kutu = p.locator(".cards-on-phone td.bad").first.bounding_box()
+            kontrol("telefonda sapma cümlesi ekranda", kutu["x"] >= 0 and kutu["x"] + kutu["width"] <= 390, kutu)
+    kontrol("telefonda dil ve doğrulama düğmeleri görünür", p.locator(".lang-switch").is_visible() and p.locator("#auditBtn").is_visible())
+    p.click("#workspaceBtn")
+    p.wait_for_selector("#workspaceSourcesBtn")
+    kutu = p.locator("#workspaceSourcesBtn").bounding_box()
+    pencere = p.locator("#modal").bounding_box()
+    kontrol("telefonda Çalışma merkezi düğmesi pencerenin içinde", kutu["x"] >= pencere["x"], (kutu, pencere))
+    d.kapat()
 
 
 def sekme(d):
@@ -227,7 +359,8 @@ def ingilizce(d):
         p.click("#commentFilesBtn")
     secici.value.set_files(str(ORNEK / "onceki_yorumlar" / "Onceki_2026_09_Mudurluk_01.xlsx"))
     bekle(p, "/past comments brought in/.test(document.querySelector('#toast').textContent)")
-    bekle(p, "document.querySelector('#commentRows textarea')")  # liste, iletiden sonra yeniden açılır
+    # Liste iletiden sonra yeniden açılır: bekleyen yorum geldiği için süzgeç "bekleyenler"e döner
+    bekle(p, "document.querySelector('#commentFilter')?.value === 'pending' && document.querySelector('#commentRows textarea')")
     kontrol("geçmiş yorum iletisi İngilizce", True)
     d.kapat()
     p.click("#reportBtn")
@@ -263,11 +396,18 @@ def eksik(d, gecici):
     ana = d.metin()
     kontrol("boş hücrede 'aşım yok' denmez", "kaydı yok" not in ana and "Tüm aşımlar (233)" in ana and "Eksik veri nedeniyle sıralanamayan 1" in ana, ana[:500])
     kontrol("bütçe ve kısmi gerçekleşen etiketli", "3.440,94" in ana and "11/12 bölümün toplamı" in ana and "Eksik: Giriş" in ana, ana[:900])
+    p.locator("#messages [data-audit]").first.click()
+    kontrol("uyarı Doğrulama ve revizyonlar penceresini açar", d.metin("#modalTitle") == "Doğrulama ve revizyonlar")
+    d.kapat()
     p.locator("#messages [data-issues]").first.click()
     p.wait_for_selector("text=Tutar hücresi boş")
     kontrol("boş hücre adresiyle listelenir", "EI67" in d.metin("#modalBody"))
     d.kapat()
     p.click("#filterToggle") if p.locator("#filterToggle").get_attribute("aria-expanded") == "false" else None
+    p.click('[data-filter-all="month"]')
+    p.click('[data-filter-all="month"]')
+    kontrol("ayda Tümü kapanışa kadarki ayları seçer, başlık da öyle yazar", "Ocak–Ekim 2026" in d.metin("#filterSummary"), d.metin("#filterSummary"))
+    bekle(p, "document.querySelector('#selectionCaption').textContent.endsWith('Ekim')")
     p.check('[data-filter="month"][data-index="10"]')
     p.wait_for_selector("text=Kapanıştan sonraki ay seçili")
     ana = d.metin()
@@ -282,6 +422,8 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument("--pyodide", type=Path, help="yerel Pyodide klasörü (yoksa CDN)")
     a.add_argument("--port", type=int, default=0)
+    a.add_argument("--gorsel", type=Path, help="yarıda kalan bölümün ekran görüntüsü bu klasöre yazılır")
+    a.add_argument("--bolum", action="append", choices=["örnek", "ekran", "eksik", "telefon"], help="yalnız bu bölüm")
     a = a.parse_args()
     with tempfile.TemporaryDirectory() as t, sync_playwright() as pw:
         t = Path(t)
@@ -290,6 +432,9 @@ def main():
         for ad in ("demo", "python"):
             (kok / ad).symlink_to(ROOT / ad)
         if a.pyodide:
+            surum = json.loads((a.pyodide / "package.json").read_text(encoding="utf-8"))["version"]
+            if f"{PYODIDE_CDN}{surum}/" not in (ROOT / "demo/worker.js").read_text(encoding="utf-8"):
+                sys.exit(f"Yerel Pyodide {surum}, demo/worker.js'teki sürümden farklı.")
             (kok / "pyodide").symlink_to(a.pyodide.resolve())
         s = sunucu(kok, a.port)
         taban = f"http://localhost:{s.server_port}/"
@@ -303,12 +448,30 @@ def main():
                 dialog.accept() if soru["cevap"] else dialog.dismiss()
 
             hatalar = []
-            for adimlar in ((lambda d: (temel(d, soru), ingilizce(d), sekme(d))), (lambda d: eksik(d, t))):
-                baglam = tarayici.new_context(viewport={"width": 1280, "height": 900})
+            bolumler = (
+                ("örnek", {"width": 1280, "height": 900}, (lambda d: temel(d, soru), ingilizce, sekme)),
+                ("ekran", {"width": 1280, "height": 900}, (lambda d: d.ac(), klavye, genislik)),
+                ("eksik", {"width": 1280, "height": 900}, (lambda d: eksik(d, t),)),
+                ("telefon", {"width": 390, "height": 844}, (telefon,)),
+            )
+            for bolum, boyut, adimlar in bolumler:
+                if a.bolum and bolum not in a.bolum:
+                    continue
+                print(f"== {bolum}", flush=True)
+                baglam = tarayici.new_context(viewport=boyut)
+                baglam.route(lambda url: not url.startswith((taban, PYODIDE_CDN)), lambda yol: yol.abort())
                 sayfa = baglam.new_page()
                 sayfa.on("dialog", iletisim)
                 sayfa.on("pageerror", lambda e: hatalar.append(str(e)))
-                adimlar(Demo(sayfa, adres))
+                try:
+                    for adim in adimlar:
+                        adim(Demo(baglam.pages[-1], adres))
+                except Exception:  # bir bölüm yarıda kalsa da ötekiler denensin; neden ve ekran görüntüsü kalsın
+                    kontrol(f"{bolum} bölümü tamamlandı", False, traceback.format_exc())
+                    if a.gorsel and baglam.pages:
+                        a.gorsel.mkdir(parents=True, exist_ok=True)
+                        baglam.pages[-1].screenshot(path=str(a.gorsel / f"{bolum}.png"), timeout=10_000)
+                soru.update(cevap=True, sayi=0)
                 baglam.close()
             kontrol("sayfada yakalanmamış hata yok", not hatalar, hatalar[:3])
         finally:
