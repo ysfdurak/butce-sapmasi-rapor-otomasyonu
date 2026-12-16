@@ -48,6 +48,22 @@ jobs:
       - name: İngilizce arayüz sözlüğü ve çeviri kuralları
         run: node tools/dil-kontrol.mjs
 
+  demo-tarayici:
+    name: Tarayıcı demosu uçtan uca (Chromium + Pyodide)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Playwright
+        run: pip install playwright==1.63.0 && python -m playwright install --with-deps chromium
+      - name: Yenileme, dil değişimi, eksik veri ve iş pencereleri
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python tools/demo_tarayici_test.py
+
   python:
     name: Python ${{ matrix.python }} / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}

@@ -1,0 +1,322 @@
+"""Tarayıcı demosunun uçtan uca denemesi (Playwright Chromium + Pyodide).
+
+Birim testlerinin göremediği akışlar: pencere içi ilerleme ve hata, sayfa yenileme ve dil değişiminde kayıtların
+korunması, eksik kaynakta ekran metinleri, Escape ile kapanan açıklama penceresi.
+
+    python tools/demo_tarayici_test.py                      # Pyodide CDN'den
+    python tools/demo_tarayici_test.py --pyodide KLASOR     # yerel Pyodide kopyası
+"""
+
+import argparse
+import functools
+import http.server
+import shutil
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+ORNEK = ROOT / "python" / "ornek"
+sonuclar = []
+
+
+def kontrol(ad, kosul, ayrinti=""):
+    sonuclar.append(bool(kosul))
+    print(("  tamam  " if kosul else "  HATA   ") + ad + ("" if kosul else f" → {ayrinti}"), flush=True)
+
+
+def bekle(p, kosul, sure=120):
+    """Sayfada JS koşulu doğru olana kadar bekler (wait_for_function, demonun CSP'sinde eval ister)."""
+    son = time.monotonic() + sure
+    while not p.evaluate(f"() => Boolean({kosul})"):
+        if time.monotonic() > son:
+            raise TimeoutError(kosul)
+        p.wait_for_timeout(100)
+
+
+def sunucu(kok, port):
+    class Sessiz(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+    s = http.server.ThreadingHTTPServer(("127.0.0.1", port), functools.partial(Sessiz, directory=str(kok)))
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    return s
+
+
+class Demo:
+    def __init__(self, sayfa, adres):
+        self.p, self.adres = sayfa, adres
+        sayfa.set_default_timeout(120_000)
+
+    def ac(self, dil="tr"):
+        self.p.goto(self.adres + f"&lang={dil}")
+        self.hazir()
+
+    def hazir(self):
+        self.p.wait_for_selector(".top3, .cards", state="attached")
+        bekle(self.p, "!document.body.classList.contains('loading')")
+
+    def metin(self, secici="#content"):
+        return self.p.locator(secici).inner_text()
+
+    def sayfa(self, kimlik):
+        self.p.click(f'#nav [data-page="{kimlik}"]')
+
+    def kaynak(self, alan, yol):
+        """Kaynaklar penceresinde bir alanı dosya seçiciyle doldurur ve yeniler; sonuç metnini döndürür."""
+        self.p.click("#sourceBtn")
+        self.p.wait_for_selector("#costFolder")
+        onceki = self.p.input_value(f"#{alan}")
+        with self.p.expect_file_chooser() as secici:
+            self.p.click(f'[data-pick="{alan}"]')
+        secici.value.set_files(str(yol))
+        bekle(self.p, f"document.querySelector('#{alan}').value !== {onceki!r}")
+        self.p.click("#saveLocationsBtn")
+        self.p.wait_for_selector("#modalBody .path-result, #modalBody [role=alert]")
+        return self.metin("#modalBody")
+
+    def kapat(self):
+        self.p.click("#modalClose")
+
+
+def ornek_klasor(hedef, sil=(), hucre=None):
+    shutil.copytree(ORNEK / "maliyet", hedef)
+    for ad in sil:
+        (hedef / ad).unlink()
+    if hucre:
+        sys.path.insert(0, str(ROOT / "python"))
+        from bootstrap import dependencies
+
+        dependencies()
+        from openpyxl import load_workbook
+
+        yol = hedef / "Ekim 2026 - Dosya 1.xlsx"
+        kitap = load_workbook(yol)
+        for adres, deger in hucre.items():
+            kitap["Giriş"][adres] = deger
+        kitap.save(yol)
+    return hedef
+
+
+def temel(d, soru):
+    """Örnek veri: arama, personel, filtre sayacı, açıklama yazma / yükleme, yenileme ve dil değişimi."""
+    p = d.p
+    d.ac()
+    d.sayfa("priority")
+    kontrol("örnekte 234 aşım kaydı", "234" in d.metin(".cards"))
+    p.fill("#prioritySearch", "yerlestirme")
+    kontrol("Türkçe harfsiz arama 26 kayıt bulur", p.locator("#content .note-button").count() == 26, p.locator("#content .note-button").count())
+    p.fill("#prioritySearch", "zzz")
+    kontrol("sonuç yokken 'aşım yok' denmez", "Aramaya uyan kayıt yok: zzz" in d.metin() and "Seçimde bütçe aşımı yok" not in d.metin())
+    p.fill("#prioritySearch", "")
+    kontrol("olmayan menüye yönlendirme yok", "Ayarlar › Rapor" not in d.metin() and "karsilastirma_butcesi" in d.metin())
+    d.sayfa("staff")
+    kontrol("kaynakta olmayan personel bütçesi etiketli", d.metin().count("Çizgide kullanılan gösterge bütçesi: Personel 2") == 2, d.metin()[:300])
+    p.click('[data-mode="staff"][data-value="totals"]')
+    kontrol("aylık adet toplamı adam-ay birimiyle", "adam-ay" in d.metin(".context") and "11.028" in d.metin())
+    p.click('[data-mode="staff"][data-value="averages"]')
+    kontrol("aylık ortalama görünümü", "1.103" in d.metin() and "11.028" not in d.metin())
+    p.click("#filterToggle")
+    p.click('[data-filter-all="manager"]')
+    p.check('[data-filter="manager"][data-index="0"]')
+    bekle(p, "document.querySelector('#selectionCaption').textContent.startsWith('3 bölüm')")
+    kontrol("bölüm sayacı bütün filtrelerden sonra", "3/12 bölüm" in d.metin("#filterSummary"), d.metin("#filterSummary"))
+    p.click("#resetBtn")
+    bekle(p, "document.querySelector('#selectionCaption').textContent.startsWith('12 bölüm')")
+
+    d.sayfa("general")
+    p.locator(".top3 [data-note]").first.click()
+    p.fill("#noteText", "BENIM YORUMUM")
+    soru.update(cevap=False, sayi=0)
+    p.press("#noteText", "Escape")
+    kontrol("Escape yazılan açıklamayı sormadan silmez", soru["sayi"] == 1 and p.input_value("#noteText") == "BENIM YORUMUM", soru)
+    p.click("#modalClose")
+    kontrol("× yazılan açıklamayı sormadan silmez", soru["sayi"] == 2 and p.locator("#modal").evaluate("e => e.open"), soru)
+    p.click("#saveNoteBtn")
+    p.wait_for_selector("text=Açıklama kaydedildi.")
+    kontrol("kayıt iletisi yalnız bu sekme olduğunu söyler", "yalnız bu sekmede" in d.metin("#toast"))
+    kontrol("kayıttan sonra soru çıkmaz", soru["sayi"] == 2)
+    d.sayfa("priority")
+    with p.expect_file_chooser() as secici:
+        p.click("#importNotesBtn")
+    secici.value.set_files(str(ORNEK / "aciklama" / "Aciklama_Ornek_Mudurluk_02.xlsx"))
+    p.wait_for_selector("#modalBody .path-result")
+    kontrol("yükleme, yazılmış açıklamayı korur ve söyler", "5 bölüm–gider açıklaması yüklendi" in d.metin("#modalBody") and "1 mevcut açıklama korundu: Yerleştirme / Ücret giderleri" in d.metin("#modalBody"), d.metin("#modalBody"))
+    d.kapat()
+    kontrol("yazılan açıklama ekranda", "BENIM YORUMUM" in d.metin())
+
+    p.click('#filters [data-filter-all="month"]') if p.locator('#filters [data-filter-all="month"]').inner_text() == "Temizle" else None
+    for i in range(12):
+        p.set_checked(f'[data-filter="month"][data-index="{i}"]', i == 9)
+    bekle(p, "document.querySelector('#selectionCaption').textContent.endsWith('· Ekim')")
+    p.click("#saveFiltersBtn")
+    p.wait_for_selector("text=Ortak seçimler")
+    p.click("#workspaceBtn")
+    p.wait_for_selector("#viewName", state="attached")
+    p.locator("summary", has_text="Kayıtlı görünümler").click()
+    p.fill("#viewName", "Yalnız Ekim")
+    p.click("#saveViewBtn")
+    bekle(p, "[...document.querySelectorAll('#savedView option')].some(o => o.textContent === 'Yalnız Ekim')")
+    d.kapat()
+    p.reload()
+    d.hazir()
+    kontrol("yenileme kayıtlı seçimi korur", "· Ekim" in d.metin("#selectionCaption"), d.metin("#selectionCaption"))
+    p.click("#workspaceBtn")
+    p.wait_for_selector("#savedView", state="attached")
+    kontrol("yenileme kayıtlı görünümü korur", "Yalnız Ekim" in p.locator("#savedView").text_content())
+    d.kapat()
+    p.click("#resetBtn")
+    bekle(p, "document.querySelector('#selectionCaption').textContent.includes('Ocak')")
+    d.sayfa("priority")
+    kontrol("yenileme açıklamaları korur", "BENIM YORUMUM" in d.metin() and "6 kayıtlı açıklama" in d.metin())
+    p.click(".lang-switch")
+    p.wait_for_url("**lang=en**")
+    d.hazir()
+    kontrol("dil değişince sayfa, dönem ve açıklama taşınır", d.metin("#pageTitle") == "Variance priorities" and "BENIM YORUMUM" in d.metin() and "January" in d.metin("#selectionCaption"), d.metin("#pageTitle") + d.metin("#selectionCaption"))
+
+
+def sekme(d):
+    """Kayıtlar sekmeye özeldir: yeni sekme temiz açılır, kapanan sekmenin dosyaları sonraki açılışta silinir."""
+    oturumlar = """() => new Promise((tamam) => { const i = indexedDB.open("butce-demo");
+      i.onsuccess = () => { const k = i.result.transaction("dosya").objectStore("dosya").getAllKeys();
+        k.onsuccess = () => { i.result.close(); tamam([...new Set(k.result.map(([id]) => id))]); }; }; })"""
+    eski = d.p.evaluate(oturumlar)
+    ikinci = d.p.context.new_page()
+    yeni = Demo(ikinci, d.adres)
+    yeni.ac()
+    yeni.sayfa("priority")
+    kontrol("yeni sekme temiz açılır, açık sekmenin kaydı durur", "0 kayıtlı açıklama" in yeni.metin() and yeni.p.evaluate(oturumlar) == eski, eski)
+    d.p.close()
+    ikinci.reload()
+    yeni.hazir()
+    kontrol("kapanan sekmenin dosyaları silinir", not set(eski) & set(ikinci.evaluate(oturumlar)), ikinci.evaluate(oturumlar))
+
+
+def ingilizce(d):
+    """İngilizce arayüzde sunucu iletileri."""
+    p = d.p
+    kontrol("demo bandı İngilizce", "Synthetic data" in d.metin(".demo-banner") and "Privacy" in d.metin(".demo-banner"), d.metin(".demo-banner"))
+    p.click("#mergeNotesBtn")
+    p.click("#mergeRunBtn")
+    kontrol("boş birleştirme formu ne eksik söyler, alanlar kalır", "Choose the general report." in d.metin("#modalBody") and p.locator("#mergeGeneral").count() == 1, d.metin("#modalBody")[:200])
+    d.kapat()
+    p.click("#sourceBtn")
+    p.fill("#closingMonth", "13")
+    p.click("#saveLocationsBtn")
+    p.wait_for_selector("#modalBody [role=alert]")
+    kontrol("geçersiz kapanış iletisi İngilizce, form yerinde", "Invalid source close." in d.metin("#modalBody") and p.input_value("#closingMonth") == "13", d.metin("#modalBody")[:200])
+    p.fill("#closingMonth", "11")
+    p.click("#saveLocationsBtn")
+    p.wait_for_selector("#modalBody [role=alert]")
+    kontrol("verisi olmayan kapanış iletisi İngilizce", "There is no readable actual data" in d.metin("#modalBody"), d.metin("#modalBody")[:200])
+    d.kapat()
+    with p.expect_file_chooser() as secici:
+        p.click("#importNotesBtn")
+    secici.value.set_files(str(ORNEK / "Kontrol.xlsx"))
+    p.wait_for_selector("#modalBody [role=alert]")
+    kontrol("yanlış dosya iletisi İngilizce, dosya adıyla", "not a report made by the app (no report ID): Kontrol.xlsx" in d.metin("#modalBody"), d.metin("#modalBody")[:200])
+    d.kapat()
+    p.click("#carryPreviousBtn")
+    p.wait_for_selector("#commentFilesBtn")
+    with p.expect_file_chooser() as secici:
+        p.click("#commentFilesBtn")
+    secici.value.set_files(str(ORNEK / "onceki_yorumlar" / "Onceki_2026_09_Mudurluk_01.xlsx"))
+    bekle(p, "/past comments brought in/.test(document.querySelector('#toast').textContent)")
+    bekle(p, "document.querySelector('#commentRows textarea')")  # liste, iletiden sonra yeniden açılır
+    kontrol("geçmiş yorum iletisi İngilizce", True)
+    d.kapat()
+    p.click("#reportBtn")
+    p.click("#createReportsBtn")
+    p.wait_for_selector("#modalBody .progress", timeout=3000)
+    kontrol("rapor üretilirken pencerede ilerleme var, düğme yok", p.locator("#createReportsBtn").count() == 0 and "Calculating in your browser" in d.metin("#modalBody"), d.metin("#modalBody"))
+    p.wait_for_selector("#modalBody .path-result")
+    kontrol("rapor sonucu İngilizce", "5 reports created." in d.metin("#modalBody") and "Saved in:" in d.metin("#modalBody"), d.metin("#modalBody")[:300])
+    d.kapat()
+
+
+def eksik(d, gecici):
+    """Eksik dosya ve boş hücre: ekran eksik bölümü adıyla yazar, kısmi sonucu tam göstermez."""
+    p = d.p
+    d.ac()
+    sonuc = d.kaynak("costFolder", ornek_klasor(gecici / "eksik", sil=["Ekim 2026 - Dosya 4.xlsx"]))
+    kontrol("yenileme sonucu eksik bölümleri söyler", "9/12 bölüm okundu." in sonuc and "Toplama, Paketleme, Yükleme" in sonuc and "33 açık konu" in sonuc, sonuc)
+    d.kapat()
+    ana = d.metin()
+    kontrol("OPEX / ciro kısmi oran göstermez", "14,46" not in ana and "Oran hesaplanamadı" in ana and "Gerçekleşen gideri eksik bölüm: Toplama" in ana, ana[:600])
+    kontrol("başlık eksik kaynağı yazar", "Kapanış kaynağı eksik: Toplama" in d.metin("#filterSummary"), d.metin("#filterSummary"))
+    p.click("#reportBtn")
+    p.wait_for_selector("#reportIssues .notice")
+    kontrol("rapor penceresi açık konuları baştan söyler", "33 açık konu" in d.metin("#reportIssues"))
+    d.kapat()
+    p.click("#workspaceBtn")
+    p.click("#traceBtn")
+    p.wait_for_selector("#traceRunBtn")
+    kontrol("kaydet ve yenile sonrası hesap izi açılır", True)
+    d.kapat()
+    d.kaynak("costFolder", ornek_klasor(gecici / "bos", hucre={"EI67": None}))
+    d.kapat()
+    ana = d.metin()
+    kontrol("boş hücrede 'aşım yok' denmez", "kaydı yok" not in ana and "Tüm aşımlar (233)" in ana and "Eksik veri nedeniyle sıralanamayan 1" in ana, ana[:500])
+    kontrol("bütçe ve kısmi gerçekleşen etiketli", "3.440,94" in ana and "11/12 bölümün toplamı" in ana and "Eksik: Giriş" in ana, ana[:900])
+    p.locator("#messages [data-issues]").first.click()
+    p.wait_for_selector("text=Tutar hücresi boş")
+    kontrol("boş hücre adresiyle listelenir", "EI67" in d.metin("#modalBody"))
+    d.kapat()
+    p.click("#filterToggle") if p.locator("#filterToggle").get_attribute("aria-expanded") == "false" else None
+    p.check('[data-filter="month"][data-index="10"]')
+    p.wait_for_selector("text=Kapanıştan sonraki ay seçili")
+    ana = d.metin()
+    kontrol("kapanıştan sonraki ayda sıralama yapılmadığı yazar", "Eksik veri nedeniyle sıralanamadı." in ana and "kaydı yok" not in ana, ana[:400])
+    bozuk = ornek_klasor(gecici / "bozuk")
+    (bozuk / "Ekim 2026 - Dosya 6.xlsx").write_text("Excel değil", encoding="utf-8")
+    sonuc = d.kaynak("costFolder", bozuk)
+    kontrol("okunamayan dosya adıyla yazılır, diğerleri okunur", "12/12 bölüm okundu." in sonuc and "Dosya okunamadı: Ekim 2026 - Dosya 6.xlsx" in sonuc, sonuc)
+
+
+def main():
+    a = argparse.ArgumentParser()
+    a.add_argument("--pyodide", type=Path, help="yerel Pyodide klasörü (yoksa CDN)")
+    a.add_argument("--port", type=int, default=0)
+    a = a.parse_args()
+    with tempfile.TemporaryDirectory() as t, sync_playwright() as pw:
+        t = Path(t)
+        kok = t / "kok"
+        kok.mkdir()
+        for ad in ("demo", "python"):
+            (kok / ad).symlink_to(ROOT / ad)
+        if a.pyodide:
+            (kok / "pyodide").symlink_to(a.pyodide.resolve())
+        s = sunucu(kok, a.port)
+        taban = f"http://localhost:{s.server_port}/"
+        adres = taban + "demo/?" + (f"pyodide={taban}pyodide/" if a.pyodide else "x=1")
+        tarayici = pw.chromium.launch()
+        try:
+            soru = {"cevap": True, "sayi": 0}
+
+            def iletisim(dialog):
+                soru["sayi"] += 1
+                dialog.accept() if soru["cevap"] else dialog.dismiss()
+
+            hatalar = []
+            for adimlar in ((lambda d: (temel(d, soru), ingilizce(d), sekme(d))), (lambda d: eksik(d, t))):
+                baglam = tarayici.new_context(viewport={"width": 1280, "height": 900})
+                sayfa = baglam.new_page()
+                sayfa.on("dialog", iletisim)
+                sayfa.on("pageerror", lambda e: hatalar.append(str(e)))
+                adimlar(Demo(sayfa, adres))
+                baglam.close()
+            kontrol("sayfada yakalanmamış hata yok", not hatalar, hatalar[:3])
+        finally:
+            tarayici.close()
+            s.shutdown()
+    print(f"{sum(sonuclar)}/{len(sonuclar)} kontrol geçti.")
+    return 0 if all(sonuclar) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
