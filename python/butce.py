@@ -3,6 +3,7 @@ import json
 import re
 import sys
 from tempfile import NamedTemporaryFile
+from zipfile import BadZipFile
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -14,6 +15,7 @@ from openpyxl.workbook.defined_name import DefinedName
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.worksheet.hyperlink import Hyperlink
 from openpyxl.utils import get_column_letter, range_boundaries
+from openpyxl.utils.exceptions import InvalidFileException
 
 MONTHS = "Ocak Şubat Mart Nisan Mayıs Haziran Temmuz Ağustos Eylül Ekim Kasım Aralık".split()
 ZERO = Decimal(0)
@@ -117,6 +119,32 @@ def period(value):
 
 def label(p):
     return f"{p[0]:04d}-{p[1]:02d}"
+
+
+def tl(value):
+    """Tutarı Türkçe biçimde yazar: -827688.85 → -827.688,85."""
+    return f"{value:,.2f}".replace(",", " ").replace(".", ",").replace(" ", ".")
+
+
+# Klasörde geçmiş kapanış dosyası olmaması hata değil bilgidir: listede kalır, "Uyarı sayısı"na girmez.
+# Power Query şablonunun Yönetici Özeti aynı satırları aynı başlangıç metniyle dışarıda bırakır (tools/pq_sablon.py).
+REVISION_GAP = "Ardışık dosya eksik."
+
+
+def actionable(warnings):
+    """İncelenmesi gereken uyarılar (revizyon karşılaştırması bilgi notları hariç)."""
+    return [w for w in warnings if not str(w[3] or "").startswith(REVISION_GAP)]
+
+
+def open_source(path, **kwargs):
+    """Kaynak çalışma kitabını açar; açılamazsa hangi dosyanın neden okunamadığını söyler."""
+    try:
+        return load_workbook(path, **kwargs)
+    except (BadZipFile, InvalidFileException, KeyError, EOFError) as error:
+        raise ValueError(
+            f"Dosya okunamadı: {Path(path).name}. Excel (.xlsx) dosyası değil, bozuk ya da parolalı; "
+            "Excel'de açıp .xlsx olarak yeniden kaydedin."
+        ) from error
 
 
 def selected_months(value, default):
@@ -323,7 +351,7 @@ def merge_cost_items(items, mappings):
     for target, records in merged.items():
         names = {name for name, _ in records}
         if len(names) != 1:
-            raise ValueError(f"{target} rapor indeksinde gider adları farklı. Eşleştirmeyi tamamlayın.")
+            raise ValueError(f"Rapor indeksinde gider adları farklı; eşleştirmeyi tamamlayın: {target}")
         result[target] = (
             next(iter(names)),
             *[
@@ -477,7 +505,12 @@ def read_snapshots(root, config, closing, warnings, progress=None):
             continue
         if not in_closing_scope(p, closing):
             continue
-        book = load_workbook(path, data_only=True)
+        try:
+            book = open_source(path, data_only=True)
+        except ValueError as error:
+            # Tek bozuk dosya diğerlerinin okunmasını durdurmaz; dosya uyarı olarak adıyla listelenir.
+            warnings.append([label(p), None, path.name, str(error)])
+            continue
         formulas = None
         try:
             for sheet in book:
@@ -534,13 +567,16 @@ def in_closing_scope(p, closing):
     return p <= closing and (p[0] == closing[0] or (closing[1] == 1 and p == (closing[0] - 1, 12)))
 
 
+REVENUE = ("", "ciro")
+
+
 def control_period(value, year):
     if isinstance(value, date) or re.fullmatch(r"\d{4}-\d{1,2}", str(value)):
         return period(value)
     return year, month(value)
 
 
-def positioned_control(sheet, cfg, year, directors):
+def positioned_control(sheet, cfg, year, directors, cells=None):
     budget_left, _, _, _ = excel_bounds(cfg["butce_ciro_baslangici"], "Bütçe ciro", allow_cell=True)
     actual = dated_columns(sheet, cfg["ciro_baslangici"])
     if not actual:
@@ -564,29 +600,35 @@ def positioned_control(sheet, cfg, year, directors):
     company_budget = {p: number(sheet.cell(header + 1, c).value) for p, c in planned.items()}
     title_col = cfg["etiket_sutunu"]
     rows = {}
+
+    def record(k, r):
+        rows.setdefault(k, []).append({p: number(sheet.cell(r, c).value) for p, c in actual.items()})
+        if cells is not None:
+            cells.setdefault(k, []).append({p: f"{get_column_letter(c)}{r}" for p, c in actual.items()})
+
+    if cells is not None:
+        cells[REVENUE] = [{p: f"{get_column_letter(c)}{header + 1}" for p, c in actual.items()}]
     for r in range(header + 2, sheet.max_row + 1):
         director = key(sheet.cell(r, title_col).value)
         if director not in directors or key(sheet.cell(r + 2, title_col).value) != "opex toplamı":
             continue
-        rows.setdefault((director, "opex toplamı"), []).append(
-            {p: number(sheet.cell(r + 2, c).value) for p, c in actual.items()}
-        )
+        record((director, "opex toplamı"), r + 2)
         for k in range(r + 3, sheet.max_row + 1):
             name = key(sheet.cell(k, title_col).value)
             if not name or name in directors:
                 break
-            rows.setdefault((director, name), []).append(
-                {p: number(sheet.cell(k, c).value) for p, c in actual.items()}
-            )
+            record((director, name), k)
     return company, rows, company_budget
 
 
-def read_control(path, cfg, year, directors=()):
-    book = load_workbook(path, data_only=True)
+def read_control(path, cfg, year, directors=(), cells=None):
+    """Ciro ve dip toplam kontrolleri. cells verilirse (direktörlük, bölüm) → [{dönem: hücre}] adresleri yazılır;
+    ciro satırının adresleri REVENUE anahtarındadır."""
+    book = open_source(path, data_only=True)
     try:
         sheet = book[cfg["sayfa"]]
         if cfg.get("ciro_baslangici"):
-            return positioned_control(sheet, cfg, year, set(directors))
+            return positioned_control(sheet, cfg, year, set(directors), cells)
         company, rows = {}, {}
         left = cfg["etiket_sutunu"] - 1
         first = cfg["ilk_ay_sutunu"] - 1
@@ -661,7 +703,7 @@ def period_index(indices, name, periods):
 
 
 def read_indices(path, cfg):
-    book = load_workbook(path, data_only=True, read_only=True)
+    book = open_source(path, data_only=True, read_only=True)
     result = {}
     try:
         sheet = book[cfg["sayfa"]]
@@ -781,7 +823,7 @@ def make_report(config, closing, report_period, months, snapshots, company, cont
                         label(after_close),
                         name,
                         None,
-                        "Ardışık dosya eksik. Bu kapanış için revizyon karşılaştırması yapılamadı.",
+                        REVISION_GAP + " Bu kapanış için revizyon karşılaştırması yapılamadı.",
                     ]
                 )
         index = period_index(indices, mapping["endeks"], [(year, m) for m in months])
@@ -1530,6 +1572,8 @@ def run(args):
     if args.cikti.resolve() in {p.resolve() for p in inputs}:
         raise ValueError("Çıktı yolu bir kaynak dosyayla aynı olamaz")
     snapshots = read_snapshots(root / config["maliyet_klasoru"], config, closing, warnings)
+    # Uygulama, hücre adresli kaynak bulgularını (ör. negatif adet, boş ciro) rapora da taşır.
+    warnings.extend(getattr(args, "bulgular", None) or [])
     import analiz
     import surum
 
@@ -1649,7 +1693,7 @@ def run(args):
                 "detail": scoped_detail,
                 "checks": scoped_checks,
                 "warnings": scope_warnings,
-                "missing": sorted(set(missing) & names),
+                "missing": [n for n in departments if n in names and n in missing],
                 "months": months,
                 "year": year,
                 "pano": analiz.pano_rows(config, snapshots, closing, months, names, year),
@@ -1668,6 +1712,15 @@ def run(args):
             },
         )
     return [path.resolve() for path, *_ in reports]
+
+
+def missing_note(names):
+    """Kapanış kaynağı eksik bölümlerin adıyla yazıldığı uyarı satırı (parçalar ayrı ayrı çevrilir)."""
+    return "Kapanış kaynağı eksik · " + ", ".join(names) + " · Bu bölümleri içeren toplamlar boş bırakıldı."
+
+
+def blank_note(names):
+    return "Eksik aylık gider tutarı · " + ", ".join(names) + " · Bu ayları içeren toplamlar boş bırakıldı."
 
 
 def add_selection_view(book, departments, snapshots, closing, report_id, *, sheet_name="Gider Seçim Paneli"):
@@ -1699,6 +1752,18 @@ def add_selection_view(book, departments, snapshots, closing, report_id, *, shee
                             budget.get((year, month_number)),
                         )
                     )
+    # Kaynağı eksik bölüm boş satırlarla yazılır: onu içeren toplam, kısmi tutar yerine boş kalır.
+    missing = [name for name in departments if (closing, name) not in snapshots]
+    if missing:
+        catalog, spans = {}, set()
+        for (p, _), snapshot in snapshots.items():
+            if p == closing:
+                for code, (item, actuals, _) in snapshot[0].items():
+                    catalog[code] = item
+                    spans.update(q for q in actuals if q <= closing)
+        for name in missing:
+            for code, item in catalog.items():
+                source.extend((name, p, code, item, None, None, None) for p in sorted(spans))
     periods = sorted({row[1] for row in source} | {period(report_id[0])})
     period_rows = {p: i for i, p in enumerate(periods, 2)}
     names = [name for name, level, _ in hierarchy(departments) if level == "Bölüm"]
@@ -1842,6 +1907,10 @@ def add_selection_view(book, departments, snapshots, closing, report_id, *, shee
         for cell in row:
             if cell.coordinate in {"B3", "F3", "B4", "D4"} or cell.row in {6, 7} and 2 <= cell.column <= 7:
                 cell.fill = PatternFill("solid", fgColor="E3F2F4")
+    if missing:
+        view.merge_cells("A9:G9")
+        view["A9"] = missing_note(missing)
+        view["A9"].font = Font(bold=True, color="BE303A")
     book.active = view
     view.freeze_panes = "C11"
     view.sheet_view.showGridLines = False
@@ -2002,7 +2071,7 @@ def load_report(path, **kwargs):
     """Raporu okumak için açar; İngilizce rapor bellekte Türkçe adlara döner (rapor_dili.to_turkish)."""
     import rapor_dili
 
-    return rapor_dili.to_turkish(load_workbook(path, **kwargs))
+    return rapor_dili.to_turkish(open_source(path, **kwargs))
 
 
 def translate_reports(paths, lang):
@@ -2058,20 +2127,61 @@ def explanation_layout(book, kind):
     return signature[2:5], departments, columns, rows
 
 
-def merge_explanations(general_path, manager_paths, output_path):
+def group_notes(sheet, column, items, name):
+    """Grup toplamı / TOPLAM satırlarına yazılmış açıklamalar: (gider grubu, satır adı) → metin."""
+    lines = set(items.values())
+    found = {}
+    for row in range(6, sheet.max_row + 1):
+        cell = sheet.cell(row, column)
+        value = str(cell.value).strip() if cell.value is not None else ""
+        if row in lines or not value or not sheet.cell(row, 3).value:
+            continue
+        if cell.data_type == "f":
+            raise ValueError(f"Açıklama metin olmalı: {name}, {sheet.cell(row, 1).value}")
+        group = sheet.cell(row, 1).value
+        found[("TOPLAM", "Tüm giderler") if group in ("TOPLAM", "TOTAL") else (group, "Grup toplamı")] = value
+    return found
+
+
+TAG_PENDING = "[Kontrol bekliyor"
+TAG_STALE = "[Tutar değişti"
+
+
+def note_state(text):
+    """Rapor hücresindeki açıklamanın durumu: etiketli metin açıklanmış sayılmaz."""
+    text = str(text or "").strip()
+    if not text:
+        return None
+    if text.startswith(TAG_PENDING):
+        return "Kontrol bekliyor"
+    return "Yeniden doğrulanmalı" if text.startswith(TAG_STALE) else "Açıklandı"
+
+
+def mark_explained(book, texts, otherwise):
+    """Direktörlük raporunun Önemli Sapmalar sayfasında açıklama durumunu, dosyadaki metinlere göre yazar."""
+    if "Önemli Sapmalar" not in book:
+        return
+    sheet = book["Önemli Sapmalar"]
+    for row in range(2, sheet.max_row + 1):
+        code = sheet.cell(row, 3).value
+        if isinstance(code, int):
+            sheet.cell(row, 11).value = note_state(texts.get((sheet.cell(row, 2).value, code))) or otherwise
+
+
+def merge_explanations(general_path, manager_paths, output_path, summary=None):
     manager_paths = list(manager_paths)
     selected = [general_path, *manager_paths]
     if output_path.resolve() in {p.resolve() for p in selected}:
         raise ValueError("Birleşik raporu yeni bir dosya adıyla kaydedin")
     import rapor_dili
 
-    general = load_workbook(general_path)
+    general = open_source(general_path)
     lang = rapor_dili.language(general)
     rapor_dili.to_turkish(general)
     try:
         period_id, departments, columns, items = explanation_layout(general, "Direktörlük")
         recorded = set()
-        notes = {}
+        notes, extra = {}, {}
         target_sheet = general["Giderler"]
         for path in manager_paths:
             try:
@@ -2109,6 +2219,8 @@ def merge_explanations(general_path, manager_paths, output_path):
                             ):
                                 raise ValueError(f"Alt gider veya rapor tutarı uyuşmuyor: {name}, {item[2]}")
                             notes.setdefault(item, {})[name] = value
+                        for (group, title), value in group_notes(source, col + 4, source_items, name).items():
+                            extra.setdefault((group, title), {})[name] = value
                 finally:
                     book.close()
             except (KeyError, ValueError) as exc:
@@ -2124,6 +2236,11 @@ def merge_explanations(general_path, manager_paths, output_path):
                 if len(combined) > 32767:
                     raise ValueError(f"Birleşik açıklama Excel hücre sınırını aşıyor: {title}")
                 result.append([group, index, title, combined])
+        for (group, title), entries in extra.items():
+            combined = "\n".join(f"{name}: {entries[name]}" for name in departments if name in entries)
+            if len(combined) > 32767:
+                raise ValueError(f"Birleşik açıklama Excel hücre sınırını aşıyor: {group} / {title}")
+            result.append([group, None, title, combined])
         sheet_name = "Alt Gider Açıklamaları"
         if sheet_name in general:
             del general[sheet_name]
@@ -2141,7 +2258,11 @@ def merge_explanations(general_path, manager_paths, output_path):
             sheet.row_dimensions[r].height = min(
                 400, 16 * sum(max(1, (len(line) + 69) // 70) for line in cell.value.split("\n"))
             )
+        mark_explained(general, {(name, item[0]): text for item, by in notes.items() for name, text in by.items()},
+                       "Açıklama yok")
         save_report(general, output_path)
+        if summary is not None:
+            summary.update(lines=sum(map(len, notes.values())), groups=sum(map(len, extra.values())))
         # Birleşik rapor, genel raporun dilinde kalır: çeviriyi çağıran yapar (jobs.merge son düzenlemeden sonra).
         return lang
     finally:

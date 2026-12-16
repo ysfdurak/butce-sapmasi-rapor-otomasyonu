@@ -94,6 +94,21 @@ LABELS = {
     "Eksik aylık tutarlar {n} sayılır; kesin toplamlar Genel Özet sayfasındadır.":
     "Choose the filters from the drop-down lists in cells B{n}:B{n}; tables and charts update by themselves. "
     "Missing monthly amounts count as {n}; exact totals are on the General Summary sheet.",
+    "Filtreleri B{n}:B{n} hücrelerindeki açılır listelerden seçin; tablolar ve grafikler kendiliğinden güncellenir. "
+    "Eksik aylık tutar içeren toplamlar boş kalır.":
+    "Choose the filters from the drop-down lists in cells B{n}:B{n}; tables and charts update by themselves. "
+    "Totals that include a missing monthly amount stay empty.",
+    "Filtre seçimleri eşleşmiyor; Müdürlük, Bölüm ve Gider grubunu kontrol edin.":
+    "The filter selections do not match; check Division, Department and Cost group.",
+    "Kapanış kaynağı eksik": "Closing source missing",
+    "Bu bölümleri içeren toplamlar boş bırakıldı.": "Totals that include these departments are left empty.",
+    "Eksik aylık gider tutarı": "Monthly cost amount missing",
+    "Bu ayları içeren toplamlar boş bırakıldı.": "Totals that include these months are left empty.",
+    "Veri yok": "No data",
+    "Aylık gerçekleşen ve bütçe (TL)": "Monthly actual and budget (TL)",
+    "Gider grubu: gerçekleşen − bütçe (TL)": "Cost group: actual − budget (TL)",
+    "Kapsam toplamı: aylık sapma (TL)": "Scope total: monthly variance (TL)",
+    "Karşılaştırma bütçesi: ilk bütçe (yıl başı)": "Comparison budget: original budget (start of year)",
     "Tümü": "All",
     "Gider grubu": "Cost group",
     "Önceki yıl aynı aylar (TL)": "Previous year, same months (TL)",
@@ -187,6 +202,10 @@ LABELS = {
     "Giderler sayfasında turuncudur.":
     "Materiality threshold: ≥ TL {n} and ≥ {n}% (amount and rate together). Cells that need an explanation are "
     "orange on the Expenses sheet of the division files.",
+    "Yeniden doğrulanmalı": "Must be confirmed again",
+    "Açıklama yok": "No explanation",
+    "Kapanış kaynağı eksik; önemlilik kontrolü yapılamadı.":
+    "Closing source missing; materiality could not be checked.",
     "Önemlilik eşiğini aşan sapma yok.": "No variance above the materiality threshold.",
     "Gerçekleşen": "Actual",
     "Gerçekleşen − bütçe": "Actual − budget",
@@ -238,11 +257,11 @@ LABELS = {
     "Only rows whose budget changed. Departments without a previous-month file are not compared.",
     "Bütçesi değişen kalemler": "Lines with a changed budget",
     "Toplam değişim (TL)": "Total change (TL)",
-    "Önceki yıl bütçesi": "Previous year budget",
-    "Güncel yıl bütçesi": "Current year budget",
-    "Değişen ay": "Changed month",
-    "Önceki yıl bütçesi (TL)": "Previous year budget (TL)",
-    "Güncel yıl bütçesi (TL)": "Current year budget (TL)",
+    "Önceki ay dosyasındaki yıllık bütçe": "Annual budget in the previous month's file",
+    "Kapanış dosyasındaki yıllık bütçe": "Annual budget in the closing file",
+    "Değişen ay sayısı": "Number of changed months",
+    "Önceki ay dosyasındaki yıllık bütçe (TL)": "Annual budget in the previous month's file (TL)",
+    "Kapanış dosyasındaki yıllık bütçe (TL)": "Annual budget in the closing file (TL)",
     "Değişim (TL)": "Change (TL)",
     "Bütçe değişmedi": "Budget unchanged",
     "Değişen kalem yok": "No changed lines",
@@ -294,6 +313,17 @@ LABELS = {
     "Uyarı": "Warning",
     "Ardışık dosya eksik. Bu kapanış için revizyon karşılaştırması yapılamadı.":
     "Consecutive file missing. No revision comparison was possible for this close.",
+    "Kapanış dosyası yok veya kaynak okunamadı": "No closing file, or the source could not be read",
+    "Tutar hücresi boş": "Amount cell empty",
+    "Dip toplam satırı kalemlerin toplamından farklı": "The total row differs from the sum of its lines",
+    "Fark TL: {n}": "Difference TL: {n}",
+    "Adet negatif: {n}": "Negative count: {n}",
+    "Gider var, işlem adedi {n}": "There is cost but transactions are {n}",
+    "bölüm birim maliyet hesabına girmez": "the department is left out of the unit cost calculation",
+    "Şirket cirosu boş": "Company revenue empty",
+    "Şirket cirosu diğer aylardan {n} kattan fazla farklı": "Company revenue differs from the other months by more than {n} times",
+    "Ciro TL: {n}": "Revenue TL: {n}",
+    "Okunamadı": "Could not be read",
     "Ciro kontrolü": "Revenue check",
     "Gerçekleşen ciro": "Actual revenue",
     "Bütçe ciro": "Budget revenue",

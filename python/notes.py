@@ -7,7 +7,7 @@ from pathlib import Path
 from decimal import Decimal
 from openpyxl import load_workbook
 import butce
-from note_review import Review, PENDING, audit, AUDIT_TABLE
+from note_review import Review, PENDING, audit, AUDIT_TABLE, stale_amounts
 
 
 class Notes:
@@ -48,10 +48,11 @@ class Notes:
         for name, code, note, actual, budget, source, updated in rows:
             a = data.aggregate([name], [data.budget_year], months, "actual", code=code)
             b = data.aggregate([name], [data.budget_year], months, "budget", code=code)
-            stale = a is None or b is None or Decimal(actual) != a or Decimal(budget) != b
+            stale = stale_amounts(actual, budget, a, b)
             result[name, code] = {
                 "note": note if not stale else "",
                 "stale": stale,
+                "staleNote": note if stale else "",
                 "source": source,
                 "updated": updated,
             }
@@ -122,8 +123,15 @@ class Notes:
             (name, code): {"action": action, "user": user, "at": at} for name, code, action, user, at in rows
         }
 
-    def import_files(self, data, months, paths):
+    def import_files(self, data, months, paths, overwrite=False, report=None):
+        """Rapor dosyalarındaki açıklamaları yükler; kaydedilen satır sayısını döndürür.
+
+        Bu dönem için başka bir metin kayıtlıysa varsayılan olarak korunur. report sözlüğüne korunan / değişen
+        kayıtlar ([bölüm, gider]) ve saklanmayan grup/toplam satırı açıklamalarının sayısı yazılır.
+        """
         staged = {}
+        report = {} if report is None else report
+        report.update(kept=[], replaced=[], groups=0)
         sources = []
         for path in paths:
             book = butce.load_report(path, data_only=False)
@@ -191,6 +199,11 @@ class Notes:
                             note = str(cell.value or "").strip()
                         else:
                             note = merged.get((name, code), "").strip()
+                        if note.startswith(butce.TAG_STALE):
+                            raise ValueError(
+                                "Tutarı değişen açıklama etiketiyle yüklenemez; metni doğrulayıp etiketi silin: "
+                                f"{name} / {label}"
+                            )
                         if note.startswith("[Kontrol bekliyor"):
                             raise ValueError(
                                 "Kontrol bekleyen yorum onaylı açıklama olarak yüklenemez; açıklama incelemesini kullanın."
@@ -200,7 +213,16 @@ class Notes:
                             if (name, code) in staged and staged[name, code] != record:
                                 raise ValueError("Aynı bölüm/gidere farklı açıklamalar verildi.")
                             staged[name, code] = record
+                    if kind == "Müdürlük":
+                        report["groups"] += len(butce.group_notes(sheet, col + 4, items, name))
                 sources.append(Path(path).name)
             finally:
                 book.close()
+        current = {
+            key: value.get("note") or value.get("staleNote") or "" for key, value in self.list(data, months).items()
+        }
+        for key in [k for k, r in staged.items() if current.get(k, "").strip() not in ("", r["note"].strip())]:
+            report["replaced" if overwrite else "kept"].append([key[0], data.catalog[key[1]][0]])
+            if not overwrite:
+                del staged[key]
         return self.save(data, months, list(staged.values()), "; ".join(sources))

@@ -75,6 +75,7 @@ class Application:
         self.executor = ThreadPoolExecutor(max_workers=1)
         self.lock = threading.Lock()
         self.job = None
+        self.stage_listener = None  # tarayıcı demosu: adım metni iş bitmeden ekrana gider
         self.workspace = workspace.Workspace(self)
         self.downloads = {}
         self.token = secrets.token_urlsafe(32)
@@ -152,8 +153,30 @@ class Application:
         )
         for row in result["priority"]["rows"]:
             row.update(notes.get((row["department"], row["code"]), {"note": "", "stale": False}))
-        result["noteCount"] = sum(bool(n["note"]) for n in notes.values())
+        result["noteCount"] = sum(bool(n["note"] or n.get("staleNote")) for n in notes.values())
+        # Tutarı değiştiği için yeniden doğrulanması gereken açıklamalar, kalem aşım listesinde olmasa da bildirilir.
+        result["staleNotes"] = [
+            {"department": n, "code": code, "item": data.catalog[code][0]}
+            for (n, code), r in notes.items()
+            if r.get("stale") and (r.get("staleNote") or r["note"]) and n in result["selection"]["departments"]
+        ]
         return result
+
+    def load_result(self, message):
+        """Kaynak yenileme sonucu: kaç bölüm okundu, hangileri eksik, incelenecek kaç konu var."""
+        data = self.data
+        read = {s["department"] for s in data.sources}
+        missing = [n for n in data.departments if n not in read]
+        details = [f"{len(read)}/{len(data.departments)} bölüm okundu."]
+        if missing:
+            details.append("Kapanış kaynağı eksik bölüm: " + ", ".join(missing))
+        unread = [f"{w[2]}: {w[3]}" for w in data.warnings if w[2] and not w[1] and str(w[3]).startswith("Dosya okunamadı")]
+        return {
+            "message": message,
+            "details": details + unread,
+            "issues": len(workspace.quality(data, {})["issues"]),
+            "meta": self.meta(),
+        }
 
     def start_job(self, kind, args):
         with self.lock:
@@ -174,6 +197,8 @@ class Application:
             with self.lock:
                 job["stage"] = message
                 cancelled = job["cancelRequested"]
+            if getattr(self, "stage_listener", None):
+                self.stage_listener(message)
             if cancelled:
                 raise workspace.Cancelled("İşlem güvenli adım sınırında durduruldu; önceki raporlar korundu.")
 
@@ -197,7 +222,7 @@ class Application:
                         "startup", {"settings": str(candidate.settings), "closing": list(candidate.closing)}
                     )
                     self.save_preference("filters", None)
-                    result = {"message": "Kaynaklar yenilendi.", "meta": self.meta()}
+                    result = self.load_result("Kaynaklar yenilendi.")
                 elif kind == "configure":
                     candidate, backup = configuration.update_locations(
                         args["settings"],
@@ -214,9 +239,10 @@ class Application:
                     )
                     self.save_preference("filters", None)
                     result = {
-                        "message": "Kaynak yolları ayar Excel’ine kaydedildi ve tüm eşleştirmeler yeniden okundu.",
+                        **self.load_result(
+                            "Kaynak yolları ayar Excel’ine kaydedildi ve tüm eşleştirmeler yeniden okundu."
+                        ),
                         "backup": backup,
-                        "meta": self.meta(),
                     }
                 elif kind == "layout":
                     checkpoint("Tablo düzeni doğrulanıyor")
@@ -287,13 +313,19 @@ class Application:
                         self.data = candidate
                         self.startup_notice = None
                     self.save_preference("output", args["output"])
+                    scope = {"filters": {"year": [year], "month": sorted(set(months))}}
+                    result["message"] = f"{len(result['files'])} rapor oluşturuldu."
+                    result["issues"] = len(workspace.quality(candidate, scope)["issues"])
                     result["meta"] = self.meta()
                 elif kind == "import":
                     months = self.data.selection(args["state"])[2]
                     if self.data.selection(args["state"])[1] != [self.data.budget_year]:
                         raise ValueError("Açıklamalar için bütçe yılını tek başına seçin.")
-                    count = self.notes.import_files(self.data, months, args["paths"])
-                    result = {"message": f"{count} bölüm–gider açıklaması yüklendi."}
+                    summary = {}
+                    count = self.notes.import_files(
+                        self.data, months, args["paths"], overwrite=args.get("overwrite") is True, report=summary
+                    )
+                    result = {"message": f"{count} bölüm–gider açıklaması yüklendi.", **summary}
                 elif kind == "merge":
                     result = jobs.merge(args["general"], args["managers"], args["output"])
                 else:
