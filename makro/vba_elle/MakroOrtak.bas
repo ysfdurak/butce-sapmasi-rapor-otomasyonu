@@ -10,7 +10,7 @@ Public CloseYear As Long, CloseMonth As Long, ReportYear As Long, Picked As Obje
 Public SettingsPath As String, RootPath As String, OutputPath As String, RunPath As String
 ' Paket sürümü: Kurulum.vbs eski bir paketin daha yeni bir dosyanýn üstüne sessizce kurulmasýný önlemek için
 ' bunu karþýlaþtýrýr. makro/vba altýnda bir modül deðiþince artýrýn; CI (vba_araclari.py kontrol) unutulursa düþer.
-Public Const MAKRO_SURUM As String = "5.10.0"
+Public Const MAKRO_SURUM As String = "5.10.1"
 Public Const Sep As String = "|"
 Public Const MoneyFmt As String = "#,##0.00;-#,##0.00;0.00"
 Public Const PctFmt As String = "0.00%;-0.00%;0.00%"
