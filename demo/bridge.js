@@ -1,5 +1,6 @@
 /* Masaüstü arayüzünün (python/web/app.js) /api isteklerini tarayıcıdaki Python'a yönlendirir. */
 (function () {
+  window.BUTCE_DEMO = true; // app.js: "yalnız bu sekmede" iletileri ve pencere içi ilerleme
   const params = new URL(location.href).searchParams;
   // Python motoru (Pyodide, ~7 MB) masaüstünde hemen başlar; telefonda ve veri tasarrufu açıkken
   // kullanıcı "Demoyu başlat" deyince. O zamana kadar arayüzün istekleri sırada bekler.
@@ -13,6 +14,8 @@
   const busy = (on, text) => {
     const el = document.getElementById("demoBusy");
     if (!el) return;
+    // Açık pencere üst katmandadır ve bu örtünün önünde kalır; ilerlemeyi app.js pencerenin içinde gösterir.
+    if (on && document.getElementById("modal")?.open) return;
     el.hidden = !on;
     if (text) el.querySelector("span").textContent = text;
   };
@@ -29,11 +32,53 @@
     return (en ? "The demo could not start: " : "Demo başlatılamadı: ") + (ham || (en ? "your browser is not supported" : "tarayıcı desteklemiyor"));
   }
 
-  function baslat() {
+  // Sekme oturumu: açıklamalar, yüklenen dosyalar ve görünümler sayfa yenilenince ya da dil değişince kaybolmasın.
+  // Kimlik sessionStorage'dadır (sekmeyle ölür); dosyalar worker.js'te IndexedDB'ye yazılır. Kilit, sekmenin hâlâ
+  // açık olduğunu gösterir: kapanmış sekmelerin kayıtları bir sonraki açılışta silinir, çoğaltılan sekme yeni oturum alır.
+  let saklanamadi = false,
+    degisti = false;
+  async function oturum() {
+    const ON = "butce-demo-";
+    const al = (id) =>
+      new Promise((resolve) => {
+        navigator.locks.request(ON + id, { ifAvailable: true }, (kilit) => {
+          resolve(Boolean(kilit));
+          return kilit ? new Promise(() => {}) : undefined; // sekme kapanana kadar tutulur
+        });
+      });
+    try {
+      let id = sessionStorage.getItem("butce.oturum");
+      if (id && !(await al(id))) {
+        await new Promise((r) => setTimeout(r, 400)); // yenilemede eski sayfanın kilidi bırakılıyor olabilir
+        if (!(await al(id))) id = null;
+      }
+      if (!id) {
+        id = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+        await al(id);
+        sessionStorage.setItem("butce.oturum", id);
+      }
+      const acik = (await navigator.locks.query()).held.map((l) => l.name).filter((n) => n.startsWith(ON));
+      return { id, acik: [...new Set([id, ...acik.map((n) => n.slice(ON.length))])] };
+    } catch {
+      saklanamadi = true;
+      return null;
+    }
+  }
+  // Kayıt tarayıcıda saklanamıyorsa (gizli pencere, dolu depo) sekmeden çıkmadan önce tarayıcı sorar.
+  window.addEventListener("beforeunload", (e) => {
+    if (saklanamadi && degisti) e.preventDefault();
+  });
+
+  async function baslat() {
     if (worker) return;
-    worker = new Worker("worker.js" + (params.get("pyodide") ? "?pyodide=" + encodeURIComponent(params.get("pyodide")) : ""), {
-      type: "module",
-    });
+    const q = new URLSearchParams();
+    if (params.get("pyodide")) q.set("pyodide", params.get("pyodide"));
+    const o = await oturum();
+    if (o) {
+      q.set("oturum", o.id);
+      q.set("acik", o.acik.join(","));
+    }
+    worker = new Worker("worker.js" + (q.size || String(q) ? "?" + q : ""), { type: "module" });
     worker.onerror = (e) => {
       const el = loader();
       if (el) {
@@ -43,6 +88,14 @@
     };
 
     worker.onmessage = ({ data }) => {
+      if (typeof data === "string" && data.startsWith("adim:")) {
+        window.dispatchEvent(new CustomEvent("butce:adim", { detail: data.slice(5) }));
+        return;
+      }
+      if (data.type === "saklanamadi") {
+        saklanamadi = true;
+        return;
+      }
       if (data.type === "progress") {
         const el = loader();
         if (el) el.querySelector("p").textContent = data.text;
@@ -93,10 +146,10 @@
         if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", kur, { once: true });
         else kur();
       });
-  izin.then(baslat);
+  const hazir = izin.then(baslat);
 
   const call = (msg, transfer) =>
-    izin.then(
+    hazir.then(
       () =>
         new Promise((resolve, reject) => {
           const id = ++seq;
@@ -169,6 +222,7 @@
     try {
       const body = init.body ? new TextEncoder().encode(init.body) : new Uint8Array();
       const r = await call({ type: "request", method, path: path + url.search, body }, [body.buffer]);
+      if (method === "POST" && r.status < 400 && /\/(note|comment-apply|comment-carry|views|save-selection|job)$/.test(path)) degisti = true;
       if (long && r.status < 400 && window.olcumButce) (window.olcumKuyruk ||= []).push(["olay", "islem:rapor_uret"]);
       return new Response(r.body, {
         status: r.status === 204 ? 200 : r.status,

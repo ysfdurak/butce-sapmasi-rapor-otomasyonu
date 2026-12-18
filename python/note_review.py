@@ -8,6 +8,8 @@ from openpyxl import load_workbook
 import butce
 
 PENDING = "[Kontrol bekliyor — önceki dönemden]"
+# Açıklama yazıldıktan sonra kalemin tutarı değişmişse metin rapora bu etiketle girer; sessizce düşmez.
+STALE = "[Tutar değişti — yeniden doğrulayın]"
 
 
 def previous(closing):
@@ -59,7 +61,14 @@ def literal(cell, value):
 def report_text(value):
     if value.get("status") == "pending":
         return f'{PENDING} {value["previousClosing"]} · {value["previousMonths"]}\n{value["note"]}'
+    if not value.get("note") and value.get("staleNote"):
+        return f'{STALE}\n{value["staleNote"]}'
     return value.get("note", "")
+
+
+def stale_amounts(old_actual, old_budget, actual, budget):
+    """Açıklama yazılırken kaydedilen tutarlar bugünküyle aynı mı?"""
+    return actual is None or budget is None or Decimal(old_actual) != actual or Decimal(old_budget) != budget
 
 
 class Review:
@@ -151,6 +160,8 @@ class Review:
             seen.add((name, code))
         for (name, code), own in manual.items():
             if (name, code) not in seen and name in data.departments and code in data.catalog:
+                a = data.aggregate([name], [data.budget_year], months, code=code)
+                b = data.aggregate([name], [data.budget_year], months, "budget", code=code)
                 result.append(
                     {
                         "department": name,
@@ -163,9 +174,11 @@ class Review:
                         "previousClosing": "",
                         "previousMonths": "",
                         "sameMonths": True,
-                        "dataChanged": False,
-                        "actual": data.aggregate([name], [data.budget_year], months, code=code),
-                        "budget": data.aggregate([name], [data.budget_year], months, "budget", code=code),
+                        "dataChanged": stale_amounts(own[3], own[4], a, b),
+                        "actual": a,
+                        "budget": b,
+                        "oldActual": Decimal(own[3]),
+                        "oldBudget": Decimal(own[4]),
                         "source": own[5],
                         "protected": True,
                         "currentNote": own[2],
@@ -215,6 +228,13 @@ class Review:
                             "Yalnız bir önceki takvim kapanışının raporları kullanılabilir: " + oldclose
                         )
                     identities.add(identity[2])
+                    skipped_totals = sum(
+                        len(butce.group_notes(book["Giderler"], cols[n] + 4, items, n)) for n in members
+                    )
+                    if skipped_totals:
+                        issues.append(
+                            f"{skipped_totals} grup/toplam satırı açıklaması getirilmedi; açıklamalar alt gider satırında saklanır."
+                        )
                     for (code, group, label), r in items.items():
                         if code not in data.catalog or data.catalog[code] != (label, group):
                             continue
@@ -229,6 +249,11 @@ class Review:
                             if value.startswith("[Kontrol bekliyor") and "\n" in value:
                                 issues.append(
                                     f"{name} / {code}: Önceki dosyadaki yorum da kontrol bekliyordu."
+                                )
+                                value = value.split("\n", 1)[1]
+                            elif value.startswith(butce.TAG_STALE) and "\n" in value:
+                                issues.append(
+                                    f"{name} / {code}: Önceki dosyadaki yorumun tutarı değişmişti."
                                 )
                                 value = value.split("\n", 1)[1]
                             a = butce.number(book["Giderler"].cell(r, cols[original]).value)

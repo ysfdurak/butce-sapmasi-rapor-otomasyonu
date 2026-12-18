@@ -43,6 +43,19 @@ def preview(path):
     }
 
 
+def adopt(candidate, target):
+    """Geçici ayar dosyasıyla yüklenen veriyi asıl ayar dosyasına bağlar.
+
+    Dosya izi geçici adı taşıyordu; "Hesap nasıl oluştu?" ve kalem ayrıntısı hemen ardından "kaynak değişmiş" diyordu.
+    İçerik özeti korunur: ayar dosyası gerçekten değişirse fark yine yakalanır.
+    """
+    candidate.settings = target
+    candidate.identity = hashlib.sha256(str(target).encode()).hexdigest()
+    for row in getattr(candidate, "fingerprint", []):
+        if row["role"] == "settings":
+            row.update(path=str(target), name=target.name)
+
+
 def update_locations(settings, expected_settings, fingerprint, locations, closing, factory):
     target = Path(settings).expanduser().resolve()
     if target != Path(expected_settings).expanduser().resolve():
@@ -98,8 +111,7 @@ def update_locations(settings, expected_settings, fingerprint, locations, closin
         # Excel locking the file on Windows causes a clean failure; existing bytes stay intact.
         os.replace(temp, target)
         temp = None
-        candidate.settings = target
-        candidate.identity = hashlib.sha256(str(target).encode()).hexdigest()
+        adopt(candidate, target)
         return candidate, str(backup)
     finally:
         book.close()
@@ -227,8 +239,7 @@ def update_layout(settings, fingerprint, parameters, closing, factory):
         shutil.copy2(target, backup)
         os.replace(temp, target)
         temp = None
-        candidate.settings = target
-        candidate.identity = hashlib.sha256(str(target).encode()).hexdigest()
+        adopt(candidate, target)
         return candidate, str(backup)
     finally:
         book.close()

@@ -419,6 +419,28 @@ p {
   font-size: 12.5px;
   font-weight: 600;
 }
+/* Çubuğun üstüne düşen bütçe etiketi: beyaz kenarlık, yazıyı çubuğun renginden ayırır */
+.chart .value-label.on-bar {
+  stroke: #fff;
+  stroke-width: 5px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.scroll-hint {
+  font-size: 12px;
+  color: #5b6b78;
+  text-align: right;
+  margin-bottom: 4px;
+}
+/* Yalnız ekran okuyucu: grafiğin değerleri */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .chart .grid {
   stroke: #e9eef1;
   stroke-width: 1;
@@ -528,6 +550,9 @@ th {
   z-index: 2;
   white-space: normal;
   min-width: 120px;
+}
+td.text {
+  text-align: left;
 }
 th:first-child,
 td:first-child {
@@ -769,6 +794,7 @@ dialog::backdrop {
 }
 .modal-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 9px;
   justify-content: flex-end;
   margin-top: 20px;
@@ -925,8 +951,17 @@ dialog::backdrop {
     font-size: 18px;
   }
   .nav-label,
-  .sidebar-bottom {
+  .sidebar-bottom .online-dot,
+  .sidebar-bottom small {
     display: none;
+  }
+  /* Doğrulama ve dil düğmeleri telefonda da erişilir; açıklama metni (düz metin) yer kaplamaz */
+  .sidebar-bottom {
+    display: flex;
+    gap: 20px;
+    margin: 4px 0 0;
+    padding: 0 7px;
+    font-size: 0;
   }
   nav {
     flex-direction: row;
@@ -975,6 +1010,56 @@ dialog::backdrop {
   }
   .filters {
     grid-template-columns: repeat(2, 1fr);
+  }
+  .segments {
+    flex-wrap: wrap;
+  }
+  /* Dar ekranda sayılar ilk bakışta görünsün: ad sütunu kısalır ve satır kırar */
+  .panel {
+    padding: 14px 12px;
+  }
+  #content th,
+  #content td {
+    padding: 8px 4px;
+    font-size: 12px;
+    min-width: 0;
+  }
+  #content th:first-child,
+  #content td:first-child {
+    min-width: 92px;
+    max-width: 104px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #content tr.detail td:first-child {
+    padding-left: 12px;
+  }
+  .cards-on-phone thead {
+    display: none;
+  }
+  .cards-on-phone tbody,
+  .cards-on-phone tr {
+    display: block;
+  }
+  .cards-on-phone tr {
+    border-bottom: 1px solid var(--line);
+    padding: 8px 0;
+  }
+  #content .cards-on-phone td {
+    display: block;
+    position: static;
+    max-width: none;
+    border: 0;
+    padding: 3px 0;
+    text-align: left;
+    white-space: normal;
+  }
+  .cards-on-phone td[data-label]::before {
+    content: attr(data-label) ": ";
+    color: var(--muted);
+  }
+  .cards-on-phone .note-button {
+    max-width: 100%;
   }
 }
 
@@ -1189,4 +1274,12 @@ dialog::backdrop {
 /* Azaltılmış hareket (Aralık 2026, ortak arayüz): işletim sisteminde animasyonu kapatan kullanıcıya kayan, dönen ve kayarak açılan öğe gösterilmez. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+/* Yazdırma: gezinme ve düğmeler basılmaz, kartlar sayfa sonunda bölünmez */
+@media print {
+  .sidebar, .toolbar, .zoom-controls, .scroll-hint, .section-tools, .filters, .filter-toggle, #resetBtn, #toast, .demo-banner { display: none !important; }
+  main { margin: 0; padding: 0; }
+  .panel, .cards, .top3-list li, tr { break-inside: avoid; }
+  .scroll-table { max-height: none; overflow: visible; }
 }

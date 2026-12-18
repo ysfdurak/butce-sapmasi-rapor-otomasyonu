@@ -30,10 +30,16 @@ from openpyxl.workbook.defined_name import DefinedName
 from openpyxl.worksheet.datavalidation import DataValidation
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "python"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pq_veri import COLUMNS  # noqa: E402
+from butce import REVISION_GAP  # noqa: E402
+from surum import CLOSING_FILE, PREVIOUS_FILE  # noqa: E402  (sütun adları Python raporuyla aynı)
 
 MAXD, MAXL, MAXK, MAXI, MAXG, MAXR, MAXW, MAXM, MAXA = 60, 120, 2000, 80, 60, 1500, 1000, 500, 500
+# İncelenecek uyarı sayısı: geçmiş kapanış dosyası olmadığını söyleyen bilgi satırları sayılmaz (butce.actionable)
+WARNING_COUNT = (f"=COUNT('Uyarılar'!$A$2:$A${MAXW + MAXD + MAXG + 3})"
+                 f"-COUNTIF('Uyarılar'!$E$2:$E${MAXW + MAXD + MAXG + 3},\"{REVISION_GAP}*\")")
 BLOCKS = 40  # Giderler sayfasındaki bölüm bloğu sayısı
 MAXO, MAXF = 2000, 200  # Açıklama Onayı satırı, girdi kaydı satırı
 # Açıklama Onayı sayfası: Butce_Aciklama sorgusunun sütunları (A..W) ve sağındaki formül sütunları (Y..AA)
@@ -219,7 +225,7 @@ def build_panel(wb):
     ws["B18"] = "Veri satırı"
     ws["C18"] = '=MAX(0,COUNTA(Veri!$A:$A)-1)'
     ws["B19"] = "Uyarı"
-    ws["C19"] = f"=COUNT('Uyarılar'!$A$2:$A${MAXW + MAXD + MAXG + 3})"
+    ws["C19"] = WARNING_COUNT
     ws["B20"] = "Önemli sapma"
     ws["C20"] = "=COUNT('_Kalem'!$S$2:$S$2001)"
     ws["B21"] = "Açıklaması eksik önemli sapma"
@@ -1488,7 +1494,7 @@ def build_butce_degisimi(wb):
                 f'"Yalnız bütçesi değişen satırlar. Önceki ay dosyası olmayan bölüm karşılaştırılmaz."))')
     ws["A2"].font = NOTE
     months = [m[:3] for m in MONTHS]
-    header(ws, 4, ["Bölüm / müdürlük / direktörlük", "Satır türü"] + months + ["Toplam değişim (TL)", "Önceki yıl bütçesi", "Güncel yıl bütçesi"])
+    header(ws, 4, ["Bölüm / müdürlük / direktörlük", "Satır türü"] + months + ["Toplam değişim (TL)", PREVIOUS_FILE, CLOSING_FILE])
     for j in range(1, MAXL + 1):
         r = j + 4
         k = f"$S{r}"
@@ -1509,8 +1515,8 @@ def build_butce_degisimi(wb):
     # Kalem düzeyi
     ws["U3"] = "Bütçesi değişen kalemler"
     ws["U3"].font = Font(bold=True, color="233C57")
-    header(ws, 4, ["Müdürlük", "Bölüm", "Gider kodu", "Gider kalemi", "Değişen ay", "Önceki yıl bütçesi (TL)",
-                   "Güncel yıl bütçesi (TL)", "Değişim (TL)"] + months, 21)
+    header(ws, 4, ["Müdürlük", "Bölüm", "Gider kodu", "Gider kalemi", "Değişen ay sayısı", PREVIOUS_FILE + " (TL)",
+                   CLOSING_FILE + " (TL)", "Değişim (TL)"] + months, 21)
     for j in range(1, MAXM + 1):
         r = j + 4
         kk = f"$AW{r}"
@@ -1553,7 +1559,7 @@ def build_ozet(wb):
         ("Yıllık bütçe (TL)", f'=IF({BUTCEYILI}=0,"",IFERROR(INDEX({drng("U")},{top}),""))', MONEY),
         ("Tahmin − yıllık bütçe (TL)", '=IF(AND(ISNUMBER(B10),ISNUMBER(B11)),B10-B11,"")', MONEY),
         ("Veri kontrolü", "=COUNTIF('Veri Kontrolü'!$H$4:$H$723,\"Doğrulandı\")&\" / \"&COUNTIF('Veri Kontrolü'!$H$4:$H$723,\"?*\")&\" kontrol doğrulandı\"", None),
-        ("Uyarı sayısı", f"=COUNT('Uyarılar'!$A$2:$A${MAXW + MAXD + MAXG + 3})", "0"),
+        ("Uyarı sayısı", WARNING_COUNT, "0"),
         ("Önemli sapma", f'=IF({BUTCEYILI}=0,"Uygulanmadı",COUNT({krng("S")})&" kalem ("&COUNT({krng("U")})&" aleyhte)")', None),
         ("Önemlilik eşiği", f'="≥ "&FIXED({ESIK},0)&" TL ve ≥ %"&{ORAN}*100', None),
         ("Bütçe değişimi (önceki aya göre)", f'=IF(COUNTIF({vcol("Tablo")},"OncekiToplam")=0,"Karşılaştırma yok (Ocak kapanışı veya önceki ay dosyası yok)",'

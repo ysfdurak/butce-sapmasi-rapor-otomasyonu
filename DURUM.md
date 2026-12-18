@@ -5,9 +5,9 @@ Her sürümde ya da doğrulamada güncellenir; `tools/durum-kontrol.mjs` CI'da t
 
 | Alan | Değer |
 |---|---|
-| **Sürüm** | 5.9.0 |
-| **Son doğrulama** | 2026-12-14 · Geri bildirim ver: Excel makro 5.10.0 panel düğmesi ve yerel Python arayüzünde ortak düğme; kurum geri-bildirim.json; Python testleri 146+5 geçti, vba_araclari kontrol 0 sorun · önceki: 2026-12-08 · tarayıcı demosu: CDN engelinde TR/EN anlaşılır başlatma iletisi, telefonda 44 px düğmeler; ortak ajan (gezgin, telefon, erişilebilirlik) 0 bulgu; 146 Python testi, dil denetimi geçti · önceki: 2026-12-07 · V5.9.0 OPEX / ciro Genel durumda (TR/EN tarayıcıda denendi); makro İngilizcesi Windows Excel'de denendi (sentetik test 188/188, rapor sayfaları İngilizce); V5.8.0 İngilizce rapor: örnek rapor TR/EN LibreOffice'te yeniden hesaplandı, 102.696 formül aynı |
-| **Test** | `pytest` + VBA araç kontrolü + demo manifest denetimi + arayüz dili denetimi (`tools/dil-kontrol.mjs`) |
+| **Sürüm** | 5.10.0 |
+| **Son doğrulama** | 2026-12-16 · V5.10.0: eksik veride dürüst sonuç ve kaybolmayan açıklamalar; 193 Python testi, demonun uçtan uca denemesi (75 kontrol), rapor formül sonuçlarının LibreOffice ile karşılaştırması, Power Query şablon karşılaştırması (LibreOffice) ve dil denetimi geçti; gerçek Excel'de denenmedi · önceki: 2026-12-14 · Geri bildirim ver: Excel makro 5.10.0 panel düğmesi ve yerel Python arayüzünde ortak düğme; kurum geri-bildirim.json; Python testleri 146+5 geçti, vba_araclari kontrol 0 sorun · önceki: 2026-12-08 · tarayıcı demosu: CDN engelinde TR/EN anlaşılır başlatma iletisi, telefonda 44 px düğmeler; ortak ajan (gezgin, telefon, erişilebilirlik) 0 bulgu; 146 Python testi, dil denetimi geçti · önceki: 2026-12-07 · V5.9.0 OPEX / ciro Genel durumda (TR/EN tarayıcıda denendi); makro İngilizcesi Windows Excel'de denendi (sentetik test 188/188, rapor sayfaları İngilizce); V5.8.0 İngilizce rapor: örnek rapor TR/EN LibreOffice'te yeniden hesaplandı, 102.696 formül aynı |
+| **Test** | `pytest` + VBA araç kontrolü + demo manifest denetimi + arayüz dili denetimi (`tools/dil-kontrol.mjs`) + demo uçtan uca (`tools/demo_tarayici_test.py`) |
 | **Demo** | https://butce.ysfdurak.com/demo/ |
 | **Yayın** | Tarayıcı demosu Cloudflare; Python/Excel paketleri GitHub Releases |
 | **Bilinen sınır** | Gerçek kurum verisiyle pilot yok. VBA sürümü bakım modunda (yeni özellik yok); hata düzeltmesinden sonra Windows’ta elle denenmeli. |
