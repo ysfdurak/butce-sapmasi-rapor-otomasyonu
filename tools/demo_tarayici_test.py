@@ -324,6 +324,15 @@ def sekme(d):
     yeni.sayfa("priority")
     kontrol("yeni sekme temiz açılır, açık sekmenin kaydı durur", "0 kayıtlı açıklama" in yeni.metin() and yeni.p.evaluate(oturumlar) == eski, eski)
     d.p.close()
+    # page.close() kapanan sekmenin Web Lock'u bırakılmadan döner (Chromium'da birkaç yüz ms sürer). Hemen yenilenirse
+    # bridge.js eski kilidi hâlâ tutulur görür ve eski sekmeyi açık sayar. Gerçek kullanımda kapatma ile yeni açılış
+    # arasında bu süre hep geçer; test de kilit bırakılana kadar bekler (sabit süre değil, kilit sorgusu).
+    kilitli = "async () => (await navigator.locks.query()).held.some((l) => l.name === 'butce-demo-' + %r)"
+    son = time.monotonic() + 30
+    while any(ikinci.evaluate(kilitli % i) for i in eski):
+        if time.monotonic() > son:
+            raise TimeoutError("kapanan sekmenin kilidi bırakılmadı")
+        ikinci.wait_for_timeout(100)
     ikinci.reload()
     yeni.hazir()
     kontrol("kapanan sekmenin dosyaları silinir", not set(eski) & set(ikinci.evaluate(oturumlar)), ikinci.evaluate(oturumlar))

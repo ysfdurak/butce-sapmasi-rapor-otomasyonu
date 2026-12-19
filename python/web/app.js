@@ -131,6 +131,9 @@ function keepFocus(draw) {
 }
 const signed = (v, positiveGood = true) =>
   v === null || v === undefined || v === 0 ? "" : v > 0 === positiveGood ? "good" : "bad";
+// Sayı alanı seçiliyken sayfa tekerlekle kaydırılınca tarayıcı değeri değiştirir (kapanış yılı 2026 → 2025, grafik sınırı
+// 5 → 4; ortak ekran testi, 19 Aralık 2026). Alan bırakılır, sayfa kayar, değer kalır.
+document.addEventListener("wheel", (e) => { if (e.target === document.activeElement && e.target.type === "number") e.target.blur(); }, { passive: true });
 function toast(text) {
   $("#toast").textContent = text;
   $("#toast").hidden = false;
@@ -352,16 +355,23 @@ function staleNotice() {
     )
     .join(", ")}</div>`;
 }
-function card(label, value, unit, color = "") {
-  return `<div class="card"><div class="card-label">${esc(label)}</div><div class="card-value ${color}">${value}</div><div class="card-unit">${unit}</div></div>`;
+function card(label, value, unit, color = "", dir = "") {
+  return `<div class="card"><div class="card-label">${esc(label)}</div><div class="card-value ${color}">${value}${dir ? ` <span class="card-dir">${esc(dir)}</span>` : ""}</div><div class="card-unit">${unit}</div></div>`;
 }
+// Kullanıcı kararı (19 Aralık 2026): ekrandaki sapma "Bütçe − gerçekleşen" kalır (eski sayfa ve makroyla uyum), ama sayının
+// yanında yön sözcüğü durur; rapordaki "Gerçekleşen − bütçe" ile işaret farkı "eksi mi artı mı" sorusu doğurmaz.
+// Bütçe − gerçekleşen < 0: bütçe aşıldı (Aleyhte); > 0: bütçenin altında (Lehte). İşlem adedinde yön sözcüğü yok.
+const gapDir = (gap) => {
+  const v = gap === null || gap === undefined ? NaN : Number(Number(gap).toFixed(2));   // ekranda 0,00 görünen fark yönsüzdür
+  return !Number.isFinite(v) || v === 0 ? "" : v < 0 ? "Aleyhte" : "Lehte";
+};
 function cards(c, counts = false, title = "İşlem adedi") {
   const d = counts ? 0 : 2,
     p = c.partial,
     actualUnit = p
       ? `${c.unit} · ${p.departments}/${p.expected} bölümün toplamı ${fmt(p.actual, d)} · Eksik: ${esc(p.missing.join(", "))}`
       : c.unit;
-  return `<div class="cards">${card(counts ? "Bütçe · " + title : "Bütçe tutarı", fmt(c.budget, d), c.unit)}${card(counts ? "Gerçekleşen · " + title : "Gerçekleşen tutar", fmt(c.actual, d), actualUnit)}${card("Bütçe − gerçekleşen", fmt(c.gap, d), counts || !c.gap ? c.unit : `${c.unit} · ${c.gap < 0 ? (meta.budgetBasis === "first" ? "ilk bütçe aşıldı" : "güncel bütçe aşıldı") : (meta.budgetBasis === "first" ? "ilk bütçenin altında" : "güncel bütçenin altında")}`, signed(c.gap, !counts))}${card("Bütçe sapma oranı", pct(c.rate), "Sapma / bütçe", signed(c.rate, !counts))}</div>`;
+  return `<div class="cards">${card(counts ? "Bütçe · " + title : "Bütçe tutarı", fmt(c.budget, d), c.unit)}${card(counts ? "Gerçekleşen · " + title : "Gerçekleşen tutar", fmt(c.actual, d), actualUnit)}${card("Bütçe − gerçekleşen", fmt(c.gap, d), counts || !c.gap ? c.unit : `${c.unit} · ${c.gap < 0 ? (meta.budgetBasis === "first" ? "ilk bütçe aşıldı" : "güncel bütçe aşıldı") : (meta.budgetBasis === "first" ? "ilk bütçenin altında" : "güncel bütçenin altında")}`, signed(c.gap, !counts), counts ? "" : gapDir(c.gap))}${card("Bütçe sapma oranı", pct(c.rate), "Sapma / bütçe", signed(c.rate, !counts), counts ? "" : gapDir(c.rate === null || c.rate === undefined ? c.rate : c.rate * 100))}</div>`;
 }
 function panel(title, content, sub = "", extra = "") {
   return `<section class="panel"><div class="panel-head"><div><h3>${esc(title)}</h3>${sub ? `<div class="panel-subtitle">${esc(sub)}</div>` : ""}</div>${extra}</div>${content}</section>`;

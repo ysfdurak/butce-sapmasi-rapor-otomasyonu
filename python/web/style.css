@@ -339,6 +339,12 @@ p {
   letter-spacing: -1px;
   font-variant-numeric: tabular-nums;
 }
+.card-dir {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
 .card-unit {
   font-size: 12px;
   color: #62717c;
