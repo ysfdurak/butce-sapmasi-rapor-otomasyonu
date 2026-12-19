@@ -76,6 +76,35 @@ jobs:
           if-no-files-found: ignore
           retention-days: 5
 
+  ekran:
+    name: Ortak ekran testi (python/tests/ekran/ekran.json)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Playwright
+        run: pip install playwright==1.63.0 && python -m playwright install --with-deps chromium
+      - name: Düzen TR/EN, sayı eşitliği, sapma kartında yön sözcüğü
+        env:
+          PYTHONUNBUFFERED: '1'
+          PYTHONIOENCODING: utf-8
+        run: |
+          (cd python && python3 bootstrap.py --no-browser --port 8084 --state-dir "$RUNNER_TEMP/durum") > ekran.log 2>&1 &
+          sleep 10
+          # Uygulama adresinde anahtar var: başlangıç çıktısından alınıp ayara yazılır (hoyrat.yml ile aynı yol)
+          python3 - <<'PY'
+          import json, re, os
+          t = re.search(r'\?token=\S+', open('ekran.log', encoding='utf-8').read())[0]
+          a = json.load(open('python/tests/ekran/ekran.json', encoding='utf-8')); a['yol'] = t
+          json.dump(a, open(os.environ['RUNNER_TEMP'] + '/ekran.json', 'w', encoding='utf-8'))
+          PY
+          python3 python/tests/ekran/ekran_testleri.py --adres http://127.0.0.1:8084/ --ayar "$RUNNER_TEMP/ekran.json"
+      - if: failure()
+        run: tail -n 40 ekran.log || true
+
   python:
     name: Python ${{ matrix.python }} / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}

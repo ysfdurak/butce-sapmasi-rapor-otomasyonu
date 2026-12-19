@@ -1,5 +1,11 @@
 # Sürüm notları
 
+## Yayınlanmamış — 19 Aralık 2026 (kullanıcı kararları)
+
+- **Sapmanın yönü ekranda yazılı:** Genel durumdaki "Bütçe − gerçekleşen" ve "Bütçe sapma oranı" kartlarında sayının yanında **Aleyhte** (bütçe aşıldı) ya da **Lehte** (bütçenin altında) yazar (İngilizce: Unfavourable / Favourable). Ekrandaki fark eski sayfa ve makroyla uyum için "Bütçe − gerçekleşen" kalır; raporun "Gerçekleşen − bütçe" sayısıyla işaret farkı artık yön sözcüğüyle okunur. Ekranda 0,00 görünen fark yönsüzdür; işlem adedi kartlarında yön sözcüğü yoktur.
+- **Tekerlek sayıyı değiştirmiyor:** Kapanış yılı/ayı ve grafik dikey aralığı alanı seçiliyken sayfa tekerlekle kaydırılınca değer değişiyordu (2026 → 2025); artık alan bırakılır, sayfa kayar.
+- **Ortak ekran testi her PR'da:** `python/tests/ekran/ekran.json` (dokuz ekran TR/EN telefon ve bilgisayar düzeni, TR/EN sayı eşitliği, filtre değiştirildikçe yön sözcüğünün işaretle tutarlılığı) `test.yml` › `ekran` işinde koşar.
+
 ## V5.10.0 — 16 Aralık 2026 (eksik veride dürüst sonuç, kaybolmayan açıklamalar)
 
 Çok gözlü incelemede bulunan ve tarayıcıda yeniden üretilen hatalar. Hesap kuralları ve temiz örnek verinin sonuçları değişmedi (gerçekleşen 3.449.383.390,31 TL, bütçe 3.440.938.980,13 TL); değişen, verinin eksik ya da hatalı olduğu durumda ne gösterildiğidir.
