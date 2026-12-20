@@ -18,6 +18,7 @@ Bu uygulama önceki V11 rapor motorundan ayrı bir dağıtım olarak hazırlanm�
 | web/index.html | Tek uygulama kabuğu |
 | web/style.css | Ortak tasarım, duyarlı yerleşim, kaydırılabilir listeler ve tablolar |
 | web/app.js | Gezinme, senkronize listbox'lar, SVG grafikler, görünüm modları, tooltip ve form etkileşimleri |
+| onizleme.py | Kaynak dosyası listesi, salt okunur önizleme, okunan hücre işaretleri, Excel'de aç. Arayüz yol değil kimlik gönderir; yalnız uygulamanın kaynakları açılır. İşaretler hesapla aynı konum fonksiyonlarından gelir (`butce.sheet_columns`, `control_cells`, `index_cells`) |
 | dialog.py | Windows dosya/klasör seçimi; ayrı Python UI işlemi |
 | tests/test_dashboard.py | Hesap, dönem, kapsam, kayıt, dosya üretimi ve HTTP testleri |
 | tests/test_analiz.py | V5 analizleri, metin tutarlar, formül sonucu, düzen kayması, yıl dönümü ve onay izi testleri |

@@ -17,6 +17,31 @@ def digest(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def replace_settings(temp, target):
+    """Windows'ta dosya Excel'de açıkken değiştirilemez; ham "[WinError 5]" yerine ne yapılacağı söylenir."""
+    try:
+        os.replace(temp, target)
+    except PermissionError:
+        raise ValueError(
+            "Ayar dosyası kaydedilemedi: Excel'de açık görünüyor. Dosyayı Excel'de kaydedip kapatın, sonra yeniden "
+            "deneyin. Ayar dosyası değişmedi: " + target.name
+        ) from None
+
+
+def adopt(candidate, target):
+    """Geçici ayar kopyasından okunan veriyi asıl dosyaya bağlar.
+
+    Parmak izindeki yol da asıl dosya olur; yoksa kayıttan hemen sonra dosya listesi ayarı "yeni", hesap izi
+    "Kaynak dosyaları değişmiş" sayıyordu (15 Aralık 2026).
+    """
+    source = str(Path(candidate.settings).resolve())
+    candidate.settings = target
+    candidate.identity = hashlib.sha256(str(target).encode()).hexdigest()
+    for entry in getattr(candidate, "fingerprint", []):
+        if entry["path"] == source:
+            entry.update(path=str(target), name=target.name)
+
+
 def preview(path):
     path = Path(path).expanduser().resolve()
     if path.suffix.lower() != ".xlsx":
@@ -109,7 +134,7 @@ def update_locations(settings, expected_settings, fingerprint, locations, closin
         backup = folder / (target.stem + "_" + datetime.now().strftime("%Y%m%d_%H%M%S_%f") + ".xlsx")
         shutil.copy2(target, backup)
         # Excel locking the file on Windows causes a clean failure; existing bytes stay intact.
-        os.replace(temp, target)
+        replace_settings(temp, target)
         temp = None
         adopt(candidate, target)
         return candidate, str(backup)
@@ -237,7 +262,7 @@ def update_layout(settings, fingerprint, parameters, closing, factory):
         folder.mkdir(exist_ok=True)
         backup = folder / (target.stem + "_" + datetime.now().strftime("%Y%m%d_%H%M%S_%f") + ".xlsx")
         shutil.copy2(target, backup)
-        os.replace(temp, target)
+        replace_settings(temp, target)
         temp = None
         adopt(candidate, target)
         return candidate, str(backup)

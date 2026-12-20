@@ -14,6 +14,7 @@ import jobs, butce
 import configuration
 import workspace
 import kalem
+import onizleme
 
 BASE = Path(__file__).resolve().parent
 MAX_BODY = 2 * 1024 * 1024
@@ -426,7 +427,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.authorized():
             return self.send(403, {"error": "Yerel uygulamayı Baslat.bat ile açın."})
         try:
-            static = {"/": "index.html", "/app.js": "app.js", "/style.css": "style.css", "/i18n.js": "i18n.js", "/i18n-en.js": "i18n-en.js", "/geri-bildirim.js": "geri-bildirim.js"}
+            static = {"/": "index.html", "/app.js": "app.js", "/dosyalar.js": "dosyalar.js", "/style.css": "style.css", "/i18n.js": "i18n.js", "/i18n-en.js": "i18n-en.js", "/geri-bildirim.js": "geri-bildirim.js"}
             if path.path in static:
                 name = static[path.path]
                 kind = {"html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8"}[name.rsplit(".", 1)[1]]
@@ -531,6 +532,18 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(
                     200, {"message": "Durdurma istendi; mevcut dosya işleminin bitmesi bekleniyor."}
                 )
+            if path == "/api/files":
+                return self.send(200, onizleme.catalog(app.data))
+            if path == "/api/file-preview":
+                return self.send(200, onizleme.preview(app.data, args.get("id"), args.get("sheet")))
+            if path == "/api/file-open":
+                _, file, _ = onizleme.resolve(app.data, args.get("id"))
+                if onizleme.can_open():
+                    onizleme.open_in_excel(file)
+                    return self.send(200, {"opened": file.name})
+                key = secrets.token_urlsafe(16)
+                app.downloads[key] = file
+                return self.send(200, {"download": "/download/" + key, "name": file.name})
             if path == "/api/settings-preview":
                 return self.send(200, configuration.preview(args["settings"]))
             if path == "/api/job":

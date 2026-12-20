@@ -581,7 +581,11 @@ def control_period(value, year):
     return year, month(value)
 
 
-def positioned_control(sheet, cfg, year, directors, cells=None):
+def control_cells(sheet, cfg, year, directors):
+    """Kontrol sayfasında okunan konumlar; hesap (positioned_control) ve dosya önizlemesi aynı konumu kullanır.
+
+    header: tarih satırı (ciro bir altında), actual/budget: {dönem: sütun}, rows: [(direktörlük, ad, satır)].
+    """
     budget_left, _, _, _ = excel_bounds(cfg["butce_ciro_baslangici"], "Bütçe ciro", allow_cell=True)
     actual = dated_columns(sheet, cfg["ciro_baslangici"])
     if not actual:
@@ -600,30 +604,40 @@ def positioned_control(sheet, cfg, year, directors, cells=None):
             budgets.append(block)
     if len(budgets) != 1:
         raise ValueError("Ciro için gerçekleşenden sonraki tek 12 aylık bütçe bloğu bulunamadı")
-    planned = budgets[0]
-    company = {p: number(sheet.cell(header + 1, c).value) for p, c in actual.items()}
-    company_budget = {p: number(sheet.cell(header + 1, c).value) for p, c in planned.items()}
     title_col = cfg["etiket_sutunu"]
-    rows = {}
-
-    def record(k, r):
-        rows.setdefault(k, []).append({p: number(sheet.cell(r, c).value) for p, c in actual.items()})
-        if cells is not None:
-            cells.setdefault(k, []).append({p: f"{get_column_letter(c)}{r}" for p, c in actual.items()})
-
-    if cells is not None:
-        cells[REVENUE] = [{p: f"{get_column_letter(c)}{header + 1}" for p, c in actual.items()}]
+    rows = []
     for r in range(header + 2, sheet.max_row + 1):
         director = key(sheet.cell(r, title_col).value)
         if director not in directors or key(sheet.cell(r + 2, title_col).value) != "opex toplamı":
             continue
-        record((director, "opex toplamı"), r + 2)
+        rows.append((director, "opex toplamı", r + 2))
         for k in range(r + 3, sheet.max_row + 1):
             name = key(sheet.cell(k, title_col).value)
             if not name or name in directors:
                 break
-            record((director, name), k)
-    return company, rows, company_budget
+            rows.append((director, name, k))
+    return {"header": header, "actual": actual, "budget": budgets[0], "rows": rows}
+
+
+def positioned_control(sheet, cfg, year, directors, cells=None):
+    """Hesap ve kontrol merkezi aynı konumu okur: cells verilirse her okunan değerin hücre adresi de kaydedilir."""
+    area = control_cells(sheet, cfg, year, directors)
+    first = area["header"] + 1
+
+    def values(row, columns):
+        return {p: number(sheet.cell(row, c).value) for p, c in columns.items()}
+
+    def addresses(row):
+        return {p: f"{get_column_letter(c)}{row}" for p, c in area["actual"].items()}
+
+    if cells is not None:
+        cells[REVENUE] = [addresses(first)]
+    rows = {}
+    for director, name, row in area["rows"]:
+        rows.setdefault((director, name), []).append(values(row, area["actual"]))
+        if cells is not None:
+            cells.setdefault((director, name), []).append(addresses(row))
+    return values(first, area["actual"]), rows, values(first, area["budget"])
 
 
 def read_control(path, cfg, year, directors=(), cells=None):
@@ -705,6 +719,25 @@ def period_index(indices, name, periods):
             return None
         factors.append(current / previous)
     return ratio(total(factors), len(factors))
+
+
+def index_cells(sheet, cfg):
+    """Endeks sayfasında okunan konumlar: (başlık satırı, ad sütunu, ay sütunları, bölüm satırları)."""
+    if not (cfg.get("baslik_satiri") or cfg.get("endeks_araligi")):
+        raise KeyError("ilk_veri_satiri")
+    left, top, right, bottom = 3, cfg.get("baslik_satiri"), None, None
+    area = cfg.get("endeks_araligi")
+    if area:
+        left, top, right, bottom = excel_bounds(area, "Endeks", allow_cell=True)
+        if ":" not in area:
+            right, bottom = None, None
+    cols = []
+    for c in range(left + 1, (right or sheet.max_column) + 1):
+        if sheet.cell(top, c).value in (None, ""):
+            break
+        cols.append(c)
+    rows = [r for r in range(top + 1, (bottom or sheet.max_row) + 1) if key(sheet.cell(r, left).value)]
+    return top, left, cols, rows
 
 
 def read_indices(path, cfg):

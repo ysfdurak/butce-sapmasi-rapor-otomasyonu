@@ -12,6 +12,7 @@
   "model.py",
   "note_review.py",
   "notes.py",
+  "onizleme.py",
   "personel.py",
   "rapor_dili.py",
   "sonuc.py",

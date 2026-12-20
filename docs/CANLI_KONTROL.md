@@ -70,3 +70,9 @@ ZIP'i tamamen çıkarıp Baslat.bat ile açın. Standart başlangıç Ekim 2026,
 - [x] Pencereyi daraltınca kartlar ve tablolar kullanılabilir; taşan tablolar kendi içinde kayıyor. *(7 Aralık 2026, aynı Python uygulaması gerçek Chromium'da otomatik gezildi (Linux; Windows'a özgü kısım yok): 390 px genişlikte sayfada yatay taşma yok (0 px). Windows'ta pencere daraltma elle denenmedi.)*
 
 Son iki veri senaryosu için tüm kaynakların tarihleri/dosya dönemleri/eşleştirmeleri birbiriyle tutarlı olmalı.
+
+## Kaynak dosyaları önizlemesi
+
+- [x] Kaynaklar › Dosyaları gör: **Excel'de aç** dosyayı gerçek Excel'de açıyor; kaydedince dosya "Değişti" oluyor, Kaynakları yenile yeni değeri okuyor. *(15 Aralık 2026, Windows 11, Python 3.15.3, Microsoft Excel, örnek dosyaların kopyası; uygulamanın aynı uç noktaları betikle çağrıldı, Excel ekrandan kullanıldı: E5'e yazılan lokasyon Excel hâlâ açıkken okundu. Düğmeye Chrome'da elle basılmadı.)*
+- [x] Ayar dosyası Excel'de açıkken Konumları kaydet ve yenile anlaşılır ileti veriyor; dosya değişmiyor. *(15 Aralık 2026, Windows 11, Python 3.15.3, Microsoft Excel, örnek dosyaların kopyası; uygulamanın aynı uç noktaları betikle çağrıldı, Excel ekrandan kullanıldı: "Excel'de açık görünüyor…" iletisi geldi, dosya aynı kaldı; Excel kapanınca kayıt başarılı.)*
+- [ ] Gerçek kurum maliyet dosyasında önizleme süresi kabul edilebilir. *(Sentetik 6,4 MB / 120.000 ek satırlı dosyada bölüm sayfası 0,1 sn, büyük sayfa 0,64 sn.)*

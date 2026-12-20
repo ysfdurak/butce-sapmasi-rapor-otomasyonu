@@ -1008,7 +1008,8 @@ dialog::backdrop {
   .form-grid {
     grid-template-columns: 1fr;
   }
-  .section-tools {
+  .section-tools,
+  .zoom-controls {
     flex-wrap: wrap;
   }
   .context {
@@ -1282,6 +1283,58 @@ dialog::backdrop {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 
+/* Kaynak dosyaları: Excel görünümünde önizleme */
+.source-actions { flex-direction: row; flex-wrap: wrap; }
+dialog.wide { width: min(1500px, 96vw); max-height: 94vh; }
+.files-head { display: flex; gap: 14px; align-items: center; margin: -8px 0 14px; }
+#fileNotice .notice { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 14px; }
+#fileNotice p { margin: 0; }
+.files { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 20px; }
+#fileList { max-height: 72vh; overflow: auto; scrollbar-width: thin; padding: 3px; }
+#fileList h3 { font-size: 12px; color: var(--muted); margin: 14px 0 6px; }
+#fileList h3:first-child { margin-top: 0; }
+.file-item { display: block; width: 100%; text-align: left; margin-bottom: 5px; padding: 8px 10px; overflow-wrap: anywhere; }
+.file-item small { display: block; font-size: 12px; color: var(--muted); }
+.file-item .file-state { color: #8a5a10; font-weight: 650; }
+.file-item[aria-current], .sheet-tabs [aria-current] { background: var(--teal-soft); border-color: var(--teal); color: #1d5650; font-weight: 650; }
+#filePane[aria-busy] { opacity: 0.6; }
+.file-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+.file-bar strong { font-size: 15px; overflow-wrap: anywhere; }
+.file-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sheet-tabs { display: flex; gap: 5px; overflow-x: auto; padding: 4px 3px; margin-top: 10px; }
+.sheet-tabs button { flex: none; padding: 6px 12px; }
+.sheet-tabs small { color: var(--muted); font-weight: 400; }
+.file-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; margin-bottom: 10px; }
+.legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.legend-item i { width: 14px; height: 14px; border-radius: 3px; border: 1px solid #0002; }
+.cell-bar { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; min-height: 38px; padding: 6px 11px; border: 1px solid var(--line); border-bottom: 0; background: #f8fafb; font-size: 13px; }
+.cell-bar .cell-value { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.sheet-view { overflow: auto; max-height: 50vh; border: 1px solid #cfd9df; scrollbar-width: thin; position: relative; }
+.sheet-view:focus-visible { outline: 3px solid #71aaa1; }
+.sheet-view table { width: auto; font-size: 12.5px; }
+.sheet-view th, .sheet-view td { padding: 4px 9px; min-width: 0; border-right: 1px solid #e3e9ed; border-bottom: 1px solid #e3e9ed; background: #fff; }
+.sheet-view td:first-child { position: static; min-width: 0; }
+.sheet-view th { font-weight: 500; text-align: center; background: #eef2f5; color: #536773; }
+.sheet-view th:first-child { width: 46px; min-width: 46px; max-width: 46px; background: #eef2f5; }
+.sheet-view td { cursor: cell; }
+.sheet-view .k-s, .sheet-view .k-e { text-align: left; }
+.sheet-view .k-e, .sheet-view .k-f { color: var(--bad); font-weight: 650; }
+.sheet-view .pin { position: sticky; left: 46px; z-index: 1; box-shadow: 1px 0 0 #b9c6cd; }
+.sheet-view thead .pin { z-index: 3; }
+.sheet-view thead th:first-child { z-index: 4; }
+.sheet-view td.selected { box-shadow: inset 0 0 0 2px var(--teal); }
+.r-date, .sheet-view td.r-date { background: #e4e9f4; }
+.r-name, .sheet-view td.r-name { background: #f1ede2; }
+.r-actual, .sheet-view td.r-actual { background: #dff1ea; }
+.r-budget, .sheet-view td.r-budget { background: #fbeccd; }
+.r-count, .sheet-view td.r-count { background: #ecdff3; }
+@media (max-width: 760px) {
+  .files { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  #fileList { max-height: 190px; border: 1px solid var(--line); border-radius: 7px; padding: 8px; }
+  .files-head { flex-direction: column; align-items: flex-start; gap: 0; }
+  .sheet-view .pin { max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+  dialog.wide { padding: 14px; }
+}
 /* Yazdırma: gezinme ve düğmeler basılmaz, kartlar sayfa sonunda bölünmez */
 @media print {
   .sidebar, .toolbar, .zoom-controls, .scroll-hint, .section-tools, .filters, .filter-toggle, #resetBtn, #toast, .demo-banner { display: none !important; }
