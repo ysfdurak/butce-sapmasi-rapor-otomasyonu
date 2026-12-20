@@ -1289,3 +1289,27 @@ dialog::backdrop {
   .panel, .cards, .top3-list li, tr { break-inside: avoid; }
   .scroll-table { max-height: none; overflow: visible; }
 }
+/* Açılış: betik doldurana kadar alt başlık ve seçim satırı yaklaşık son boyunda yer tutar; altındaki her şey kaymasın
+   (ekran testi kayma, 20 Aralık 2026: telefonda CLS 0,91). Sayfa düğmeleri ve filtre özeti index.html'de hazır. */
+#subtitle {
+  min-height: 2lh;
+}
+#content:empty {
+  min-height: 100vh;
+}
+@media (min-width: 701px) {
+  header > div:first-child {
+    min-width: 16.5rem;
+  }
+}
+@media (max-width: 700px) {
+  #subtitle {
+    min-height: 4lh;
+  }
+  .context {
+    min-height: 3lh;
+  }
+  .filter-summary {
+    min-height: 2lh;
+  }
+}
