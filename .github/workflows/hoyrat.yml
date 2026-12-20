@@ -1,0 +1,40 @@
+# Hoyrat kullanıcı testi: her ekranda absürt yazı, bozuk ve dev dosya, art arda basma, rastgele hareket (ysfdurak.com/sablonlar/ekran-testleri).
+# Yavaş olduğu için her PR'da değil, haftada bir ve istenince koşar. Elle: Actions > Hoyrat kullanıcı testi > Run workflow.
+name: Hoyrat kullanıcı testi
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '3 2 * * 6' # Cumartesi 05:03 TR = 02:03 UTC
+permissions:
+  contents: read
+jobs:
+  hoyrat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        bolum: [yazi, maymun]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Playwright kur
+        run: pip install playwright==1.* && python3 -m playwright install --with-deps chromium
+      - name: Ekranları hoyratça kullan
+        env:
+          PYTHONUNBUFFERED: '1'
+        run: |
+          (cd python && python3 bootstrap.py --no-browser --port 8082 --state-dir /tmp/durum) > hoyrat.log 2>&1 &
+          sleep 8
+          # Uygulama adresinde tek kullanımlık anahtar var: başlangıç çıktısından alınıp ayara yazılır
+          python3 - <<'PY'
+          import json, re
+          t = re.search(r'\?token=\S+', open('hoyrat.log', encoding='utf-8').read())[0]
+          a = json.load(open('python/tests/ekran/hoyrat.json', encoding='utf-8')); a['yol'] = t
+          json.dump(a, open('/tmp/hoyrat.json', 'w', encoding='utf-8'))
+          PY
+          python3 python/tests/ekran/hoyrat.py --adres http://127.0.0.1:8082/ --ayar /tmp/hoyrat.json --yalniz ${{ matrix.bolum }} --tohum $(date +%Y%m%d) --adet 80
+      - if: failure()
+        run: tail -n 40 hoyrat.log || true

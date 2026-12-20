@@ -29,7 +29,7 @@ Projenin merkez belgesi: ne yaptığı, neden böyle kurulduğu, nasıl doğrula
 | **Sürümler** | Python (yerel web arayüzü + Excel raporları), Excel Power Query (makrosuz şablon), Excel VBA (bakım modunda) |
 | **Canlı demo** | https://butce.ysfdurak.com/demo/ (İngilizce: `?lang=en`) |
 | **Depo** | https://github.com/ysfdurak/butce-sapmasi-rapor-otomasyonu |
-| **Sürüm** | 5.9.0 (OPEX/ciro şeridi, makro bakım modu, İngilizce raporlar) |
+| **Sürüm** | 5.10.0 (eksik veride dürüst sonuç, kaybolmayan açıklamalar) |
 | **Boyut** | ~7.200 satır Python, ~6.300 satır VBA (15 modül), iki Power Query sorgusu; 133 Python testi |
 | **Durum** | Sentetik veriyle üç sürüm doğrulandı; gerçek kurum verisiyle pilot yok |
 
@@ -326,4 +326,5 @@ Kısa kart: [MULAKAT.md](MULAKAT.md) (10 soru). Ek olarak:
 
 | Tarih | Değişiklik |
 |---|---|
+| 2026-12-16 | V5.10.0: eksik veri ekranda ve raporda adıyla yazılır, açıklamalar kaybolmaz, demo yenilenince kayıtlar durur. |
 | 2026-12-07 | Doküman oluşturuldu (V5.9.0: OPEX/ciro, makro bakım modu, İngilizce sürümler, Windows makro testi). |

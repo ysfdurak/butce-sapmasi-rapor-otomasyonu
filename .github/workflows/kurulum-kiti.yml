@@ -1,8 +1,11 @@
-# Kurum kurulum kiti: Actions → "Kurulum kiti" → Run workflow. Sürüm DURUM.md'den; Release'e üç paket konur:
+# Kurum kurulum kiti: Actions → "Kurulum kiti" → Run workflow; DURUM.md'de sürüm artınca kendiliğinden. Sürüm DURUM.md'den; Release'e üç paket konur:
 # Python sürümü, Power Query şablonu (makrosuz), Excel VBA (bakım modunda) + kaynak + SHA256SUMS. Belge: KURULUM.md
 name: Kurulum kiti
 on:
   workflow_dispatch:
+  push:   # DURUM.md'de sürüm artınca kendiliğinden; sürüm yayımlandıysa sessizce geçer (19 Aralık 2026)
+    branches: [main]
+    paths: [DURUM.md]
 permissions:
   contents: write
 jobs:
@@ -18,6 +21,9 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           S=$(grep -m1 -oE '\*\*Sürüm\*\* \| *[0-9]+\.[0-9]+\.[0-9]+' DURUM.md | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' || true)
+          if [ "$GITHUB_EVENT_NAME" = push ] && { [ -z "$S" ] || gh release view "v$S" >/dev/null 2>&1; }; then
+            echo "::notice::Yeni sürüm yok (${S:-yok}); yayın atlandı."; exit 0
+          fi
           [ -n "$S" ] || S=$(TZ=Europe/Istanbul date +%Y.%m.%d)
           if gh release view "v$S" >/dev/null 2>&1; then echo "::error::v$S zaten yayımlanmış"; exit 1; fi
           D=butce-sapmasi; C="$RUNNER_TEMP/c"; mkdir -p "$C"

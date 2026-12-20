@@ -8,6 +8,8 @@
 .demo-banner b { color: #fff; }
 .demo-banner a { color: #93c5fd; font-weight: 600; }
 body { padding-bottom: 44px; }
+/* Sabit bant kenar çubuğunun altındaki dil düğmesini örtmesin */
+@media (min-width: 701px) { .sidebar { padding-bottom: 56px; } }
 #closeBtn { display: none; }
 .demo-overlay {
   position: fixed; inset: 0; z-index: 100; display: grid; place-items: center;

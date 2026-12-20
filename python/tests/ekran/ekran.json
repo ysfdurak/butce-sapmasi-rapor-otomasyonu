@@ -1,0 +1,152 @@
+{
+ "_not": "Ortak ekran testi (ysfdurak.com/sablonlar/ekran-testleri). test.yml › ekran işi yerel uygulamayı başlatır, adresteki anahtarı 'yol'a yazar. Karar 19 Aralık 2026: sapma kartında yön sözcüğü (Aleyhte/Lehte) sayının işaretiyle tutarlı.",
+ "yol": "",
+ "diller": {
+  "tr": "&lang=tr",
+  "en": "&lang=en"
+ },
+ "bekle_ms": 2500,
+ "sure_asimi_ms": 15000,
+ "duzen": [
+  {
+   "ad": "genel",
+   "adimlar": [
+    {
+     "tikla": "#nav [data-page=\"general\"]"
+    },
+    {
+     "bekle": 700
+    }
+   ]
+  },
+  {
+   "ad": "personel",
+   "adimlar": [
+    {
+     "tikla": "#nav [data-page=\"staff\"]"
+    },
+    {
+     "bekle": 700
+    }
+   ]
+  },
+  {
+   "ad": "işlem adedi",
+   "adimlar": [
+    {
+     "tikla": "#nav [data-page=\"transactions\"]"
+    },
+    {
+     "bekle": 700
+    }
+   ]
+  },
+  {
+   "ad": "detay",
+   "adimlar": [
+    {
+     "tikla": "#nav [data-page=\"detail\"]"
+    },
+    {
+     "bekle": 700
+    }
+   ]
+  },
+  {
+   "ad": "bölüm",
+   "adimlar": [
+    {
+     "tikla": "#nav [data-page=\"departments\"]"
+    },
+    {
+     "bekle": 700
+    }
+   ]
+  },
+  {
+   "ad": "birim maliyet",
+   "adimlar": [
+    {
+     "tikla": "#nav [data-page=\"unit\"]"
+    },
+    {
+     "bekle": 700
+    }
+   ]
+  },
+  {
+   "ad": "öncelikler",
+   "adimlar": [
+    {
+     "tikla": "#nav [data-page=\"priority\"]"
+    },
+    {
+     "bekle": 700
+    }
+   ]
+  },
+  {
+   "ad": "çalışma merkezi",
+   "adimlar": [
+    {
+     "tikla": "#workspaceBtn"
+    },
+    {
+     "bekle": 700
+    }
+   ]
+  },
+  {
+   "ad": "kaynaklar",
+   "adimlar": [
+    {
+     "tikla": "#sourceBtn"
+    },
+    {
+     "bekle": 700
+    }
+   ]
+  }
+ ],
+ "dil": [
+  {
+   "ad": "Genel durum",
+   "bekle": 500,
+   "yoksay": [
+    "\\b20[23]\\d\\b"
+   ]
+  }
+ ],
+ "rastgele": [
+  {
+   "ad": "Filtre değişimi: sapma kartında yön sözcüğü",
+   "adet": 8,
+   "eylemler": [
+    {
+     "ad": "filtrede bir kutuyu değiştir",
+     "js": "async () => { const ac = [...document.querySelectorAll('button')].find(x => /^Filtreleri aç/.test(x.innerText.trim())); if (ac) { ac.click(); await new Promise(r => setTimeout(r, 300)); }\n const k = [...document.querySelectorAll('input[type=checkbox]')].filter(e => e.offsetParent && /^(\\d\\d [A-ZÇĞİÖŞÜ]|Mal Kabul|Depolama|Sevkiyat|Operasyon Destek|Kuzey Kampüs|Güney Kampüs)/.test(e.closest('label')?.innerText || ''));\n if (!k.length) throw new Error('filtre yok'); const e = k[window.__r(k.length)]; e.click(); await new Promise(r => setTimeout(r, 1800)); return e.closest('label').innerText.trim(); }"
+    }
+   ],
+   "kurallar": [
+    {
+     "ad": "Bütçe − gerçekleşen kartında yön sözcüğü işaretle tutarlı",
+     "js": "async () => { const c = [...document.querySelectorAll('.card')].find(x => x.querySelector('.card-label')?.innerText.trim() === 'Bütçe − gerçekleşen'); if (!c) return true;\n const v = c.querySelector('.card-value'), t = (v.childNodes[0]?.textContent || '').trim(), n = Number(t.replace(/\\./g, '').replace(',', '.').replace('−', '-')), d = v.querySelector('.card-dir')?.textContent || '';\n const bek = !Number.isFinite(n) || n === 0 ? '' : n < 0 ? 'Aleyhte' : 'Lehte'; return d === bek || `fark ${t}, yön \"${d}\" (beklenen \"${bek}\")`; }"
+    }
+   ]
+  }
+ ],
+ "yok": {
+  "esit": "Kart, grafik ve rapor toplamları Python testlerinde (test_dashboard › CalculationTests, rapor hücreleri) karşılaştırılır.",
+  "gecersiz": "Elle sayı alanı yalnız grafik dikey aralığı; boş/eksi değer tools/demo_tarayici_test.py'de.",
+  "taslak": "Yorum ve seçimlerin yenilemede kalması tools/demo_tarayici_test.py'de (Yenileme).",
+  "bos": "Kaydedilen form yok; seçimler kaydet düğmesiyle saklanır (demo_tarayici_test.py).",
+  "dosya": "Excel raporu Python'da üretilir; hücre değerleri ve sayı biçimleri test_dashboard.py ve test_sonuc.py'de denetlenir.",
+  "iki_sekme": "Veri sunucuda (yerel Python servisi): yorumlar bölüm + kalem başına tek tek kaydedilir (note API), sekme bütün durumu yazmaz; 'Seçimi kaydet' bilerek son kaydedilen seçimi saklar."
+ },
+ "duzen_haric": ".sr-only",
+ "kayma": {
+  "bekle": "#content .panel",
+  "lcp": 4500,
+  "gerekce": "Yerel uygulama (127.0.0.1): ilk sonuç paneli Python servisinin hesabını bekler; telefonda yavaş ağ benzetimiyle 2,8–3,6 sn (yerel ağda istek gecikmesi yok). CLS sınırı varsayılan."
+ }
+}

@@ -174,7 +174,9 @@ class ReportOutputTests(unittest.TestCase):
         self.assertAlmostEqual(sum(r[7] for r in data), 3449383390.31, places=2)
         pano = book["Pano"]
         self.assertEqual([pano.cell(r, 2).value for r in (4, 5, 6)], ["Tümü"] * 3)
-        self.assertTrue(pano["E4"].value.startswith("=SUMIFS('_Pano Veri'!$H$2:$H$3121"))
+        # 16 Aralık 2026: düz SUMIFS eksik ayı 0 sayıp kısmi toplam gösteriyordu; artık boş hücre varsa sonuç boş.
+        self.assertIn("SUMIFS('_Pano Veri'!$H$2:$H$3121", pano["E4"].value)
+        self.assertTrue(pano["E4"].value.startswith("=IF(OR(COUNTIFS("))
         self.assertEqual(len(pano._charts), 2)
         self.assertTrue(book.calculation.fullCalcOnLoad)
 
