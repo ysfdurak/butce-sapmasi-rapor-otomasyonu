@@ -121,11 +121,7 @@ class Application:
     def meta(self):
         meta = self.data.meta()
         meta["startupNotice"] = self.startup_notice
-        meta["savedFilters"] = configuration.reconcile_selection(
-            self.preference("filters", None),
-            self.preference("filterOptions", meta["options"]),
-            meta["options"],
-        )
+        meta["savedFilters"] = self.saved_filters(meta["options"])
         try:
             meta["configuration"] = configuration.preview(self.data.settings)
         except Exception as error:
@@ -143,6 +139,24 @@ class Application:
         meta["mappingReview"] = self.workspace.review()
         meta["output"] = self.preference("output", str(BASE / "ciktilar"))
         return meta
+
+    def saved_filters(self, options):
+        return configuration.reconcile_selection(
+            self.preference("filters", None),
+            self.preference("filterOptions", options),
+            options,
+        )
+
+    def opening_query(self):
+        """Açılış seçimi ve sonucu: kayıtlı seçim hesaplanabiliyorsa o, değilse varsayılan (boş seçim; web/app.js init ile
+        aynı kural). Arayüz bunu meta'yı beklemeden ister (web/ilk.js); seçim sonuçla birlikte döner."""
+        saved = self.saved_filters(self.data.meta()["options"])
+        if saved:
+            try:
+                return saved, self.query(saved)
+            except Exception:
+                pass
+        return None, self.query({})
 
     def query(self, state):
         data = self.data
@@ -357,6 +371,14 @@ class Application:
         return dict(job)
 
 
+def ilk_ekran_ozeti(result):
+    """Açılışın ilk ekranı (Genel durum) için hafif sorgu sonucu: öncelik listesinin ilk 3 satırı ve toplam sayısı, doğrulama
+    tablosu yok (~110 KB yerine ~30 KB). Arayüz tam sonucu hemen arkadan ister (web/app.js refresh). Telefonda yavaş ağda
+    ilk panel tam sonucu bekleyince ~3,1 sn sonra çiziliyordu (ortak ekran testi, kayma; 21 Aralık 2026)."""
+    priority = result["priority"]
+    return {**result, "priority": {**priority, "rows": priority["rows"][:3], "toplam": len(priority["rows"])}, "audit": None, "ozet": True}
+
+
 class Server(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = False
@@ -427,7 +449,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.authorized():
             return self.send(403, {"error": "Yerel uygulamayı Baslat.bat ile açın."})
         try:
-            static = {"/": "index.html", "/app.js": "app.js", "/dosyalar.js": "dosyalar.js", "/style.css": "style.css", "/i18n.js": "i18n.js", "/i18n-en.js": "i18n-en.js", "/geri-bildirim.js": "geri-bildirim.js"}
+            static = {"/": "index.html", "/app.js": "app.js", "/dosyalar.js": "dosyalar.js", "/style.css": "style.css", "/i18n.js": "i18n.js", "/i18n-en.js": "i18n-en.js", "/ilk.js": "ilk.js", "/geri-bildirim.js": "geri-bildirim.js"}
             if path.path in static:
                 name = static[path.path]
                 kind = {"html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8"}[name.rsplit(".", 1)[1]]
@@ -472,7 +494,13 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(args, dict):
                 raise ValueError("İstek nesne olmalı.")
             if path == "/api/query":
-                return self.send(200, app.query(args))
+                ozet = args.pop("ozet", None) is True
+                if args.pop("acilis", None) is True:
+                    secim, result = app.opening_query()
+                    result = {**result, "acilisSecimi": secim}
+                else:
+                    result = app.query(args)
+                return self.send(200, ilk_ekran_ozeti(result) if ozet else result)
             if path == "/api/save-selection":
                 app.data.selection(args)
                 options = app.data.meta()["options"]

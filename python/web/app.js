@@ -140,13 +140,15 @@ function toast(text) {
   clearTimeout(timer);
   timer = setTimeout(() => ($("#toast").hidden = true), 6500);
 }
-async function api(path, args) {
-  const r = await fetch(
-    "/api/" + path,
-    args === undefined
-      ? {}
-      : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(args) },
-  );
+// istek: önceden başlatılmış yanıt sözü (açılışta ilk.js /api/meta'yı app.js'i beklemeden ister); yanıt aynı yoldan işlenir.
+async function api(path, args, istek) {
+  const r = await (istek ||
+    fetch(
+      "/api/" + path,
+      args === undefined
+        ? {}
+        : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(args) },
+    ));
   let value;
   try {
     value = await r.json();
@@ -251,15 +253,25 @@ function schedule() {
   clearTimeout(queryTimer);
   queryTimer = setTimeout(refresh, 100);
 }
-async function refresh() {
+// Açılışta ilk ekran (Genel durum) hafif sonuçla çizilir: öncelik listesinin ilk 3 satırı ve toplamı, doğrulama yok
+// (sunucu: app.ilk_ekran_ozeti; ~110 KB yerine ~30 KB). Tam sonuç hemen arkadan iner (tamVeri); başka sayfa ya da doğrulama
+// penceresi açılırsa onu bekler. Telefonda yavaş ağda ilk panel ~3,1 sn sonra çiziliyordu (ortak ekran testi, 21 Aralık 2026).
+let tamVeri = null;
+async function refresh(ozet = false, hazir = null) {
   const seq = ++querySeq;
   document.body.classList.add("loading");
   $("#status").textContent = "Seçim hesaplanıyor…";
   try {
-    const result = await api("query", state);
+    const result = hazir || (await api("query", ozet ? { ...state, ozet: true } : state));
     if (seq !== querySeq) return;
     data = result;
     trendBounds = null;
+    if (data.ozet)
+      tamVeri = api("query", state).then((tam) => {
+        if (seq !== querySeq) return;
+        data = tam;
+        if (page !== "general") render(); // Genel durum iki sonuçla aynı çizilir
+      });
     render();
     $("#status").textContent = "Güncel";
   } catch (e) {
@@ -272,6 +284,12 @@ async function refresh() {
   }
 }
 function render() {
+  if (data?.ozet && page !== "general") {
+    // Hafif sonuçta yalnız Genel durum var: tam sonuç gelince bu sayfa çizilir
+    $("#content").innerHTML = `<p class="control-note">Seçim hesaplanıyor…</p>`;
+    tamVeri?.catch((e) => toast(e.message));
+    return;
+  }
   keepFocus(draw);
 }
 function draw() {
@@ -496,7 +514,7 @@ function topThree() {
   const p = data.priority,
     sel = data.selection,
     ready = sel.years.length === 1 && sel.years[0] === meta.budgetYear,
-    head = `<div class="panel-head"><div><h3>En büyük 3 bütçe aşımı</h3><div class="panel-subtitle">Etkin dönem: ${esc(periodText(sel.years, sel.months))} · ${sel.departments.length} bölüm · bölüm–alt gider bazında · ${esc(basisText())}</div></div>${ready && p.rows.length ? `<button data-page="priority">Tüm aşımlar (${fmt(p.rows.length, 0)}) →</button>` : ""}</div>`;
+    head = `<div class="panel-head"><div><h3>En büyük 3 bütçe aşımı</h3><div class="panel-subtitle">Etkin dönem: ${esc(periodText(sel.years, sel.months))} · ${sel.departments.length} bölüm · bölüm–alt gider bazında · ${esc(basisText())}</div></div>${ready && p.rows.length ? `<button data-page="priority">Tüm aşımlar (${fmt(p.toplam ?? p.rows.length, 0)}) →</button>` : ""}</div>`;
   if (!ready)
     return `<section class="panel top3">${head}<p class="control-note">Sıralama yalnız bütçe yılı (${meta.budgetYear}) tek başına seçiliyken hesaplanır.</p></section>`;
   const gap = p.incomplete ? `<p class="control-note">${esc(rankingGap(p))}</p>` : "";
@@ -1020,7 +1038,15 @@ async function pollJob(kind, args) {
     return result;
   }
 }
-function showAudit() {
+async function showAudit() {
+  if (data.ozet) {
+    try {
+      await tamVeri;
+    } catch (e) {
+      return toast(e.message);
+    }
+    if (data.ozet) return;
+  }
   const a = data.audit;
   showModal(
     "Doğrulama ve revizyonlar",
@@ -1826,7 +1852,11 @@ function carriedView() {
 }
 async function init() {
   try {
-    meta = await api("meta");
+    // Açılıştaki meta ve ilk sorgu app.js inerken başladı (ilk.js); yalnız bir kez kullanılır
+    const erken = window.BUTCE_META,
+      acilis = window.BUTCE_ACILIS;
+    window.BUTCE_META = window.BUTCE_ACILIS = null;
+    meta = await api("meta", undefined, erken);
     defaults();
     const carried = carriedView();
     if (carried && pages.some((p) => p[0] === carried.page)) {
@@ -1834,7 +1864,16 @@ async function init() {
       staffMode = carried.staffMode;
       departmentMode = carried.departmentMode;
     }
-    if (carried?.state || meta.savedFilters) {
+    // Sunucu açılış seçimini aşağıdaki kuralla seçti (kayıtlı seçim hesaplanabiliyorsa o, değilse varsayılan): app.opening_query
+    let hazir = null;
+    if (acilis && !carried)
+      try {
+        hazir = await api("query", undefined, acilis);
+        if (hazir.acilisSecimi) state = hazir.acilisSecimi;
+      } catch {
+        hazir = null;
+      }
+    if (!hazir && (carried?.state || meta.savedFilters)) {
       const saved = carried?.state || meta.savedFilters;
       try {
         await api("query", saved);
@@ -1844,7 +1883,7 @@ async function init() {
       }
     }
     buildFilters();
-    await refresh();
+    await refresh(true, hazir);
   } catch (e) {
     $("#content").innerHTML = empty(e.message);
     toast(e.message);

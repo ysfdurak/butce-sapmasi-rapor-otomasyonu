@@ -46,7 +46,7 @@ class ArayuzDiliTests(unittest.TestCase):
 
     def test_dil_dosyalari_sunulur(self):
         cookie = "butce_session=" + self.app.token
-        for path in ("/i18n.js", "/i18n-en.js"):
+        for path in ("/i18n.js", "/i18n-en.js", "/ilk.js"):
             r, body = self.get(path, cookie)
             self.assertEqual(r.status, 200, path)
             self.assertTrue(r.getheader("Content-Type").startswith("text/javascript"), path)
