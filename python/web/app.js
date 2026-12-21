@@ -260,20 +260,32 @@ let tamVeri = null;
 async function refresh(ozet = false, hazir = null) {
   const seq = ++querySeq;
   document.body.classList.add("loading");
+  document.body.classList.remove("tam-bekleniyor");
   $("#status").textContent = "Seçim hesaplanıyor…";
   try {
     const result = hazir || (await api("query", ozet ? { ...state, ozet: true } : state));
     if (seq !== querySeq) return;
     data = result;
     trendBounds = null;
-    if (data.ozet)
+    if (data.ozet) {
+      // Tam sonuç inene kadar durum "hesaplanıyor" kalır; body.tam-bekleniyor (görünüşü değiştirmez) testler içindir
+      document.body.classList.add("tam-bekleniyor");
       tamVeri = api("query", state).then((tam) => {
         if (seq !== querySeq) return;
         data = tam;
+        $("#status").textContent = "Güncel";
         if (page !== "general") render(); // Genel durum iki sonuçla aynı çizilir
       });
+      tamVeri
+        .catch(() => {
+          if (seq === querySeq) $("#status").textContent = "Hesaplanamadı";
+        })
+        .finally(() => {
+          if (seq === querySeq) document.body.classList.remove("tam-bekleniyor");
+        });
+    }
     render();
-    $("#status").textContent = "Güncel";
+    if (!data.ozet) $("#status").textContent = "Güncel";
   } catch (e) {
     if (seq === querySeq) {
       toast(e.message);
