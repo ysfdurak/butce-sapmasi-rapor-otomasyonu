@@ -145,8 +145,6 @@
  },
  "duzen_haric": ".sr-only",
  "kayma": {
-  "bekle": "#content .panel",
-  "lcp": 4500,
-  "gerekce": "Yerel uygulama (127.0.0.1): ilk sonuç paneli Python servisinin hesabını bekler; telefonda yavaş ağ benzetimiyle 2,8–3,6 sn (yerel ağda istek gecikmesi yok). CLS sınırı varsayılan."
+  "bekle": "#content .panel"
  }
 }

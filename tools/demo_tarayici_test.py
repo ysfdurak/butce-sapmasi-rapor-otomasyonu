@@ -66,6 +66,8 @@ class Demo:
     def hazir(self):
         self.p.wait_for_selector(".top3, .cards", state="attached")
         bekle(self.p, "!document.body.classList.contains('loading')")
+        # Açılışta ilk ekran hafif sonuçla çizilir, tam sonuç arkadan iner (python/web/app.js refresh)
+        bekle(self.p, "!document.body.classList.contains('tam-bekleniyor')")
 
     def metin(self, secici="#content"):
         return self.p.locator(secici).inner_text()

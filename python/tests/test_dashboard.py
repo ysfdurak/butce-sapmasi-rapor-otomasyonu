@@ -327,6 +327,23 @@ class HTTPTests(unittest.TestCase):
         with self.request("/api/meta") as r:
             self.assertEqual(json.load(r)["savedFilters"], state)
 
+    def test_opening_query_is_light_and_matches_full(self):
+        # Açılışın hafif sorgusu (web/ilk.js, app.ilk_ekran_ozeti): seçimi sunucu kurar, ilk ekranın gerektirdiği kadar döner
+        with self.request("/api/meta") as r:
+            saved = json.load(r)["savedFilters"]
+        with self.request("/api/query", {"ozet": True, "acilis": True}) as r:
+            ozet = json.load(r)
+        with self.request("/api/query", saved or {}) as r:
+            tam = json.load(r)
+        self.assertEqual(ozet["acilisSecimi"], saved)
+        self.assertTrue(ozet["ozet"])
+        self.assertIsNone(ozet["audit"])
+        self.assertEqual(ozet["priority"]["rows"], tam["priority"]["rows"][:3])
+        self.assertEqual(ozet["priority"]["toplam"], len(tam["priority"]["rows"]))
+        for key in ("general", "selection", "staff", "transactions", "detail", "departments", "unit"):
+            self.assertEqual(ozet[key], tam[key], key)
+        self.assertLess(len(json.dumps(ozet)), len(json.dumps(tam)) / 2)
+
     def test_failed_load_preserves_dataset(self):
         old = self.app.data
         self.app.start_job("load", {"settings": "__missing__.xlsx", "closing": [2027, 1]})
