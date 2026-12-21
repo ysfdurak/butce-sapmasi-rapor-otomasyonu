@@ -3,17 +3,16 @@
 Birim testlerinin göremediği akışlar: pencere içi ilerleme ve hata, sayfa yenileme ve dil değişiminde kayıtların
 korunması, eksik kaynakta ekran metinleri, Escape ile kapanan açıklama penceresi.
 
-    python tools/demo_tarayici_test.py                      # Pyodide CDN'den
-    python tools/demo_tarayici_test.py --pyodide KLASOR     # npm "pyodide" paketinin kopyası (CI böyle çalışır)
+    python tools/demo_tarayici_test.py                      # Pyodide demo/pyodide/ altından, dış ağ kapalı
     python tools/demo_tarayici_test.py --bolum telefon      # yalnız bir bölüm
 
-KLASOR'daki sürüm demo/worker.js'teki CDN sürümüyle aynı olmalı; farklıysa deneme başlamaz.
+Sayfanın kendi adresi dışındaki her istek engellenir: demo dış ağa bağımlı kalırsa deneme açılmaz.
 """
 
 import argparse
 import functools
 import http.server
-import json
+import re
 import shutil
 import sys
 import tempfile
@@ -25,7 +24,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-PYODIDE_CDN = "https://cdn.jsdelivr.net/npm/pyodide@"  # dışarıya giden tek istek; ölçüm ve bağlantılar kapatılır
+WORKER_CSP = re.search(r"^/demo/worker\.js\n  Content-Security-Policy: (.+)$", (ROOT / "_headers").read_text(encoding="utf-8"), re.M)[1]
 ORNEK = ROOT / "python" / "ornek"
 sonuclar = []
 
@@ -48,6 +47,11 @@ def sunucu(kok, port):
     class Sessiz(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a):
             pass
+
+        def end_headers(self):   # canlıdaki _headers kuralı
+            if self.path.split("?")[0] == "/demo/worker.js":
+                self.send_header("Content-Security-Policy", WORKER_CSP)
+            super().end_headers()
 
     s = http.server.ThreadingHTTPServer(("127.0.0.1", port), functools.partial(Sessiz, directory=str(kok)))
     threading.Thread(target=s.serve_forever, daemon=True).start()
@@ -429,12 +433,22 @@ def eksik(d, gecici):
     kontrol("okunamayan dosya adıyla yazılır, diğerleri okunur", "12/12 bölüm okundu." in sonuc and "Dosya okunamadı: Ekim 2026 - Dosya 6.xlsx" in sonuc, sonuc)
 
 
+def guvenlik(d):
+    """Bağlantıyla verilen adresten kod yüklenmez (Aralık 2026: ?pyodide=… her adresi kabul ediyordu)."""
+    istekler = []
+    d.p.on("request", lambda r: istekler.append(r.url))
+    d.adres += "&pyodide=https://kotu.example/"
+    d.ac()
+    dis = [u for u in istekler if "kotu.example" in u.split("?")[0]]
+    kontrol("bağlantıdaki yabancı motor adresi yok sayılır, demo açılır", not dis, dis)
+    kontrol("Python motoru kendi adresimizden gelir", any("/demo/pyodide/" in u and u.endswith(".wasm") for u in istekler))
+
+
 def main():
     a = argparse.ArgumentParser()
-    a.add_argument("--pyodide", type=Path, help="yerel Pyodide klasörü (yoksa CDN)")
     a.add_argument("--port", type=int, default=0)
     a.add_argument("--gorsel", type=Path, help="yarıda kalan bölümün ekran görüntüsü bu klasöre yazılır")
-    a.add_argument("--bolum", action="append", choices=["örnek", "ekran", "eksik", "telefon"], help="yalnız bu bölüm")
+    a.add_argument("--bolum", action="append", choices=["örnek", "ekran", "eksik", "guvenlik", "telefon"], help="yalnız bu bölüm")
     a = a.parse_args()
     with tempfile.TemporaryDirectory() as t, sync_playwright() as pw:
         t = Path(t)
@@ -442,14 +456,9 @@ def main():
         kok.mkdir()
         for ad in ("demo", "python"):
             (kok / ad).symlink_to(ROOT / ad)
-        if a.pyodide:
-            surum = json.loads((a.pyodide / "package.json").read_text(encoding="utf-8"))["version"]
-            if f"{PYODIDE_CDN}{surum}/" not in (ROOT / "demo/worker.js").read_text(encoding="utf-8"):
-                sys.exit(f"Yerel Pyodide {surum}, demo/worker.js'teki sürümden farklı.")
-            (kok / "pyodide").symlink_to(a.pyodide.resolve())
         s = sunucu(kok, a.port)
         taban = f"http://localhost:{s.server_port}/"
-        adres = taban + "demo/?" + (f"pyodide={taban}pyodide/" if a.pyodide else "x=1")
+        adres = taban + "demo/?x=1"
         tarayici = pw.chromium.launch()
         try:
             soru = {"cevap": True, "sayi": 0}
@@ -463,6 +472,7 @@ def main():
                 ("örnek", {"width": 1280, "height": 900}, (lambda d: temel(d, soru), ingilizce, sekme)),
                 ("ekran", {"width": 1280, "height": 900}, (lambda d: d.ac(), klavye, genislik)),
                 ("eksik", {"width": 1280, "height": 900}, (lambda d: eksik(d, t),)),
+                ("guvenlik", {"width": 1280, "height": 900}, (guvenlik,)),
                 ("telefon", {"width": 390, "height": 844}, (telefon,)),
             )
             for bolum, boyut, adimlar in bolumler:
@@ -470,7 +480,7 @@ def main():
                     continue
                 print(f"== {bolum}", flush=True)
                 baglam = tarayici.new_context(viewport=boyut)
-                baglam.route(lambda url: not url.startswith((taban, PYODIDE_CDN)), lambda yol: yol.abort())
+                baglam.route(lambda url: not url.startswith(taban), lambda yol: yol.abort())
                 sayfa = baglam.new_page()
                 sayfa.on("dialog", iletisim)
                 sayfa.on("pageerror", lambda e: hatalar.append(str(e)))

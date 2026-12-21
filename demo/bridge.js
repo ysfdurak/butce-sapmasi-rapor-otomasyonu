@@ -21,13 +21,12 @@
   };
 
   // Ham hata metni (ör. "Failed to fetch dynamically imported module: https://cdn…") kullanıcıya ne yapacağını söylemez.
-  // Kurum ağları cdn.jsdelivr.net'i sık engeller; o durumda tam sürümü önerir (Aralık 2026 ajan bulgusu).
   function hataMetni(ham) {
     const en = (document.documentElement.lang || "").startsWith("en");
     if (/fetch|import|network|load failed|cdn\./i.test(ham || "")) {
       return en
-        ? "The demo could not start: the Python engine (Pyodide) could not be downloaded. Your network may block cdn.jsdelivr.net. On a company network, download the full version and run it on your computer."
-        : "Demo başlatılamadı: Python motoru (Pyodide) indirilemedi. Ağınız cdn.jsdelivr.net adresini engelliyor olabilir. Kurum ağındaysanız tam sürümü indirip bilgisayarınızda çalıştırın.";
+        ? "The demo could not start: the Python engine (Pyodide) could not be downloaded. Check your connection and reload the page. If it keeps failing, download the full version and run it on your computer."
+        : "Demo başlatılamadı: Python motoru (Pyodide) indirilemedi. Bağlantınızı kontrol edip sayfayı yenileyin. Sorun sürerse tam sürümü indirip bilgisayarınızda çalıştırın.";
     }
     return (en ? "The demo could not start: " : "Demo başlatılamadı: ") + (ham || (en ? "your browser is not supported" : "tarayıcı desteklemiyor"));
   }
@@ -72,7 +71,6 @@
   async function baslat() {
     if (worker) return;
     const q = new URLSearchParams();
-    if (params.get("pyodide")) q.set("pyodide", params.get("pyodide"));
     const o = await oturum();
     if (o) {
       q.set("oturum", o.id);

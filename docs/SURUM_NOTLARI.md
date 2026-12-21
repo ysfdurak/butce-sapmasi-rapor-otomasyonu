@@ -2,6 +2,8 @@
 
 ## Yayınlanmamış — 19 Aralık 2026 (kullanıcı kararları)
 
+- **Güvenlik, yalnız tarayıcı demosu (22 Aralık 2026):** Python motorunun adresi demo bağlantısından değiştirilebiliyordu; seçenek kaldırıldı, motor yalnız demonun kendi adresinden yüklenir; worker'ın kendi güvenlik başlığı (`_headers`) da dış adresten kod yüklemeyi engeller. Python, Power Query ve makro sürümleri etkilenmez.
+- **Demo kurum ağında da açılıyor:** Python motoru cdn.jsdelivr.net yerine demonun kendi adresinden gelir (`demo/pyodide/`). **Koruma:** `tools/demo_tarayici_test.py` dış adresleri kapatarak koşar.
 - **Sapmanın yönü ekranda yazılı:** Genel durumdaki "Bütçe − gerçekleşen" ve "Bütçe sapma oranı" kartlarında sayının yanında **Aleyhte** (bütçe aşıldı) ya da **Lehte** (bütçenin altında) yazar (İngilizce: Unfavourable / Favourable). Ekrandaki fark eski sayfa ve makroyla uyum için "Bütçe − gerçekleşen" kalır; raporun "Gerçekleşen − bütçe" sayısıyla işaret farkı artık yön sözcüğüyle okunur. Ekranda 0,00 görünen fark yönsüzdür; işlem adedi kartlarında yön sözcüğü yoktur.
 - **Tekerlek sayıyı değiştirmiyor:** Kapanış yılı/ayı ve grafik dikey aralığı alanı seçiliyken sayfa tekerlekle kaydırılınca değer değişiyordu (2026 → 2025); artık alan bırakılır, sayfa kayar.
 - **Ortak ekran testi her PR'da:** `python/tests/ekran/ekran.json` (dokuz ekran TR/EN telefon ve bilgisayar düzeni, TR/EN sayı eşitliği, filtre değiştirildikçe yön sözcüğünün işaretle tutarlılığı) `test.yml` › `ekran` işinde koşar.
