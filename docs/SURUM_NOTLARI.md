@@ -1,5 +1,12 @@
 # Sürüm notları
 
+## Yayımlanmamış (makro 5.10.3)
+
+5.10.0 makro paketi 22 Aralık 2026'da gerçek Excel'de denendi: 15 modül derlendi, sentetik test 188/188, 5 rapor 36 saniyede, toplamlar ve Kalem Ayrıntısı beklenenle birebir.
+
+- **Grafik ekseni okunur (makro):** Türkçe bölge ayarlı Excel'de Pano grafiğinin ekseni "450000000,000" yazıyordu; artık "450.000.000". **Koruma:** `tools/vba_araclari.py` grafik biçiminde sabit ayraç görünce durur.
+- **Grafik başlığı ve göstergesi çizimin üstüne binmez (Python raporu, Power Query şablonu).** **Koruma:** `python/tests/test_grafik_yerlesimi.py`.
+
 ## V5.10.0 paketine giren son değişiklikler — 22 Aralık 2026'da yayımlandı
 
 - **Güvenlik, yalnız tarayıcı demosu (22 Aralık 2026):** Python motorunun adresi demo bağlantısından değiştirilebiliyordu; seçenek kaldırıldı, motor yalnız demonun kendi adresinden yüklenir; worker'ın kendi güvenlik başlığı (`_headers`) da dış adresten kod yüklemeyi engeller. Python, Power Query ve makro sürümleri etkilenmez.
