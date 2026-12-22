@@ -2,6 +2,7 @@ name: Testler
 
 on:
   push:
+    branches: [main]   # dal gönderimi PR koşusuyla aynı testi ikinci kez koşuyordu (22 Aralık 2026)
   pull_request:
 
 # İş akışı yalnızca kodu okur ve yapıt yükler; GITHUB_TOKEN'a yazma yetkisi verilmez.
