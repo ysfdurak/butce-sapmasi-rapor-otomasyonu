@@ -1,8 +1,9 @@
 /* Modül worker'ı. Tarayıcı demosu: Python uygulamasını Pyodide ile bu sekmede çalıştırır.
    Dosyalar hiçbir sunucuya gönderilmez. */
-const PYODIDE_URL =
-  new URL(self.location.href).searchParams.get("pyodide") ||
-  "https://cdn.jsdelivr.net/npm/pyodide@314.0.7/";
+// Motor kendi adresimizden gelir ve adres dışarıdan değiştirilemez: önceden ?pyodide=… ile verilen her adresten
+// kod çalışıyordu (hazırlanmış bir bağlantı, demoya yüklenen dosyaları okuyabilirdi; Aralık 2026).
+const PYODIDE_SURUM = "314.0.7";
+const PYODIDE_URL = new URL("pyodide/" + PYODIDE_SURUM + "/", self.location.href).href;
 const APP_BASE = new URL("../python/", self.location.href).href;
 
 // Sekme oturumu (bridge.js): değişen dosyalar IndexedDB'de tutulur, sayfa yenilenince geri yüklenir.
