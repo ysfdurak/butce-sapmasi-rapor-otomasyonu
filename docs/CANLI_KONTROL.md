@@ -2,6 +2,8 @@
 
 Kutular Windows'ta kullanıcı tarafından işaretlenmek üzere bilerek boştur. Örnek `Ayarlar.xlsx`, Ekim 2026 kapanışı ve Ocak–Ekim aylarıyla deneyin; beklenen değerler [Başlangıç](BASLANGIC.md#beklenen-demo-değerleri) sayfasındadır.
 
+> **Örnek veri 22 Aralık 2026'da gerçek enflasyona göre yenilendi.** 2026 tutarları aynıdır; 2020–2025 gider, ciro ve endeks değişti. Aşağıdaki tarihli kayıtlarda geçen önceki yıl tutarı (3.004.130.754,88) ile birim maliyet iyileşmesi (−%1,52, yalnız Giriş −%0,93) eski veriye aittir; yenileri 2.505.942.552,86 TL, −%1,50 ve −%0,90. Makronun sentetik testi yeni beklenen değerlerle gerçek Excel'de henüz koşulmadı.
+
 ## V5 — iki sürüm için ortak
 
 - [x] Rapor klasöründe beş dosya var; her dosya **Yönetici Özeti** sayfasıyla açılıyor ve tek sayfa (yatay) PDF olarak yazdırılabiliyor. *(7 Aralık 2026, Windows Excel makrosuyla üretilen İngilizce rapor, dosyadan denetlendi: 5 dosya, ilk sayfa Executive Summary, yatay ve sayfaya sığdır ayarlı. PDF'e yazdırma elle denenmedi.)*

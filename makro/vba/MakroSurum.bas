@@ -339,10 +339,10 @@ Public Sub WriteChange(ByVal wb As Workbook, ByVal scope As Object, ByVal genera
         ws.Range("A2").Value2 = "Ocak kapanışında önceki ay farklı yılın bütçesidir; karşılaştırma yapılmaz."
     End If
     ws.Range("A1").Font.Bold = True: ws.Range("A1").Font.Size = 14
-    RowValues ws, 4, Joined(Array("Bölüm / müdürlük / direktörlük", "Satır türü"), Joined(Months3(), Array("Toplam değişim (TL)", "Önceki yıl bütçesi", "Güncel yıl bütçesi")))
+    RowValues ws, 4, Joined(Array("Bölüm / müdürlük / direktörlük", "Satır türü"), Joined(Months3(), Array("Toplam değişim (TL)", "Önceki ay dosyasındaki yıllık bütçe", "Kapanış dosyasındaki yıllık bütçe")))
     Header ws.Range("A4:Q4")
     ws.Cells(3, 21).Value2 = "Bütçesi değişen kalemler": ws.Cells(3, 21).Font.Bold = True
-    RowValues ws, 4, Joined(Array("Müdürlük", "Bölüm", "Gider kodu", "Gider kalemi", "Değişen ay", "Önceki yıl bütçesi (TL)", "Güncel yıl bütçesi (TL)", "Değişim (TL)"), Months3()), 21
+    RowValues ws, 4, Joined(Array("Müdürlük", "Bölüm", "Gider kodu", "Gider kalemi", "Değişen ay sayısı", "Önceki ay dosyasındaki yıllık bütçe (TL)", "Kapanış dosyasındaki yıllık bütçe (TL)", "Değişim (TL)"), Months3()), 21
     Header ws.Range(ws.Cells(4, 21), ws.Cells(4, 40))
     r = 5
     If CloseMonth > 1 Then
@@ -484,6 +484,7 @@ Public Sub WriteTrend(ByVal wb As Workbook, ByVal scope As Object, ByVal general
     co.Chart.SeriesCollection(1).XValues = ws.Range("C7:N7")
     co.Chart.HasTitle = True: co.Chart.ChartTitle.Text = "Kapsam toplamı: aylık sapma (TL)"
     co.Chart.HasLegend = False
+    co.Chart.Axes(xlValue).TickLabels.NumberFormat = AxisFmt()
 End Sub
 
 ' ---------------------------------------------------------------- Girdi Kaydı

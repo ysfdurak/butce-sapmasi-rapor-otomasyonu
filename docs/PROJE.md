@@ -29,7 +29,7 @@ Projenin merkez belgesi: ne yaptığı, neden böyle kurulduğu, nasıl doğrula
 | **Sürümler** | Python (yerel web arayüzü + Excel raporları), Excel Power Query (makrosuz şablon), Excel VBA (bakım modunda) |
 | **Canlı demo** | https://butce.ysfdurak.com/demo/ (İngilizce: `?lang=en`) |
 | **Depo** | https://github.com/ysfdurak/butce-sapmasi-rapor-otomasyonu |
-| **Sürüm** | 5.9.0 (OPEX/ciro şeridi, makro bakım modu, İngilizce raporlar) |
+| **Sürüm** | 5.10.0 (eksik veride dürüst sonuç, kaybolmayan açıklamalar) |
 | **Boyut** | ~7.200 satır Python, ~6.300 satır VBA (15 modül), iki Power Query sorgusu; 133 Python testi |
 | **Durum** | Sentetik veriyle üç sürüm doğrulandı; gerçek kurum verisiyle pilot yok |
 
@@ -265,6 +265,7 @@ Kısa kart: [MULAKAT.md](MULAKAT.md) (10 soru). Ek olarak:
 - *"Kodu yapay zekâ yazdıysa sen ne yaptın?"* — Sorunu kendi Power BI panomdan getirdim; revize bütçenin aynı hücrede geldiğini, önemlilik eşiğinin tutar VE oran olduğunu, açıklamaların onaysız taşınmaması gerektiğini ben belirledim. Pano ile raporun ayrıştığı hatayı yakalayıp kalıcı test istedim; makroyu Windows'ta deneyip çevrilmeyen düğmeleri buldum.
 - *"Neden doğrudan Power BI değil?"* — Kurumda lisans yok; açıklama toplama ve müdürlük dosyası dağıtımı Power BI'ın işi değil. Veri modeli hazır, lisans gelirse geçilir.
 - *"Üç sürümü eşit tutmak sürdürülebilir mi?"* — Değildi; bu yüzden makroyu dondurdum. Eşitliği el emeğiyle değil, ortak beklenen değerler ve CI karşılaştırmalarıyla koruyorum.
+- *"Örnek verin gerçekçi mi?"* — İlk hâli değildi: fiyatlar yılda %9,5 artıyordu. 22 Aralık 2026'da geçmiş yıllar TÜFE'ye göre yeniden ölçeklendi (`tools/ornek_enflasyon.py`); beklenen değerler Python motorundan yazılıyor (`tools/beklenen_uret.py`) ve test ikisinin ayrışmasını engelliyor. 2026 tutarları bilerek aynı bırakıldı: eski Windows denemeleri geçerli kalsın diye.
 - *"Gerçek veri olmadan nasıl emin oluyorsun?"* — Emin değilim; sentetik veri gerçek dosya düzenini taklit ediyor ama pilot yapılmadı. Belgede açıkça yazıyor.
 
 ## 10. Kendini test et
@@ -326,4 +327,5 @@ Kısa kart: [MULAKAT.md](MULAKAT.md) (10 soru). Ek olarak:
 
 | Tarih | Değişiklik |
 |---|---|
+| 2026-12-16 | V5.10.0: eksik veri ekranda ve raporda adıyla yazılır, açıklamalar kaybolmaz, demo yenilenince kayıtlar durur. |
 | 2026-12-07 | Doküman oluşturuldu (V5.9.0: OPEX/ciro, makro bakım modu, İngilizce sürümler, Windows makro testi). |

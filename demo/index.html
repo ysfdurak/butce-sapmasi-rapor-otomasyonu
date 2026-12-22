@@ -2,7 +2,7 @@
 <html lang="tr">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://olcum.ysfdurak.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net https://olcum.ysfdurak.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://olcum.ysfdurak.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://olcum.ysfdurak.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Bütçe Sapması · Tarayıcı Demosu</title>
     <meta name="description" content="Bütçe sapması ve aylık kapanış raporlama otomasyonunun tarayıcıda çalışan demosu. Sentetik veri; dosyalar sunucuya gönderilmez." />
@@ -45,7 +45,7 @@
       <header>
         <div>
           <div class="eyebrow">OPERASYON & BÜTÇE</div>
-          <h1 id="pageTitle">Genel durum</h1>
+          <h1 id="pageTitle" tabindex="-1">Genel durum</h1>
           <p id="subtitle">Kaynaklar hazırlanıyor…</p>
         </div>
         <div class="toolbar">
@@ -70,7 +70,7 @@
     </main>
     <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
     <div id="toast" role="status" hidden></div>
-    <dialog id="modal">
+    <dialog id="modal" aria-labelledby="modalTitle">
       <div class="modal-head">
         <h2 id="modalTitle"></h2>
         <button id="modalClose" class="icon-button" aria-label="Pencereyi kapat">×</button>

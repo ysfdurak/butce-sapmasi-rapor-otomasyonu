@@ -358,7 +358,7 @@ def butce_trend_senaryosu(gecici):
                                 satirlar(py[sayfa], ilk, sutun))
         ozet_t = {r[0]: r[1] for r in satirlar(tpl["Yönetici Özeti"], 5, [1, 2])}
         ozet_p = {r[0]: r[1] for r in satirlar(py["Yönetici Özeti"], 5, [1, 2])}
-        for k in ("Bütçe değişimi (önceki aya göre)", "Üst üste aleyhte giden kalem"):
+        for k in ("Uyarı sayısı", "Bütçe değişimi (önceki aya göre)", "Üst üste aleyhte giden kalem"):
             a, b = (str(x).replace(",", "").replace(".", "") for x in (ozet_t.get(k), ozet_p.get(k)))
             if a != b:
                 print(f"  Yönetici Özeti · {k}: {ozet_t.get(k)!r} ≠ {ozet_p.get(k)!r}")

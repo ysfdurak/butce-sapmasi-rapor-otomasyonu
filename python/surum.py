@@ -14,6 +14,7 @@ Power Query şablonu (tools/pq_sablon.py) ve VBA (MakroSurum modülü) ile aynı
 
 from datetime import datetime
 from decimal import Decimal
+from zipfile import is_zipfile
 
 ZERO = Decimal(0)
 MONTH_NAMES = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım",
@@ -225,6 +226,8 @@ def input_rows(settings_path, config, closing):
     def info(path, kind, status=None, period=None):
         if not path.is_file():
             return [kind, path.name, None, None, None, "Bulunamadı"]
+        if status in (None, "Okundu") and not is_zipfile(path):
+            status = "Okunamadı"
         stat = path.stat()
         return [kind, path.name, butce.label(period) if period else None, round(stat.st_size / 1024, 1),
                 datetime.fromtimestamp(stat.st_mtime).strftime("%Y-%m-%d %H:%M:%S"), status or "Okundu"]
@@ -245,8 +248,13 @@ def input_rows(settings_path, config, closing):
     return rows
 
 
-def facts(item_rows, has_previous, closing, trend_items, rules, budget_year):
-    """Yönetici Özeti'ne eklenen iki satır: bütçe değişimi ve üst üste aleyhte giden kalem."""
+def facts(item_rows, has_previous, closing, trend_items, rules, budget_year, has_closing=True):
+    """Yönetici Özeti'ne eklenen iki satır: bütçe değişimi ve üst üste aleyhte giden kalem.
+
+    Kapsamdaki hiçbir bölümün kapanış kaynağı yoksa ikisi de "Veri yok"tur; 0 yazmak "sorun yok" diye okunur.
+    """
+    if not has_closing:
+        return "Veri yok", "Veri yok"
     if closing[1] == 1 or not has_previous:
         change = "Karşılaştırma yok (Ocak kapanışı veya önceki ay dosyası yok)"
     else:
@@ -265,6 +273,7 @@ def analysis(settings_path, config, snapshots, compared, closing, layout, months
     changes = change_rows(config, snapshots, closing, layout, names, config["kontrol"]["tolerans"])
     trend = trend_rows(config, compared, closing, layout, names, year, rules)
     previous = (closing[0], closing[1] - 1) if closing[1] > 1 else None
+    has_closing = any((closing, n) in snapshots for n in names)
     has_previous = previous is not None and any((previous, n) in snapshots for n in names)
     return {
         "closing": closing,
@@ -275,7 +284,8 @@ def analysis(settings_path, config, snapshots, compared, closing, layout, months
         "changes": changes,
         "trend": trend,
         "inputs": input_rows(settings_path, config, closing),
-        "facts": facts(changes[1], has_previous, closing, trend[2], rules, budget_year),
+        "facts": facts(changes[1], has_previous, closing, trend[2], rules, budget_year, has_closing),
+        "hasClosing": has_closing,
     }
 
 
@@ -286,7 +296,8 @@ def _money0(value):
 # --------------------------------------------------------------------------- Excel sayfaları
 
 
-def _style(sheet, header_row=1, widths=None):
+def _style(sheet, header_row=1, widths=None, money=()):
+    """Başlık satırı ve sütun genişlikleri. money: tutar sütunları; genişlik verilmezse Excel ### gösterir."""
     from openpyxl.styles import Alignment, Font, PatternFill
 
     for cell in sheet[header_row]:
@@ -294,6 +305,8 @@ def _style(sheet, header_row=1, widths=None):
             cell.fill = PatternFill("solid", fgColor="E7EEF2")
             cell.font = Font(bold=True, color="263746")
             cell.alignment = Alignment(wrap_text=True, vertical="center")
+    for column in money:
+        sheet.column_dimensions[column].width = MONEY_WIDTH
     for column, width in (widths or {}).items():
         sheet.column_dimensions[column].width = width
 
@@ -314,6 +327,7 @@ def _letters(first, count):
 
 
 MONEY = "#,##0.00;-#,##0.00;0.00"
+MONEY_WIDTH = 18  # -9.999.999.999,99 kalın yazıda sığar
 WHOLE = "#,##0;-#,##0;0"
 
 
@@ -347,12 +361,18 @@ def add_budget_tables(book, tables, closing):
             sheet.append(row)
         first = 3 if parent else 2
         _numbers(sheet, 5, _letters(first, 15), MONEY)
-        _style(sheet, 4, {"A": 30, "B": 24 if parent else 15})
+        _style(sheet, 4, {"A": 30, **({"B": 24} if parent else {})}, _letters(first, 15))
         sheet.freeze_panes = sheet.cell(5, first).coordinate
 
 
-def add_change_sheet(book, changes, closing):
+# İki sütun da kapanış yılının bütçesidir; fark, bütçenin okunduğu dosyadadır (önceki ay / bu kapanış).
+PREVIOUS_FILE = "Önceki ay dosyasındaki yıllık bütçe"
+CLOSING_FILE = "Kapanış dosyasındaki yıllık bütçe"
+
+
+def add_change_sheet(book, changes, closing, has_closing=True):
     level_rows, item_rows = changes
+    unchanged = "Bütçe değişmedi" if has_closing else "Veri yok"
     sheet = book.create_sheet("Bütçe Değişimi")
     year, month = closing
     previous = f"{year}-{month - 1:02d}" if month > 1 else ""
@@ -361,30 +381,33 @@ def add_change_sheet(book, changes, closing):
                    "Yalnız bütçesi değişen satırlar. Önceki ay dosyası olmayan bölüm karşılaştırılmaz.")
     months = [m[:3] for m in MONTH_NAMES]
     sheet.append([])
-    header = ["Bölüm / müdürlük / direktörlük", "Satır türü"] + months + ["Toplam değişim (TL)", "Önceki yıl bütçesi",
-                                                                         "Güncel yıl bütçesi"]
-    items_header = ["Müdürlük", "Bölüm", "Gider kodu", "Gider kalemi", "Değişen ay", "Önceki yıl bütçesi (TL)",
-                    "Güncel yıl bütçesi (TL)", "Değişim (TL)"] + months
+    header = ["Bölüm / müdürlük / direktörlük", "Satır türü"] + months + ["Toplam değişim (TL)", PREVIOUS_FILE,
+                                                                         CLOSING_FILE]
+    items_header = ["Müdürlük", "Bölüm", "Gider kodu", "Gider kalemi", "Değişen ay sayısı", PREVIOUS_FILE + " (TL)",
+                    CLOSING_FILE + " (TL)", "Değişim (TL)"] + months
     for i, title in enumerate(header, 1):
         sheet.cell(4, i, title)
     for i, title in enumerate(items_header, 21):
         sheet.cell(4, i, title)
     sheet.cell(3, 21, "Bütçesi değişen kalemler")
     empty = month > 1 and not level_rows
-    for r, row in enumerate(level_rows or ([["Bütçe değişmedi"]] if empty else []), 5):
+    for r, row in enumerate(level_rows or ([[unchanged]] if empty else []), 5):
         for c, value in enumerate(row, 1):
             sheet.cell(r, c, value)
-    for r, row in enumerate(item_rows or ([["Değişen kalem yok"]] if month > 1 and not item_rows else []), 5):
+    for r, row in enumerate(item_rows or ([["Değişen kalem yok" if has_closing else "Veri yok"]] if month > 1 and not item_rows else []), 5):
         for c, value in enumerate(row, 21):
             sheet.cell(r, c, value)
     _numbers(sheet, 5, _letters(3, 15) | _letters(26, 3), MONEY)
     _numbers(sheet, 5, _letters(29, 12), WHOLE)
-    _style(sheet, 4, {"A": 32, "B": 18, "U": 16, "V": 16, "W": 9, "X": 26, "Y": 10, "Z": 18, "AA": 18, "AB": 16})
+    _style(sheet, 4, {"A": 32, "B": 18, "U": 16, "V": 16, "W": 9, "X": 26, "Y": 12, "Z": 20, "AA": 20, "AB": 18},
+           _letters(3, 15) | _letters(29, 12))
     sheet.freeze_panes = "C5"
 
 
-def add_trend_sheet(book, trend, threshold, least, budget_year):
+def add_trend_sheet(book, trend, threshold, least, budget_year, has_closing=True):
     from openpyxl.chart import LineChart, Reference
+
+    from butce import grafik_yerlesimi
 
     level_rows, scope_total, items = trend
     sheet = book.create_sheet("Trend")
@@ -409,12 +432,13 @@ def add_trend_sheet(book, trend, threshold, least, budget_year):
     for i, title in enumerate(["Müdürlük", "Bölüm", "Gider kodu", "Gider kalemi", "Üst üste aleyhte ay",
                                "Toplam aleyhte ay", "Seri toplam sapma (TL)", "Kapanış ayı sapması (TL)"], 17):
         sheet.cell(19, i, title)
-    rows = items or ([["Seri yok"]] if budget_year else [])
+    rows = items or ([["Seri yok" if has_closing else "Veri yok"]] if budget_year else [])
     for r, row in enumerate(rows, 20):
         for c, value in enumerate(row, 17):
             sheet.cell(r, c, value)
     _numbers(sheet, 20, {"W", "X"}, MONEY)
-    _style(sheet, 7, {"A": 32, "B": 18, "Q": 18, "R": 16, "S": 9, "T": 26, "U": 12, "V": 12, "W": 18, "X": 18})
+    _style(sheet, 7, {"A": 32, "B": 18, "Q": 18, "R": 16, "S": 9, "T": 26, "U": 12, "V": 12, "W": 18, "X": 18},
+           _letters(3, 12))
     _style(sheet, 19)
     chart = LineChart()
     chart.title = "Kapsam toplamı: aylık sapma (TL)"
@@ -422,7 +446,7 @@ def add_trend_sheet(book, trend, threshold, least, budget_year):
     chart.add_data(Reference(sheet, min_col=3, max_col=14, min_row=8), from_rows=True, titles_from_data=False)
     chart.set_categories(Reference(sheet, min_col=3, max_col=14, min_row=7))
     chart.legend = None
-    sheet.add_chart(chart, "Q2")
+    sheet.add_chart(grafik_yerlesimi(chart), "Q2")
     sheet.freeze_panes = "C8"
 
 
@@ -444,7 +468,7 @@ def add_sheets(book, data, budget_year):
     """butce.write_report → analiz.add_sheets içinden çağrılır."""
     add_version_sheet(book, data["versions"], budget_year)
     add_budget_tables(book, data["tables"], data["closing"])
-    add_change_sheet(book, data["changes"], data["closing"])
+    add_change_sheet(book, data["changes"], data["closing"], data.get("hasClosing", True))
     threshold, least = trend_rules(data["rules"])
-    add_trend_sheet(book, data["trend"], threshold, least, budget_year)
+    add_trend_sheet(book, data["trend"], threshold, least, budget_year, data.get("hasClosing", True))
     add_input_sheet(book, data["inputs"])

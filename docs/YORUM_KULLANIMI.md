@@ -10,7 +10,7 @@ Bu sürüm önceki rapor kapanışının yorumlarını kontrol bekleyen taslakla
 4. Aynı kalacak iki satırı seçip **Seçileni onayla** düğmesine bir kez basabilirsiniz.
 5. Diğer sekiz satırın taslaklarını aynı tablodaki metin kutularında düzenleyin; yazdığınız satırlar otomatik seçilir. **Seçileni onayla** ile birlikte kaydedin. Başka satırları onaylamak, henüz kaydetmediğiniz diğer taslakları silmez.
 6. Aynı açıklama birkaç kayıt için geçerliyse satırları seçin, **Seçili satırlara ortak açıklama uygula** alanına metni yazın. **Metni seçili taslaklara uygula** yalnız taslakları doldurur; onay ayrı yapılır.
-7. **Düzenlenen taslakları kaydet** onay vermeden metni saklar. **Seçileni bu dönem geçersiz say** açıklamayı rapordan çıkarır; önceki metin ve karar kaydı durur.
+7. **Düzenlenenleri kaydet** onay vermeden metni saklar. **Seçileni bu dönem geçersiz say** açıklamayı rapordan çıkarır; önceki metin ve karar kaydı durur.
 8. Bekleyen/onaylı/geçersiz/verisi değişen/tümü görünümleri ve bölüm/gider/metin araması kullanılabilir. Toplu onay ve geçersiz sayma yalnız görünür, seçili satırlara uygulanır.
 
 Bu dönemde zaten girilmiş açıklamalar korunur; geçmiş dosyayı yeniden getirmek onları veya düzenlediğiniz taslakları değiştirmez. İki pencereden aynı kayıt değiştirilirse eski pencere güncel kaydı ezemez. Onaylandıktan sonra tutar değişirse yorum yeniden kontrol bekleyen hale gelir.

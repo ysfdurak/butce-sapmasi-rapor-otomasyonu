@@ -1,6 +1,47 @@
 # Sürüm notları
 
-## Yayınlanmamış
+## Yayımlanmamış
+
+- **Örnek veri gerçek enflasyonla artıyor (22 Aralık 2026):** 2020–2025 gider ve ciro yılda %9,5 artıyordu; artık aynı ayların TÜİK tüketici fiyat endeksiyle artar, endeks tablosu da odur. 2026 gerçekleşen (3.449.383.390,31 TL) ve bütçe (3.440.938.980,13 TL) aynıdır. Önceki yılın aynı ayları 3.004.130.754,88 → 2.505.942.552,86 TL, genel birim maliyet iyileşmesi −%1,52 → −%1,50. Hesap kuralı değişmedi.
+- **Makro 5.10.3:** yalnız sentetik testin iki beklenen değeri değişti.
+- **Koruma:** `python/tests/test_ornek_enflasyon.py` (yıllık artış fiyat artışına yakın, endeks TÜFE ile aynı, beklenen değer dosyaları örnek veriyle uyumlu).
+- **Grafik ekseni okunur (makro 5.10.4):** Türkçe bölge ayarlı Excel'de Pano grafiğinin ekseni "450000000,000" yazıyordu; artık "450.000.000". **Koruma:** `tools/vba_araclari.py` grafik biçiminde sabit ayraç görünce durur.
+- **Grafik başlığı ve göstergesi çizimin üstüne binmez (Python raporu, Power Query şablonu).** **Koruma:** `python/tests/test_grafik_yerlesimi.py`.
+
+5.10.0 makro paketi 22 Aralık 2026'da gerçek Excel'de denendi: 15 modül derlendi, sentetik test 188/188, 5 rapor 36 saniyede, toplamlar ve Kalem Ayrıntısı beklenenle birebir.
+
+## V5.10.0 paketine giren son değişiklikler — 22 Aralık 2026'da yayımlandı
+
+- **Güvenlik, yalnız tarayıcı demosu (22 Aralık 2026):** Python motorunun adresi demo bağlantısından değiştirilebiliyordu; seçenek kaldırıldı, motor yalnız demonun kendi adresinden yüklenir; worker'ın kendi güvenlik başlığı (`_headers`) da dış adresten kod yüklemeyi engeller. Python, Power Query ve makro sürümleri etkilenmez.
+- **Demo kurum ağında da açılıyor:** Python motoru cdn.jsdelivr.net yerine demonun kendi adresinden gelir (`demo/pyodide/`). **Koruma:** `tools/demo_tarayici_test.py` dış adresleri kapatarak koşar.
+- **Sapmanın yönü ekranda yazılı:** Genel durumdaki "Bütçe − gerçekleşen" ve "Bütçe sapma oranı" kartlarında sayının yanında **Aleyhte** (bütçe aşıldı) ya da **Lehte** (bütçenin altında) yazar (İngilizce: Unfavourable / Favourable). Ekrandaki fark eski sayfa ve makroyla uyum için "Bütçe − gerçekleşen" kalır; raporun "Gerçekleşen − bütçe" sayısıyla işaret farkı artık yön sözcüğüyle okunur. Ekranda 0,00 görünen fark yönsüzdür; işlem adedi kartlarında yön sözcüğü yoktur.
+- **Tekerlek sayıyı değiştirmiyor:** Kapanış yılı/ayı ve grafik dikey aralığı alanı seçiliyken sayfa tekerlekle kaydırılınca değer değişiyordu (2026 → 2025); artık alan bırakılır, sayfa kayar.
+- **Ortak ekran testi her PR'da:** `python/tests/ekran/ekran.json` (dokuz ekran TR/EN telefon ve bilgisayar düzeni, TR/EN sayı eşitliği, filtre değiştirildikçe yön sözcüğünün işaretle tutarlılığı) `test.yml` › `ekran` işinde koşar.
+
+## V5.10.0 — 16 Aralık 2026 (eksik veride dürüst sonuç, kaybolmayan açıklamalar)
+
+Çok gözlü incelemede bulunan ve tarayıcıda yeniden üretilen hatalar. Hesap kuralları ve temiz örnek verinin sonuçları değişmedi (gerçekleşen 3.449.383.390,31 TL, bütçe 3.440.938.980,13 TL); değişen, verinin eksik ya da hatalı olduğu durumda ne gösterildiğidir.
+
+- **Eksik veri "sorun yok" gibi görünmüyor:** Boş hücre, eksik dosya ya da kapanıştan sonraki ay seçiliyken ekran "bütçeyi aşan kayıt yok" ve "0 kayıt" diyordu. Artık tam olan kayıtlar sıralanır, sıralanamayanlar bölüm adıyla yazılır. Bütçe tutarı tamsa görünür; gerçekleşenin yanında "11/12 bölümün toplamı" ve eksik bölümler durur. OPEX / ciro, eksik bölümle hesaplanıp olduğundan iyi görünmez: boş kalır ve nedeni (eksik bölüm, boş ciro hücresi, önceki yıl verisi) yazılır.
+- **Excel raporunda kısmi toplam yok:** Pano ve Gider Seçim Paneli eksik bölümleri 0 sayıp toplam gösteriyordu; artık o toplamlar boş, bölüm adları kırmızı satırda. Kaynağı hiç olmayan müdürlüğün Yönetici Özeti "0 kalem" yerine "Veri yok" der. Pano filtresi listede olmayan metni kabul etmez, eşleşmeyen seçimi bildirir.
+- **Yazılan açıklama kaybolmuyor:** "Açıklama yükle" elle yazılmış metnin üstüne sormadan yazmıyor; korunan kayıtlar listelenir, istenirse tek düğmeyle değiştirilir. Tutarı sonradan değişen açıklama rapordan sessizce düşmüyor: "[Tutar değişti — yeniden doğrulayın]" etiketiyle kalır, ekranda ve toplu düzenlemede eski ve yeni tutarla görünür. Birleştirmede grup toplamı ve TOPLAM satırına yazılanlar da taşınır. Açıklama penceresi Escape ya da × ile kapanırken yazılan metni sorar.
+- **Tarayıcı demosu yenilenince sıfırlanmıyor:** Açıklamalar, görünümler ve yüklenen dosyalar aynı sekmede sayfa yenilense ya da dil değişse de durur; dil düğmesi açık sayfayı ve seçimi taşır ([ayrıntı](TARAYICI_DEMOSU.md)).
+- **Kontrol merkezi hücreyi söylüyor:** Boş tutar, dip toplamı tutmayan sütun, negatif adet, gideri olan ayda 0 işlem, boş ya da birimi şüpheli ciro adresiyle listelenir. Dip toplam farkında konum artık hep D18 değil, farkın olduğu hücredir. Okunamayan dosya adıyla yazılır ve diğer dosyaların okunmasını durdurmaz.
+- **İş pencereleri:** Rapor ve birleştirme sürerken ilerleme pencerenin içinde; hata olursa form, girilen değerlerle geri gelir. Yenileme ve rapor sonucu kaç bölümün okunduğunu ve açık konu sayısını yazar. "Kaydet ve yenile"den sonra "Hesap nasıl oluştu?" açılır.
+- **Raporun uyarı sayısı:** Geçmiş kapanış dosyası olmadığını söyleyen bilgi satırları sayılmaz (örnekte 96 → 0); Power Query şablonunda da aynı. Kaynak eksilince sayı artık azalmaz, artar.
+- **Adlar ve görünüm:** Bütçe Değişimi'nde iki sütun da aynı yılın bütçesiydi ama "Önceki yıl / Güncel yıl" yazıyordu: "Önceki ay dosyasındaki / Kapanış dosyasındaki yıllık bütçe" oldu; "Değişen ay" → "Değişen ay sayısı" (Python, Power Query ve makro 5.10.2). Ay sütunları ### göstermez. Önemli Sapmalar'da kontrol bekleyen metin "Açıklandı" sayılmaz; direktörlük dosyasında durum dosyadaki açıklamaya göre yazılır. İngilizce raporda grafik başlıkları çevrilir.
+- **Ekran:** Personel toplamı "adam-ay" olarak adlandırıldı, "Aylık ortalama" görünümü eklendi; kaynakta olmayan personel bütçesi etiketli ve kesikli çizilir. Bölüm sayacı bütün filtrelerden sonra sayar. Arama Türkçe harf istemez ve sonuç yoksa bunu söyler. Olmayan "Ayarlar" menüsüne yönlendirme kaldırıldı.
+- **İngilizce:** Sunucudan gelen hata ve sonuç iletileri ile demo bandı çevrildi.
+- **Formül sonuçları raporun içinde:** Pano ve Gider Seçim Paneli formülleri sonuçsuz kaydediliyordu; Excel açarken hesaplar ama posta önizlemesi, Korumalı Görünüm ya da dosyayı okuyan başka bir program boş gösteriyordu. `python/sonuc.py` bu formülleri hesaplayıp sonucu formülün yanına yazar; tanımadığı formülü tahmin etmez, boş bırakır. Excel yine açılışta kendisi hesaplar. Grafiklerin kendi önbelleği yazılmaz.
+- **Rapor sayfa düzeni:** Ardışık aylar "Ocak–Ekim 2026" diye yazılır (önceden ay ay sayılıyor, tutar sütunları 62 karakter oluyordu); tutar sütunları sayının genişliğinde. Bütün görünür sayfalar yatay A4, yinelenen başlık satırı ve sayfa genişliğine sığdırmayla yazdırılır.
+- **Bütçesi olmayan yılın raporu:** Pencere baştan söyler; Yönetici Özeti boş bütçe satırları yerine önceki yılla farkı yazar. Ekranda OPEX / ciro ve birim maliyet, önceki yılı kaynakta olan her yıl için karşılaştırılır (bütçe yılıyla aynı formül).
+- **Birleştirme:** Eksik müdürlük dosyası varsa ileti müdürlüğün adını yazar.
+- **Açıklamalar:** "Açıklamaları toplu düzenle" bu dönemin açıklamalarını da düzenletir; başka ay seçimine yazılmış açıklamalar sayısı ve aylarıyla anılır, tek tıkla o seçime geçilir.
+- **Grafik, telefon, klavye, ekran okuyucu:** Grafikler kartın gerçek genişliğine çizilir, kapanış ayı kesilmez; sığmayan grafik son aydan açılır ve kaydırılabildiği yazılır. Telefonda dil ve doğrulama düğmeleri görünür, sayfa yana taşmaz, çubuk adları çubuğun üstünde, aşım listesi kart olarak. Odak, sayfa yeniden çizilince kaybolmaz; grafik, pencere ve açma düğmelerinin kendi adı, grafiklerin gizli veri tablosu var.
+- **Koruma:** `python/tests/test_eksik_veri.py` (31 test), `python/tests/test_sonuc.py`, `tools/sonuc_dogrula.py` (formül sonuçları LibreOffice ile karşılaştırılır, CI `powerquery-sablon`), `tools/demo_tarayici_test.py` (demonun uçtan uca denemesi, CI `demo-tarayici`), `tools/dil-kontrol.mjs` artık Python kaynaklarındaki iletileri tarar ve İngilizcesi olmayanı hata sayar; `sablon_dogrula.py` uyarı sayısını iki sürümde karşılaştırır. Değişen eski test: `test_pano_sheet_filters_with_formulas` (düz SUMIFS beklentisi kısmi toplamı doğru sayıyordu).
+- **Bilinen fark:** Makro (bakım modu) Pano'da eksik ayı 0 saymayı ve bilgi satırlarını uyarı saymayı sürdürür.
+
+### Önceki yayınlanmamış değişiklikler
 
 - **Tanımlar ekranı: başka bir şirket program içinde tanıtılır (yalnız Python ve tarayıcı demosu, 15 Aralık 2026):** Maliyet klasörü seçilir; program sayfaları tarar ve hangisinin bölüm gideri, ciro/dip toplam ya da endeks olduğunu önerir, kullanıcı onaylar. Organizasyon seviyeleri (direktörlük, müdürlük, müdürlük altı, lokasyon) yeniden adlandırılır ya da kapatılır; filtreler, tablolar, rapor sayfaları ve dosya adları buna uyar. Giderlerin rapor adı ve grubu ekranda düzenlenir. Kaydetmeden önce dosyalar tam okunur ve toplamlar gösterilir. Maliyet, ciro ve endeks tek dosyada olabilir; dosya adında ay yoksa dosya kapanış ayının dosyası sayılır. Ciro, endeks, işlem adedi ya da personel yoksa ilgili ekran gizlenir.
   - **Ayar dosyası:** Tanımlar Ayarlar.xlsx'te isteğe bağlı **Tanımlar** sayfasına yazılır; sayfa yoksa her şey eskisi gibidir (eski örneğin sonuçları birebir aynı). Var olan ayarın yedeği alınır; yeni şirkette var olan dosyanın üzerine yazılmaz; siz düzenlerken değişen ayarın üzerine yazılmaz.

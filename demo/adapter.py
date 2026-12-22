@@ -32,6 +32,19 @@ APP.executor = SyncExecutor()
 HOST = "demo.local"
 
 
+def _stage(text):
+    """İş tek istek içinde bittiği için adım metni ekrana ayrı iletiyle gider (worker → bridge.js)."""
+    try:
+        import js
+
+        js.postMessage("adim:" + text)
+    except ImportError:  # tarayıcı dışında (test)
+        pass
+
+
+APP.stage_listener = _stage
+
+
 class _Server:
     application = APP
     origin = "http://" + HOST

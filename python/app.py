@@ -77,6 +77,7 @@ class Application:
         self.executor = ThreadPoolExecutor(max_workers=1)
         self.lock = threading.Lock()
         self.job = None
+        self.stage_listener = None  # tarayıcı demosu: adım metni iş bitmeden ekrana gider
         self.workspace = workspace.Workspace(self)
         self.downloads = {}
         self.token = secrets.token_urlsafe(32)
@@ -134,11 +135,7 @@ class Application:
     def meta(self):
         meta = self.data.meta()
         meta["startupNotice"] = self.startup_notice
-        meta["savedFilters"] = configuration.reconcile_selection(
-            self.preference("filters", None),
-            self.preference("filterOptions", meta["options"]),
-            meta["options"],
-        )
+        meta["savedFilters"] = self.saved_filters(meta["options"])
         try:
             meta["configuration"] = configuration.preview(self.data.settings, self.data.closing)
         except Exception as error:
@@ -158,6 +155,24 @@ class Application:
         meta["output"] = self.preference("output", str(BASE / "ciktilar"))
         return meta
 
+    def saved_filters(self, options):
+        return configuration.reconcile_selection(
+            self.preference("filters", None),
+            self.preference("filterOptions", options),
+            options,
+        )
+
+    def opening_query(self):
+        """Açılış seçimi ve sonucu: kayıtlı seçim hesaplanabiliyorsa o, değilse varsayılan (boş seçim; web/app.js init ile
+        aynı kural). Arayüz bunu meta'yı beklemeden ister (web/ilk.js); seçim sonuçla birlikte döner."""
+        saved = self.saved_filters(self.data.meta()["options"])
+        if saved:
+            try:
+                return saved, self.query(saved)
+            except Exception:
+                pass
+        return None, self.query({})
+
     def query(self, state):
         data = self.data
         result = data.query(state)
@@ -168,8 +183,35 @@ class Application:
         )
         for row in result["priority"]["rows"]:
             row.update(notes.get((row["department"], row["code"]), {"note": "", "stale": False}))
-        result["noteCount"] = sum(bool(n["note"]) for n in notes.values())
+        result["otherNotes"] = (
+            self.notes.elsewhere(data, result["selection"]["months"])
+            if result["selection"]["years"] == [data.budget_year]
+            else []
+        )
+        result["noteCount"] = sum(bool(n["note"] or n.get("staleNote")) for n in notes.values())
+        # Tutarı değiştiği için yeniden doğrulanması gereken açıklamalar, kalem aşım listesinde olmasa da bildirilir.
+        result["staleNotes"] = [
+            {"department": n, "code": code, "item": data.catalog[code][0]}
+            for (n, code), r in notes.items()
+            if r.get("stale") and (r.get("staleNote") or r["note"]) and n in result["selection"]["departments"]
+        ]
         return result
+
+    def load_result(self, message):
+        """Kaynak yenileme sonucu: kaç bölüm okundu, hangileri eksik, incelenecek kaç konu var."""
+        data = self.data
+        read = {s["department"] for s in data.sources}
+        missing = [n for n in data.departments if n not in read]
+        details = [f"{len(read)}/{len(data.departments)} bölüm okundu."]
+        if missing:
+            details.append("Kapanış kaynağı eksik bölüm: " + ", ".join(missing))
+        unread = [f"{w[2]}: {w[3]}" for w in data.warnings if w[2] and not w[1] and str(w[3]).startswith("Dosya okunamadı")]
+        return {
+            "message": message,
+            "details": details + unread,
+            "issues": len(workspace.quality(data, {})["issues"]),
+            "meta": self.meta(),
+        }
 
     def start_job(self, kind, args):
         with self.lock:
@@ -190,6 +232,8 @@ class Application:
             with self.lock:
                 job["stage"] = message
                 cancelled = job["cancelRequested"]
+            if getattr(self, "stage_listener", None):
+                self.stage_listener(message)
             if cancelled:
                 raise workspace.Cancelled("İşlem güvenli adım sınırında durduruldu; önceki raporlar korundu.")
 
@@ -213,7 +257,7 @@ class Application:
                         "startup", {"settings": str(candidate.settings), "closing": list(candidate.closing)}
                     )
                     self.save_preference("filters", None)
-                    result = {"message": "Kaynaklar yenilendi.", "meta": self.meta()}
+                    result = self.load_result("Kaynaklar yenilendi.")
                 elif kind == "configure":
                     candidate, backup = configuration.update_locations(
                         args["settings"],
@@ -230,9 +274,10 @@ class Application:
                     )
                     self.save_preference("filters", None)
                     result = {
-                        "message": "Kaynak yolları ayar Excel’ine kaydedildi ve tüm eşleştirmeler yeniden okundu.",
+                        **self.load_result(
+                            "Kaynak yolları ayar Excel’ine kaydedildi ve tüm eşleştirmeler yeniden okundu."
+                        ),
                         "backup": backup,
-                        "meta": self.meta(),
                     }
                 elif kind == "define":
                     checkpoint("Tanımlar doğrulanıyor")
@@ -314,13 +359,19 @@ class Application:
                         self.data = candidate
                         self.startup_notice = None
                     self.save_preference("output", args["output"])
+                    scope = {"filters": {"year": [year], "month": sorted(set(months))}}
+                    result["message"] = f"{len(result['files'])} rapor oluşturuldu."
+                    result["issues"] = len(workspace.quality(candidate, scope)["issues"])
                     result["meta"] = self.meta()
                 elif kind == "import":
                     months = self.data.selection(args["state"])[2]
                     if self.data.selection(args["state"])[1] != [self.data.budget_year]:
                         raise ValueError("Açıklamalar için bütçe yılını tek başına seçin.")
-                    count = self.notes.import_files(self.data, months, args["paths"])
-                    result = {"message": f"{count} bölüm–gider açıklaması yüklendi."}
+                    summary = {}
+                    count = self.notes.import_files(
+                        self.data, months, args["paths"], overwrite=args.get("overwrite") is True, report=summary
+                    )
+                    result = {"message": f"{count} bölüm–gider açıklaması yüklendi.", **summary}
                 elif kind == "merge":
                     result = jobs.merge(args["general"], args["managers"], args["output"])
                 else:
@@ -344,6 +395,14 @@ class Application:
 
         self.executor.submit(work)
         return dict(job)
+
+
+def ilk_ekran_ozeti(result):
+    """Açılışın ilk ekranı (Genel durum) için hafif sorgu sonucu: öncelik listesinin ilk 3 satırı ve toplam sayısı, doğrulama
+    tablosu yok (~110 KB yerine ~30 KB). Arayüz tam sonucu hemen arkadan ister (web/app.js refresh). Telefonda yavaş ağda
+    ilk panel tam sonucu bekleyince ~3,1 sn sonra çiziliyordu (ortak ekran testi, kayma; 21 Aralık 2026)."""
+    priority = result["priority"]
+    return {**result, "priority": {**priority, "rows": priority["rows"][:3], "toplam": len(priority["rows"])}, "audit": None, "ozet": True}
 
 
 class Server(ThreadingHTTPServer):
@@ -416,7 +475,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.authorized():
             return self.send(403, {"error": "Yerel uygulamayı Baslat.bat ile açın."})
         try:
-            static = {"/": "index.html", "/app.js": "app.js", "/dosyalar.js": "dosyalar.js", "/tanimlar.js": "tanimlar.js", "/style.css": "style.css", "/i18n.js": "i18n.js", "/i18n-en.js": "i18n-en.js", "/geri-bildirim.js": "geri-bildirim.js"}
+            static = {"/": "index.html", "/app.js": "app.js", "/dosyalar.js": "dosyalar.js", "/tanimlar.js": "tanimlar.js", "/style.css": "style.css", "/i18n.js": "i18n.js", "/i18n-en.js": "i18n-en.js", "/ilk.js": "ilk.js", "/geri-bildirim.js": "geri-bildirim.js"}
             if path.path in static:
                 name = static[path.path]
                 kind = {"html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8"}[name.rsplit(".", 1)[1]]
@@ -461,7 +520,13 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(args, dict):
                 raise ValueError("İstek nesne olmalı.")
             if path == "/api/query":
-                return self.send(200, app.query(args))
+                ozet = args.pop("ozet", None) is True
+                if args.pop("acilis", None) is True:
+                    secim, result = app.opening_query()
+                    result = {**result, "acilisSecimi": secim}
+                else:
+                    result = app.query(args)
+                return self.send(200, ilk_ekran_ozeti(result) if ozet else result)
             if path == "/api/save-selection":
                 app.data.selection(args)
                 options = app.data.meta()["options"]

@@ -118,6 +118,7 @@ def detail(data, state, code, department=None, notes=None):
             material=analiz.is_material(row["variance"], row["budget"], analiz.settings(data.config)),
             note=note.get("note", ""),
             noteStale=bool(note.get("stale")),
+            staleNote=note.get("staleNote", ""),
             noteStatus=note.get("status", ""),
             noteSource=note.get("source", ""),
         )
@@ -212,5 +213,9 @@ def detail(data, state, code, department=None, notes=None):
             "maliyeti. Birim maliyet etkisi = kalem gerçekleşeni − kalem bütçe birim maliyeti × gerçekleşen adet. "
             "İki etkinin toplamı sapmaya eşittir; bölümün bütün kalemleri toplandığında Hacim ve Birim Maliyet "
             "sayfasındaki bölüm satırı çıkar."
+        ),
+        "formulaNote": (
+            "Ayrıştırma her kalemi işlem adediyle değişen gider sayar; kira gibi sabit giderlerde iki etkiyi ayrı "
+            "ayrı değil toplam sapma olarak okuyun."
         ),
     }

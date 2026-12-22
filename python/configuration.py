@@ -71,6 +71,19 @@ def preview(path, closing=None):
     }
 
 
+def adopt(candidate, target):
+    """Geçici ayar dosyasıyla yüklenen veriyi asıl ayar dosyasına bağlar.
+
+    Dosya izi geçici adı taşıyordu; "Hesap nasıl oluştu?" ve kalem ayrıntısı hemen ardından "kaynak değişmiş" diyordu.
+    İçerik özeti korunur: ayar dosyası gerçekten değişirse fark yine yakalanır.
+    """
+    candidate.settings = target
+    candidate.identity = hashlib.sha256(str(target).encode()).hexdigest()
+    for row in getattr(candidate, "fingerprint", []):
+        if row["role"] == "settings":
+            row.update(path=str(target), name=target.name)
+
+
 def separate_keys(cfg):
     """Kaynaklar penceresinden değiştirilebilen konumlar; ötekileri Tanımlar belirler (kapanış dosyası / yok)."""
     from tanimlar import SEPARATE

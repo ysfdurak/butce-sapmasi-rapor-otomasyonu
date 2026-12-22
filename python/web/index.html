@@ -4,8 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Bütçe Sapması · Yerel Analiz</title>
+    <!-- ilk.js stilden önce: İngilizce sözlüğü yalnız İngilizcede yükler, ilk veri isteğini (/api/meta) hemen başlatır -->
+    <script src="/ilk.js"></script>
     <link rel="stylesheet" href="/style.css" />
-    <script src="/i18n-en.js"></script>
     <script src="/i18n.js"></script>
     <script src="/app.js" defer></script>
     <script src="/dosyalar.js" defer></script>
@@ -21,7 +22,8 @@
         <div>Bütçe Sapması<small>PYTHON · YEREL ANALİZ</small></div>
       </div>
       <div class="nav-label">ÇALIŞMA ALANI</div>
-      <nav id="nav" aria-label="Dashboard sayfaları"></nav>
+      <!-- Açılışta yer tutucular (sayfa düğmeleri, filtre özeti, seçim satırı): betik aynı yerleri doldurur, düzen kaymaz (ekran testi kayma, 20 Aralık 2026) -->
+      <nav id="nav" aria-label="Dashboard sayfaları"><button data-page="general" class="active" aria-current="page"><span class="nav-num">01</span>Genel durum</button><button data-page="staff" class="" aria-current="false"><span class="nav-num">02</span>Personel</button><button data-page="transactions" class="" aria-current="false"><span class="nav-num">03</span>İşlem adedi</button><button data-page="detail" class="" aria-current="false"><span class="nav-num">04</span>Detay durum</button><button data-page="departments" class="" aria-current="false"><span class="nav-num">05</span>Bölüm analizi</button><button data-page="unit" class="" aria-current="false"><span class="nav-num">06</span>Birim maliyet</button><button data-page="priority" class="" aria-current="false"><span class="nav-num">07</span>Sapma öncelikleri</button></nav>
       <div class="sidebar-bottom">
         <span class="online-dot"></span>Bu bilgisayarda çalışıyor<small
           >Kaynaklar dış servise gönderilmez.</small
@@ -32,7 +34,7 @@
       <header>
         <div>
           <div class="eyebrow">OPERASYON & BÜTÇE</div>
-          <h1 id="pageTitle">Genel durum</h1>
+          <h1 id="pageTitle" tabindex="-1">Genel durum</h1>
           <p id="subtitle">Kaynaklar hazırlanıyor…</p>
         </div>
         <div class="toolbar">
@@ -43,21 +45,22 @@
           ><button id="closeBtn" class="icon-button" aria-label="Uygulamayı kapat">⏻</button>
         </div>
       </header>
-      <section class="selection-bar">
+      <section class="selection-bar kapali">
         <div class="section-label">
           ORTAK SEÇİMLER <span>Tüm sayfalarla senkronize</span
-          ><button id="resetBtn" class="text-button">Sıfırla</button>
+          ><button id="filterToggle" class="filter-toggle" aria-controls="filters" aria-expanded="false">Filtreleri aç (6)</button><button id="resetBtn" class="text-button">Sıfırla</button>
         </div>
+        <div id="filterSummary" class="filter-summary"><b>Etkin dönem:</b> …</div>
         <div id="filters" class="filters"></div>
       </section>
-      <div class="context"><span id="selectionCaption"></span><span id="unitCaption"></span></div>
+      <div class="context"><span id="selectionCaption">&nbsp;</span><span id="unitCaption"></span></div>
       <div id="messages" aria-live="polite"></div>
       <section id="content" aria-label="Dashboard içeriği"></section>
       <footer><span id="sourceStamp"></span><span id="status" role="status"></span></footer>
     </main>
     <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
     <div id="toast" role="status" hidden></div>
-    <dialog id="modal">
+    <dialog id="modal" aria-labelledby="modalTitle">
       <div class="modal-head">
         <h2 id="modalTitle"></h2>
         <button id="modalClose" class="icon-button" aria-label="Pencereyi kapat">×</button>

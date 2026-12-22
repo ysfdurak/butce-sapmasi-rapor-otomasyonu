@@ -14,6 +14,7 @@ Public Sub SozlukDoldur(ByVal d As Object, ByVal sayfalar As Object)
     Parca6 d
     Parca7 d
     Parca8 d
+    Parca9 d
     sayfalar("Yönetici Özeti") = "Executive Summary"
     sayfalar("Pano") = "Dashboard"
     sayfalar("Genel Özet") = "General Summary"
@@ -97,6 +98,17 @@ Private Sub Parca1(ByVal d As Object)
     d("Yok") = "None"
     d("Bütçe yýlý dýþýnda") = "Outside the budget year"
     d("Filtreleri B{n}:B{n} hücrelerindeki açýlýr listelerden seçin; tablolar ve grafikler kendiliðinden güncellenir. Eksik aylýk tutarlar {n} sayýlýr; kesin toplamlar Genel Özet sayfasýndadýr.") = "Choose the filters from the drop-down lists in cells B{n}:B{n}; tables and charts update by themselves. Missing monthly amounts count as {n}; exact totals are on the General Summary sheet."
+    d("Filtreleri B{n}:B{n} hücrelerindeki açýlýr listelerden seçin; tablolar ve grafikler kendiliðinden güncellenir. Eksik aylýk tutar içeren toplamlar boþ kalýr.") = "Choose the filters from the drop-down lists in cells B{n}:B{n}; tables and charts update by themselves. Totals that include a missing monthly amount stay empty."
+    d("Filtre seçimleri eþleþmiyor; Müdürlük, Bölüm ve Gider grubunu kontrol edin.") = "The filter selections do not match; check Division, Department and Cost group."
+    d("Kapanýþ kaynaðý eksik") = "Closing source missing"
+    d("Bu bölümleri içeren toplamlar boþ býrakýldý.") = "Totals that include these departments are left empty."
+    d("Eksik aylýk gider tutarý") = "Monthly cost amount missing"
+    d("Bu aylarý içeren toplamlar boþ býrakýldý.") = "Totals that include these months are left empty."
+    d("Veri yok") = "No data"
+    d("Aylýk gerçekleþen ve bütçe (TL)") = "Monthly actual and budget (TL)"
+    d("Gider grubu: gerçekleþen " & ChrW(8722) & " bütçe (TL)") = "Cost group: actual " & ChrW(8722) & " budget (TL)"
+    d("Kapsam toplamý: aylýk sapma (TL)") = "Scope total: monthly variance (TL)"
+    d("Karþýlaþtýrma bütçesi: ilk bütçe (yýl baþý)") = "Comparison budget: original budget (start of year)"
     d("Tümü") = "All"
     d("Gider grubu") = "Cost group"
     d("Önceki yýl ayný aylar (TL)") = "Previous year, same months (TL)"
@@ -106,8 +118,14 @@ Private Sub Parca1(ByVal d As Object)
     d("{m}") = "{m}"
     d("Listeden seçin.") = "Choose from the list."
     d("Bölüm / müdürlük / direktörlük") = "Department / division / directorate"
+End Sub
+
+Private Sub Parca2(ByVal d As Object)
     d("Satýr türü") = "Row type"
     d("Önceki yýl gerçekleþen (TL)") = "Previous year actual (TL)"
+    d("Gerçekleþen " & ChrW(8722) & " önceki yýl (TL)") = "Actual " & ChrW(8722) & " previous year (TL)"
+    d("Önceki yýla göre deðiþim (%)") = "Change vs previous year (%)"
+    d("Bütçe karþýlaþtýrmasý") = "Budget comparison"
     d("Bütçe " & ChrW(8722) & " gerçekleþen (TL)") = "Budget " & ChrW(8722) & " actual (TL)"
     d("Bütçe aþým oraný (%)") = "Budget overrun rate (%)"
     d("OPEX / þirket cirosu") = "OPEX / company revenue"
@@ -117,9 +135,6 @@ Private Sub Parca1(ByVal d As Object)
     d("Giderler · {m} {n}") = "Expenses · {m} {n}"
     d("Ana ve alt giderler — TL") = "Cost groups and lines — TL"
     d("Alt giderleri açmak için soldaki + iþaretini kullanýn") = "Use the + on the left to open the cost lines"
-End Sub
-
-Private Sub Parca2(ByVal d As Object)
     d("Bütçe aþýldý") = "Over budget"
     d("Bütçe altýnda") = "Under budget"
     d("Gider Seçim Paneli") = "Cost Selection Panel"
@@ -185,6 +200,12 @@ Private Sub Parca2(ByVal d As Object)
     d("Açýklandý") = "Explained"
     d("Açýklama gerekli") = "Explanation required"
     d("Önemlilik eþiði: " & ChrW(8805) & " {n} TL ve " & ChrW(8805) & " %{n} (tutar ve oran birlikte). Açýklama gerekli hücreler müdürlük dosyalarýnýn Giderler sayfasýnda turuncudur.") = "Materiality threshold: " & ChrW(8805) & " TL {n} and " & ChrW(8805) & " {n}% (amount and rate together). Cells that need an explanation are orange on the Expenses sheet of the division files."
+    d("Yeniden doðrulanmalý") = "Must be confirmed again"
+End Sub
+
+Private Sub Parca3(ByVal d As Object)
+    d("Açýklama yok") = "No explanation"
+    d("Kapanýþ kaynaðý eksik; önemlilik kontrolü yapýlamadý.") = "Closing source missing; materiality could not be checked."
     d("Önemlilik eþiðini aþan sapma yok.") = "No variance above the materiality threshold."
     d("Gerçekleþen " & ChrW(8722) & " bütçe") = "Actual " & ChrW(8722) & " budget"
     d("Yýllýk bütçe") = "Annual budget"
@@ -193,6 +214,7 @@ Private Sub Parca2(ByVal d As Object)
     d("aylýk ortalama gidiþ (TL)") = "monthly average run rate (TL)"
     d("Ortalama gidiþ " & ChrW(8722) & " yýllýk bütçe (TL)") = "Run rate " & ChrW(8722) & " annual budget (TL)"
     d("{m}–{m} {n} (TL)") = "{m}–{m} {n} (TL)"
+    d("{m}–{m} {n}") = "{m}–{m} {n}"
     d("{n} (TL)") = "{n} (TL)"
     d("{m} {n} (TL)") = "{m} {n} (TL)"
     d("Gerçekleþen gider") = "Actual cost"
@@ -200,9 +222,6 @@ Private Sub Parca2(ByVal d As Object)
     d("Gerçekleþen iþlem adedi") = "Actual transactions"
     d("Bütçe iþlem adedi") = "Budget transactions"
     d("Gerçekleþen birim maliyet (TL/iþlem)") = "Actual unit cost (TL/transaction)"
-End Sub
-
-Private Sub Parca3(ByVal d As Object)
     d("Bütçe birim maliyet (TL/iþlem)") = "Budget unit cost (TL/transaction)"
     d("Hacim etkisi (TL)") = "Volume effect (TL)"
     d("Birim maliyet etkisi (TL)") = "Unit cost effect (TL)"
@@ -226,11 +245,11 @@ Private Sub Parca3(ByVal d As Object)
     d("Yalnýz bütçesi deðiþen satýrlar. Önceki ay dosyasý olmayan bölüm karþýlaþtýrýlmaz.") = "Only rows whose budget changed. Departments without a previous-month file are not compared."
     d("Bütçesi deðiþen kalemler") = "Lines with a changed budget"
     d("Toplam deðiþim (TL)") = "Total change (TL)"
-    d("Önceki yýl bütçesi") = "Previous year budget"
-    d("Güncel yýl bütçesi") = "Current year budget"
-    d("Deðiþen ay") = "Changed month"
-    d("Önceki yýl bütçesi (TL)") = "Previous year budget (TL)"
-    d("Güncel yýl bütçesi (TL)") = "Current year budget (TL)"
+    d("Önceki ay dosyasýndaki yýllýk bütçe") = "Annual budget in the previous month's file"
+    d("Kapanýþ dosyasýndaki yýllýk bütçe") = "Annual budget in the closing file"
+    d("Deðiþen ay sayýsý") = "Number of changed months"
+    d("Önceki ay dosyasýndaki yýllýk bütçe (TL)") = "Annual budget in the previous month's file (TL)"
+    d("Kapanýþ dosyasýndaki yýllýk bütçe (TL)") = "Annual budget in the closing file (TL)"
     d("Deðiþim (TL)") = "Change (TL)"
     d("Bütçe deðiþmedi") = "Budget unchanged"
     d("Deðiþen kalem yok") = "No changed lines"
@@ -265,6 +284,9 @@ Private Sub Parca3(ByVal d As Object)
     d("Fark TL") = "Difference TL"
     d("Kaynak") = "Source"
     d("Kaynak bölümler") = "Source departments"
+End Sub
+
+Private Sub Parca4(ByVal d As Object)
     d("Doðrulandý") = "Verified"
     d("Doðrulanamadý") = "Not verified"
     d("Revizyon geçmiþi") = "Revision history"
@@ -278,14 +300,22 @@ Private Sub Parca3(ByVal d As Object)
     d("Uyarýlar") = "Warnings"
     d("Uyarý") = "Warning"
     d("Ardýþýk dosya eksik. Bu kapanýþ için revizyon karþýlaþtýrmasý yapýlamadý.") = "Consecutive file missing. No revision comparison was possible for this close."
+    d("Kapanýþ dosyasý yok veya kaynak okunamadý") = "No closing file, or the source could not be read"
+    d("Tutar hücresi boþ") = "Amount cell empty"
+    d("Dip toplam satýrý kalemlerin toplamýndan farklý") = "The total row differs from the sum of its lines"
+    d("Fark TL: {n}") = "Difference TL: {n}"
+    d("Adet negatif: {n}") = "Negative count: {n}"
+    d("Gider var, iþlem adedi {n}") = "There is cost but transactions are {n}"
+    d("bölüm birim maliyet hesabýna girmez") = "the department is left out of the unit cost calculation"
+    d("Þirket cirosu boþ") = "Company revenue empty"
+    d("Þirket cirosu diðer aylardan {n} kattan fazla farklý") = "Company revenue differs from the other months by more than {n} times"
+    d("Ciro TL: {n}") = "Revenue TL: {n}"
+    d("Okunamadý") = "Could not be read"
     d("Ciro kontrolü") = "Revenue check"
     d("Gerçekleþen ciro") = "Actual revenue"
     d("Bütçe ciro") = "Budget revenue"
     d("Ana gider") = "Cost group"
     d("Alt gider kodu") = "Cost line code"
-End Sub
-
-Private Sub Parca4(ByVal d As Object)
     d("Bölüm açýklamalarý") = "Department explanations"
     d("Birleþik bölüm açýklamasý") = "Combined department explanation"
     d("Önceki kapanýþ") = "Previous close"
@@ -333,12 +363,13 @@ Private Sub Parca4(ByVal d As Object)
     d("Seçili yýl bütçe yýlý deðil: bütçe, sapma ve etkiler boþ.") = "The selected year is not the budget year: budget, variance and effects are empty."
     d("direktörlük raporunda yer alýr") = "is in the directorate report"
     d("Uygulanmadý") = "Not applied"
-    d("Karþýlaþtýrma bütçesi: ilk bütçe (yýl baþý)") = "Comparison budget: original budget (start of year)"
     d("Karþýlaþtýrma bütçesi: güncel bütçe") = "Comparison budget: current budget"
-    d("Aylýk gerçekleþen ve bütçe (TL)") = "Monthly actual and budget (TL)"
     d("Gider grubu: gerçekleþen " & ChrW(8722) & " bütçe") = "Cost group: actual " & ChrW(8722) & " budget"
     d("Ayar dosyasý okunamadý") = "The settings file could not be read"
     d("Kaynak Önizleme") = "Source Preview"
+End Sub
+
+Private Sub Parca5(ByVal d As Object)
     d("Ayarlar okunamadý") = "Settings could not be read"
     d("{n} bölüm; {n} müdürlük. Tüm kayýtlar ayar Excel'inden okundu.") = "{n} departments; {n} divisions. All records were read from the settings Excel."
     d("Klasör seç") = "Choose folder"
@@ -366,9 +397,6 @@ Private Sub Parca4(ByVal d As Object)
     d("Mükerrer konum ayarý") = "Duplicate location setting"
     d("Üç kaynak konumu ayar Excel'inde bulunamadý.") = "The three source locations were not found in the settings Excel."
     d("Yeni konumlarda kapanýþ giderleri okunamadý.") = "Closing costs could not be read from the new locations."
-End Sub
-
-Private Sub Parca5(ByVal d As Object)
     d("Ayar dosyasý iþlem sýrasýnda deðiþti; üzerine yazýlmadý.") = "The settings file changed during the operation; it was not overwritten."
     d("Konumlar kaydedildi. Ayar yedeði") = "Locations saved. Settings backup"
     d("Konumlar ayar Excel'ine kaydedildi. Kontrol dosyasýný ayrýca Ctrl+S ile kaydedin. Yedek") = "Locations saved to the settings Excel. Also save the control file with Ctrl+S. Backup"
@@ -422,6 +450,9 @@ Private Sub Parca5(ByVal d As Object)
     d("Geçmiþte yeniden üretilecek satýrý seçin.") = "Select the history row to reproduce."
     d("Girdi kopyalanýyor") = "Copying input"
     d("Kaynak kopyalanýrken deðiþti") = "Source changed while being copied"
+End Sub
+
+Private Sub Parca6(ByVal d As Object)
     d("Arþiv imza listesi geçersiz.") = "The archive signature list is invalid."
     d("Arþiv yolu geçersiz.") = "The archive path is invalid."
     d("Saklanan girdi deðiþmiþ") = "A stored input has changed"
@@ -449,9 +480,6 @@ Private Sub Parca5(ByVal d As Object)
     d("Ýnceledim, kaydet") = "Reviewed, save"
     d("Bütçe Raporu") = "Budget Report"
     d("Kaynak sayfasý bulunamadý") = "Source sheet not found"
-End Sub
-
-Private Sub Parca6(ByVal d As Object)
     d("Dosya bulunamadý") = "File not found"
     d("Geçersiz tarih") = "Invalid date"
     d("Mükerrer dönem") = "Duplicate period"
@@ -505,6 +533,9 @@ Private Sub Parca6(ByVal d As Object)
     d("Bir önceki kapanýþýn açýklamalý müdürlük dosyalarý") = "The previous close's division files with explanations"
     d("Kaydedilmemiþ taslaklar var. Kaydetmeden liste yenilensin mi?") = "There are unsaved drafts. Refresh the list without saving?"
     d("Önceki dosyalarý seç") = "Choose previous files"
+End Sub
+
+Private Sub Parca7(ByVal d As Object)
     d("Görünürleri seç") = "Select visible"
     d("Seçileni onayla") = "Approve selected"
     d("Seçileni geçersiz say") = "Mark selected invalid"
@@ -532,9 +563,6 @@ Private Sub Parca6(ByVal d As Object)
     d("Bölüm eþleþtirmede sabit deðer kullanýn") = "Use fixed values in the department mapping"
     d("Bölüm/müdürlük/direktörlük eksik") = "Department/division/directorate missing"
     d("Mükerrer, dýþlanan veya geçersiz bölüm") = "Duplicate, excluded or invalid department"
-End Sub
-
-Private Sub Parca7(ByVal d As Object)
     d("En az bir bölüm eþleþtirmesi gerekiyor.") = "At least one department mapping is required."
     d("Gider gruplarýnda sabit deðer kullanýn") = "Use fixed values in the cost groups"
     d("Geçersiz gider aralýðý") = "Invalid cost range"
@@ -588,6 +616,9 @@ Private Sub Parca7(ByVal d As Object)
     d("Bütçe aþým oraný %") = "Budget overrun rate %"
     d("OPEX / Þirket Cirosu %") = "OPEX / Company Revenue %"
     d("Direktörlük genel toplamý") = "Directorate grand total"
+End Sub
+
+Private Sub Parca8(ByVal d As Object)
     d("OPEX/ciro: önceki yýl ayný seçili aylarý bulunan bölümler; payda þirket cirosudur.") = "OPEX/revenue: departments with the same selected months in the previous year; the denominator is company revenue."
     d("Tüm ana giderler toplamý") = "Total of all cost groups"
     d("Birim maliyet — TL / iþlem") = "Unit cost — TL / transaction"
@@ -615,15 +646,11 @@ Private Sub Parca7(ByVal d As Object)
     d("{n} ayný aylar gerçekleþen adet") = "{n} same months actual count"
     d("{n} seçili aylar gerçekleþen adet") = "{n} selected months actual count"
     d("{n} seçili aylar bütçe adet") = "{n} selected months budget count"
-End Sub
-
-Private Sub Parca8(ByVal d As Object)
     d("Ýlk bütçe") = "Original budget"
     d("Güncel bütçe") = "Current budget"
     d("Seçili yýl bütçe yýlý deðil.") = "The selected year is not the budget year."
     d("Ocak kapanýþýnda önceki ay farklý yýlýn bütçesidir; karþýlaþtýrma yapýlmaz.") = "At the January close the previous month is another year's budget; no comparison is made."
     d("Seçili yýl bütçe yýlý deðil; trend hesaplanmadý.") = "The selected year is not the budget year; the trend was not calculated."
-    d("Kapsam toplamý: aylýk sapma (TL)") = "Scope total: monthly variance (TL)"
     d("Bulunamadý") = "Not found"
     d("Dönem bulunamadý") = "Period not found"
     d("Kapsam dýþý") = "Out of scope"
@@ -638,7 +665,6 @@ Private Sub Parca8(ByVal d As Object)
     d("Konumlar ayar Excel'ine kaydedildi.") = "Locations saved to the settings Excel."
     d("Kontrol dosyasýný ayrýca Ctrl+S ile kaydedin.") = "Also save the control file with Ctrl+S."
     d("Mükerrer gider kodu {n}") = "Duplicate cost code {n}"
-    d("{m}–{m} {n}") = "{m}–{m} {n}"
     d("Kaynak kapanýþ {n}") = "Source close {n}"
     d("Giderler, satýr {n}") = "Expenses, row {n}"
     d("Kontrolleri yenile") = "Refresh checks"
@@ -673,6 +699,9 @@ Private Sub Parca8(ByVal d As Object)
     d("Gider Eþleþtirme, satýr {n}: kaynak ve rapor indeksi tam sayý olmalý.") = "Cost Mapping, row {n}: source and report index must be whole numbers."
     d("Beklenen senaryo çalýþma dosyasýný seçmeyin; açýklamalý müdürlük raporlarýný seçin.") = "Do not select the expected-scenario workbook; select the division reports with explanations."
     d("Açýklama en çok {n} karakter olmalý.") = "An explanation can be at most {n} characters."
+End Sub
+
+Private Sub Parca9(ByVal d As Object)
     d("Dönem, ay seçimi veya ayar deðiþti.") = "The period, month selection or settings changed."
     d("Listeyi yenileyin; hiçbir yorum deðiþtirilmedi.") = "Refresh the list; no comment was changed."
     d("Yorum veya tutarlar deðiþti.") = "The comment or the amounts changed."

@@ -1,0 +1,111 @@
+{
+ "yol": "",
+ "diller": {
+  "tr": ""
+ },
+ "bekle_ms": 2500,
+ "hoyrat": {
+  "haric": "#closeBtn"
+ },
+ "duzen": [
+  {
+   "ad": "genel",
+   "adimlar": [
+    {
+     "js": "() => [...document.querySelectorAll('button')].filter(b=>/^(Genel durum|Personel|İşlem adedi|Detay durum|Bölüm analizi|Birim maliyet|Sapma öncelikleri)$/.test(b.innerText.trim()))[0].click()"
+    },
+    {
+     "bekle": 500
+    }
+   ]
+  },
+  {
+   "ad": "personel",
+   "adimlar": [
+    {
+     "js": "() => [...document.querySelectorAll('button')].filter(b=>/^(Genel durum|Personel|İşlem adedi|Detay durum|Bölüm analizi|Birim maliyet|Sapma öncelikleri)$/.test(b.innerText.trim()))[1].click()"
+    },
+    {
+     "bekle": 500
+    }
+   ]
+  },
+  {
+   "ad": "işlem adedi",
+   "adimlar": [
+    {
+     "js": "() => [...document.querySelectorAll('button')].filter(b=>/^(Genel durum|Personel|İşlem adedi|Detay durum|Bölüm analizi|Birim maliyet|Sapma öncelikleri)$/.test(b.innerText.trim()))[2].click()"
+    },
+    {
+     "bekle": 500
+    }
+   ]
+  },
+  {
+   "ad": "detay",
+   "adimlar": [
+    {
+     "js": "() => [...document.querySelectorAll('button')].filter(b=>/^(Genel durum|Personel|İşlem adedi|Detay durum|Bölüm analizi|Birim maliyet|Sapma öncelikleri)$/.test(b.innerText.trim()))[3].click()"
+    },
+    {
+     "bekle": 500
+    }
+   ]
+  },
+  {
+   "ad": "bölüm",
+   "adimlar": [
+    {
+     "js": "() => [...document.querySelectorAll('button')].filter(b=>/^(Genel durum|Personel|İşlem adedi|Detay durum|Bölüm analizi|Birim maliyet|Sapma öncelikleri)$/.test(b.innerText.trim()))[4].click()"
+    },
+    {
+     "bekle": 500
+    }
+   ]
+  },
+  {
+   "ad": "birim maliyet",
+   "adimlar": [
+    {
+     "js": "() => [...document.querySelectorAll('button')].filter(b=>/^(Genel durum|Personel|İşlem adedi|Detay durum|Bölüm analizi|Birim maliyet|Sapma öncelikleri)$/.test(b.innerText.trim()))[5].click()"
+    },
+    {
+     "bekle": 500
+    }
+   ]
+  },
+  {
+   "ad": "öncelikler",
+   "adimlar": [
+    {
+     "js": "() => [...document.querySelectorAll('button')].filter(b=>/^(Genel durum|Personel|İşlem adedi|Detay durum|Bölüm analizi|Birim maliyet|Sapma öncelikleri)$/.test(b.innerText.trim()))[6].click()"
+    },
+    {
+     "bekle": 500
+    }
+   ]
+  },
+  {
+   "ad": "çalışma merkezi",
+   "adimlar": [
+    {
+     "js": "() => document.querySelector('#workspaceBtn').click()"
+    },
+    {
+     "bekle": 700
+    }
+   ]
+  },
+  {
+   "ad": "kaynaklar",
+   "adimlar": [
+    {
+     "js": "() => document.querySelector('#sourceBtn').click()"
+    },
+    {
+     "bekle": 700
+    }
+   ]
+  }
+ ]
+}

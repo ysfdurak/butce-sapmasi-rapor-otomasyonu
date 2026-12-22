@@ -683,6 +683,7 @@ Public Sub WritePano(ByVal wb As Workbook, ByVal scope As Object)
     s.XValues = ws.Range(ws.Cells(monthRow, 1), ws.Cells(monthEnd, 1))
     s.ChartType = xlLine
     cht.HasTitle = True: cht.ChartTitle.Text = "Aylýk gerçekleþen ve bütçe (TL)"
+    cht.Axes(xlValue).TickLabels.NumberFormat = AxisFmt()
     If budgetYear And groupEnd >= groupRow Then
         Set cht = ws.ChartObjects.Add(ws.Range("H21").Left, ws.Range("H21").Top, 520, 230).Chart
         cht.ChartType = xlBarClustered
@@ -695,6 +696,7 @@ Public Sub WritePano(ByVal wb As Workbook, ByVal scope As Object)
         s.XValues = ws.Range(ws.Cells(groupRow, 1), ws.Cells(groupEnd, 1))
         cht.HasTitle = True: cht.ChartTitle.Text = "Gider grubu: gerçekleþen " & MinusSign() & " bütçe (TL)"
         cht.HasLegend = False
+        cht.Axes(xlValue).TickLabels.NumberFormat = AxisFmt()
     End If
     ws.Activate: ActiveWindow.DisplayGridlines = False
     ActiveWindow.FreezePanes = False: ActiveWindow.ScrollRow = 1: ActiveWindow.ScrollColumn = 1

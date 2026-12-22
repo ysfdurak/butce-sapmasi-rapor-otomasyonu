@@ -62,7 +62,7 @@ class CalculationTests(unittest.TestCase):
     def test_historical_year_no_budget(self):
         q = self.data.query({"filters": {"year": [2025]}})
         self.assertIsNone(q["general"]["cards"]["budget"])
-        self.assertEqual(q["general"]["cards"]["actual"], D("3004.13075488"))
+        self.assertEqual(q["general"]["cards"]["actual"], D("2505.94255286"))
         self.assertTrue(all("budget" not in v for r in q["unit"]["rows"] for v in r["values"]))
 
     def test_future_month_missing_is_not_zero(self):
@@ -108,7 +108,7 @@ class CalculationTests(unittest.TestCase):
 
     def test_unit_weighted_reference(self):
         q = self.data.query({})
-        self.assertAlmostEqual(q["unit"]["rate"], D("-0.0152069853055713"), places=12)
+        self.assertAlmostEqual(q["unit"]["rate"], D("-0.0150363879349369"), places=12)
         department = [r for r in q["unit"]["rows"] if r["kind"] == "department"]
         self.assertEqual(sum(r["values"][0]["weight"] for r in department), D(1))
         for manager in self.data.meta()["options"]["manager"]:
@@ -121,7 +121,7 @@ class CalculationTests(unittest.TestCase):
         self.assertEqual(q["departments"]["opexEligible"], ["Tartım"])
         self.assertEqual(q["unit"]["rows"][0]["values"][0]["weight"], 1)
         self.assertEqual(q["general"]["cards"]["actual"], D("3449.38339031"))
-        self.assertAlmostEqual(q["unit"]["rate"], D("-.00934420966969"), places=12)
+        self.assertAlmostEqual(q["unit"]["rate"], D("-.0090476734667321"), places=12)
 
     def test_missing_previous_cost_excludes_and_renormalizes(self):
         d = copy.deepcopy(self.data)
@@ -197,7 +197,7 @@ class CalculationTests(unittest.TestCase):
         q = d.query({})
         self.assertEqual(q["selection"]["years"], [2027])
         self.assertEqual(q["general"]["cards"]["budget"], D("3440.93898013"))
-        self.assertAlmostEqual(q["unit"]["rate"], D("-.0152069853055713"), places=12)
+        self.assertAlmostEqual(q["unit"]["rate"], D("-.0150363879349369"), places=12)
 
     def test_invalid_filter_rejected(self):
         with self.assertRaises(ValueError):
@@ -326,6 +326,23 @@ class HTTPTests(unittest.TestCase):
             pass
         with self.request("/api/meta") as r:
             self.assertEqual(json.load(r)["savedFilters"], state)
+
+    def test_opening_query_is_light_and_matches_full(self):
+        # Açılışın hafif sorgusu (web/ilk.js, app.ilk_ekran_ozeti): seçimi sunucu kurar, ilk ekranın gerektirdiği kadar döner
+        with self.request("/api/meta") as r:
+            saved = json.load(r)["savedFilters"]
+        with self.request("/api/query", {"ozet": True, "acilis": True}) as r:
+            ozet = json.load(r)
+        with self.request("/api/query", saved or {}) as r:
+            tam = json.load(r)
+        self.assertEqual(ozet["acilisSecimi"], saved)
+        self.assertTrue(ozet["ozet"])
+        self.assertIsNone(ozet["audit"])
+        self.assertEqual(ozet["priority"]["rows"], tam["priority"]["rows"][:3])
+        self.assertEqual(ozet["priority"]["toplam"], len(tam["priority"]["rows"]))
+        for key in ("general", "selection", "staff", "transactions", "detail", "departments", "unit"):
+            self.assertEqual(ozet[key], tam[key], key)
+        self.assertLess(len(json.dumps(ozet)), len(json.dumps(tam)) / 2)
 
     def test_failed_load_preserves_dataset(self):
         old = self.app.data

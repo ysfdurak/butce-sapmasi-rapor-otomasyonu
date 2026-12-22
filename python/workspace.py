@@ -70,6 +70,12 @@ def mapping_diff(old, new):
     return {"added": added, "removed": removed, "changed": changed, "suggestions": suggestions}
 
 
+def control_cell(data, row):
+    """Dip toplam kontrol satırının kontrol dosyasındaki hücresi (bulunamazsa boş)."""
+    found = data.control_cells.get((butce.key(row[2]), butce.key(row[0])), [])
+    return ", ".join(cells[p] for cells in found if (p := butce.period(row[3])) in cells)
+
+
 def quality(data, state):
     result = data.query(state)
     issues = []
@@ -89,21 +95,34 @@ def quality(data, state):
                 "action": "Kaynaklar ve eşleştirmeleri inceleyin; ayar Excel’ini düzelterek yenileyin.",
             }
         )
+    names, years, months = data.selection(state)
+    issues += [f for f in data.findings if not f["department"] or f["department"] in names]
+    sources = {s["department"]: s["file"] for s in data.sources}
     for row in result["audit"]["checks"]:
         if row[7] != "Doğrulandı":
+            # Kaynak toplamı yoksa sorun maliyet dosyasındadır; tutar farkında kontrol hücresi gösterilir.
+            members = [n.strip() for n in row[9].split(",")]
+            read = [n for n in members if n in sources]
+            control = row[7] != "Kaynak dip toplamı eksik"
+            file = (
+                data.root / data.config["kontrol_dosyasi"]
+                if control
+                else data.root / data.config["maliyet_klasoru"] / sources[read[0]] if read else ""
+            )
             issues.append(
                 {
                     "kind": "Dip toplam",
                     "department": row[0],
                     "period": row[3],
-                    "file": str(data.root / data.config["kontrol_dosyasi"]),
-                    "sheet": data.config["kontrol"]["sayfa"],
-                    "cell": data.config["kontrol"].get("ciro_baslangici", ""),
-                    "message": str(row[7]) + f" · Fark TL: {row[6]}",
+                    "file": str(file),
+                    "sheet": data.config["kontrol"]["sayfa"] if control else ", ".join(members),
+                    "cell": control_cell(data, row) if control else "",
+                    "message": str(row[7])
+                    + (f" · Fark TL: {butce.tl(row[6])}" if row[6] is not None else "")
+                    + (f" · Kaynak sayfalar: {', '.join(members)}" if control else ""),
                     "action": "Birleşen bölüm eşleştirmesini ve kaynak/kontrol tutarlarını karşılaştırın.",
                 }
             )
-    names, years, months = data.selection(state)
     exclusions = []
     for n in names:
         if n not in result["unit"]["eligible"]:
