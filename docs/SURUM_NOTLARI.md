@@ -1,6 +1,6 @@
 # Sürüm notları
 
-## Yayınlanmamış — 19 Aralık 2026 (kullanıcı kararları)
+## V5.10.0 paketine giren son değişiklikler — 22 Aralık 2026'da yayımlandı
 
 - **Güvenlik, yalnız tarayıcı demosu (22 Aralık 2026):** Python motorunun adresi demo bağlantısından değiştirilebiliyordu; seçenek kaldırıldı, motor yalnız demonun kendi adresinden yüklenir; worker'ın kendi güvenlik başlığı (`_headers`) da dış adresten kod yüklemeyi engeller. Python, Power Query ve makro sürümleri etkilenmez.
 - **Demo kurum ağında da açılıyor:** Python motoru cdn.jsdelivr.net yerine demonun kendi adresinden gelir (`demo/pyodide/`). **Koruma:** `tools/demo_tarayici_test.py` dış adresleri kapatarak koşar.
