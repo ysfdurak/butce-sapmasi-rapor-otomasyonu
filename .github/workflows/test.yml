@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+# Aynı PR'a yeni değişiklik gelince eski koşu iptal olur; ana dal, zamanlanmış ve elle koşular iptal edilmez (22 Aralık 2026).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   vba:
     name: VBA kaynak denetimi
