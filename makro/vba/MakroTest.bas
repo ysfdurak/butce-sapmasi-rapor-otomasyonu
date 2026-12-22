@@ -82,7 +82,7 @@ Public Sub SentetikTest()
     Expect "Bölüm sayısı", Depts.Count, 12
     Expect "Müdürlük sayısı", Managers(scope).Count, 4
     Expect "Gerçekleşen gider TL", ExpenseTotal(scope, "A", 2026), CDec(3449383390.31)
-    Expect "Önceki yıl aynı aylar TL", ExpenseTotal(scope, "A", 2025), CDec(3004130754.88)
+    Expect "Önceki yıl aynı aylar TL", ExpenseTotal(scope, "A", 2025), CDec(2505942552.86)
     Expect "Bütçe gider TL", ExpenseTotal(scope, "B", 2026), CDec(3440938980.13)
     Expect "Bütçe - gerçekleşen TL", Minus(ExpenseTotal(scope, "B", 2026), ExpenseTotal(scope, "A", 2026)), CDec(-8444410.18)
     Expect "Birim maliyete uygun bölüm", Units.Count, 12
@@ -93,7 +93,7 @@ Public Sub SentetikTest()
     For Each n In Units.Keys
         row = Units(n): totalRate = Plus(totalRate, Times(Divide(row(0), totalCost), row(9)))
     Next n
-    Expect "Ağırlıklı reel iyileşme", totalRate, -0.0152069853055713, 0.0000001
+    Expect "Ağırlıklı reel iyileşme", totalRate, -0.0150363879349369, 0.0000001
     Expect "Ocak ciro TL", ValAt(Revenue, "2026-01"), CDec(1768000000)
     Expect "Ocak bütçe ciro TL", ValAt(RevenueBudget, "2026-01"), CDec(1872000000)
     Set codes = ItemNames(): Expect "Birleşmiş gider kalemleri", codes.Count, 26

@@ -31,7 +31,7 @@ Başlangıç: Ekim 2026 kapanışı, yıl 2026 ve Ocak–Ekim seçili; bütün b
 | Bütçe − gerçekleşen | −8,44 milyon TL |
 | İşlem adedi gerçekleşen | 69.216.031 |
 | İşlem adedi bütçe | 67.920.000 |
-| Genel reel BM iyileşmesi | yaklaşık −%1,52 |
+| Genel reel BM iyileşmesi | yaklaşık −%1,50 |
 | Brüt gider aşımı | 230,82 milyon TL |
 | Net bütçeyi aşan bölüm | 9 |
 | Aşım kaydı | 234 |

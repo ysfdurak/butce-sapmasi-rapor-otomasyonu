@@ -83,7 +83,7 @@ Ay listesi Ctrl gerektirmeden tıklayarak çoklu seçim yapar. Örneğin Ocak, M
 | Bütçe gider | 3.440.938.980,13 TL |
 | Bütçe − gerçekleşen | −8.444.410,18 TL |
 | Karşılaştırılabilir bölüm | 12 |
-| Direktörlük ağırlıklı reel iyileşme | yaklaşık −%1,52 |
+| Direktörlük ağırlıklı reel iyileşme | yaklaşık −%1,50 |
 | Geçmiş gider/bütçe revizyon kaydı | 26 |
 | Dip toplam kontrol kaydı | 110; hepsi Doğrulandı |
 
