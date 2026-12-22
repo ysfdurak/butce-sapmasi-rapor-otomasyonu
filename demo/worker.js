@@ -85,7 +85,14 @@ const ready = (async () => {
   const progress = (text) => postMessage({ type: "progress", text });
   progress("Python motoru yükleniyor…");
   const { loadPyodide } = await import(PYODIDE_URL + "pyodide.mjs");
-  const pyodide = await loadPyodide({ indexURL: PYODIDE_URL });
+  // İndirme yarıda kesilirse Pyodide hatayı içinde yutar ve hiç dönmez: ekran "yükleniyor"da kalıyordu (hoyrat testi,
+  // 22 Aralık 2026). Kesilen ilk indirme yüklemenin hatası sayılır.
+  const indir = self.fetch;
+  let koptu;
+  const kopus = new Promise((_, reject) => { koptu = reject; });
+  self.fetch = (...a) => indir.apply(self, a).catch((e) => { koptu(e); return new Promise(() => {}); });
+  const pyodide = await Promise.race([loadPyodide({ indexURL: PYODIDE_URL }), kopus]);
+  self.fetch = indir;
 
   progress("Uygulama ve örnek veriler hazırlanıyor…");
   const manifest = await (await fetch("manifest.json", { cache: "no-cache" })).json();

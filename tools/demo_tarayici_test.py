@@ -444,11 +444,23 @@ def guvenlik(d):
     kontrol("Python motoru kendi adresimizden gelir", any("/demo/pyodide/" in u and u.endswith(".wasm") for u in istekler))
 
 
+def kesinti(d):
+    """Motor inerken bağlantı koparsa "yükleniyor" yazısı kalmaz (22 Aralık 2026: Pyodide hatayı yutup hiç dönmüyordu)."""
+    d.p.route("**/*.wasm", lambda r: r.abort())
+    d.p.goto(d.adres + "&lang=tr")
+    try:
+        d.p.wait_for_selector("#demoLoader.error", timeout=20_000)
+    except Exception:
+        pass
+    yazi = d.p.inner_text("#demoLoader")
+    kontrol("motor indirmesi kesilince ekran bunu söyler", "indirilemedi" in yazi, yazi[:200])
+
+
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("--port", type=int, default=0)
     a.add_argument("--gorsel", type=Path, help="yarıda kalan bölümün ekran görüntüsü bu klasöre yazılır")
-    a.add_argument("--bolum", action="append", choices=["örnek", "ekran", "eksik", "guvenlik", "telefon"], help="yalnız bu bölüm")
+    a.add_argument("--bolum", action="append", choices=["örnek", "ekran", "eksik", "guvenlik", "kesinti", "telefon"], help="yalnız bu bölüm")
     a = a.parse_args()
     with tempfile.TemporaryDirectory() as t, sync_playwright() as pw:
         t = Path(t)
@@ -473,6 +485,7 @@ def main():
                 ("ekran", {"width": 1280, "height": 900}, (lambda d: d.ac(), klavye, genislik)),
                 ("eksik", {"width": 1280, "height": 900}, (lambda d: eksik(d, t),)),
                 ("guvenlik", {"width": 1280, "height": 900}, (guvenlik,)),
+                ("kesinti", {"width": 1280, "height": 900}, (kesinti,)),
                 ("telefon", {"width": 390, "height": 844}, (telefon,)),
             )
             for bolum, boyut, adimlar in bolumler:
