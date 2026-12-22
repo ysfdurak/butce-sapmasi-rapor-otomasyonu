@@ -150,7 +150,7 @@
  "windows_source_path_save_and_restore": "NOT_RUN",
  "windows_report_generation": "PASS (02.12.2026): ornek/Ayarlar.xlsx, 2026 Ocak–Ekim, Ekim kapanışı → 5 rapor (1 direktörlük + 4 müdürlük). Direktörlük Genel Özet'te 12 bölüm/müdürlük satırı ve gerçekleşen toplam 3.449.383.390,31 TL Beklenen_Sonuclar.json ile birebir; Kontrol ve Revizyon'da Ürün Kabul toplamları kontrol tutarlarıyla eşit. Uyarı sayısı 96 (Ocak–Ağustos kapanış dosyaları olmadığı için beklenen eksik kapanış uyarıları).",
  "windows_native_controls": "NOT_RUN",
- "native_synthetic_test": "PASS 188/188 (02.12.2026 ve 22.11.2026, Windows Excel)",
+ "native_synthetic_test": "PASS 188/188 (02.12.2026 ve 22.11.2026, Windows Excel); 22.12.2026'da örnek veri yenilendi, iki beklenen değer değişti (önceki yıl gideri, ağırlıklı iyileşme), Excel'de yeniden koşulmadı",
  "financial_rule_module": "unchanged from V1",
  "scope": "standalone macro report package; seven-page dashboard factory not included",
  "v5": {

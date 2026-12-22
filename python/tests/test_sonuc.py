@@ -84,7 +84,7 @@ class ReportTests(unittest.TestCase):
 
     def test_results_are_stored_next_to_the_formulas(self):
         pano, panel, summary = self.general["Pano"], self.general["Gider Seçim Paneli"], self.general["Genel Özet"]
-        for value, expected in ((pano["E4"].value, "3449383390.31"), (pano["E5"].value, "3440938980.13"), (pano["E9"].value, "3004130754.88")):
+        for value, expected in ((pano["E4"].value, "3449383390.31"), (pano["E5"].value, "3440938980.13"), (pano["E9"].value, "2505942552.86")):
             self.assertAlmostEqual(value, float(expected), places=2)
         self.assertEqual(pano["E8"].value, "Aleyhte")
         last = panel.max_row
@@ -141,7 +141,7 @@ class ReportTests(unittest.TestCase):
     def test_year_without_budget_compares_with_the_previous_year(self):
         rows = {r[0]: r[1] for r in self.last_year["Yönetici Özeti"].iter_rows(min_row=5, max_row=18, values_only=True)}
         summary = self.last_year["Genel Özet"]
-        self.assertAlmostEqual(rows["Önceki yıl gerçekleşen (TL)"], 2731027959.03, places=2)
+        self.assertAlmostEqual(rows["Önceki yıl gerçekleşen (TL)"], 1836332873.07, places=2)
         self.assertAlmostEqual(rows["Önceki yıl gerçekleşen (TL)"], summary["C18"].value, places=2)
         self.assertAlmostEqual(rows["Gerçekleşen − önceki yıl (TL)"], summary["D18"].value - summary["C18"].value, places=2)
         self.assertEqual(rows["Bütçe karşılaştırması"], "Bütçe yılı dışında")

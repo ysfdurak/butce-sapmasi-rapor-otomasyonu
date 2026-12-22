@@ -33,6 +33,8 @@ Python kurulamıyor ve makrolar kapalıysa: hazır rapor şablonuna tek Power Qu
 
 ## Beklenen demo değerleri
 
+Örnek veride 2020–2025 gider ve ciro, TÜİK tüketici fiyat endeksiyle birlikte artar; endeks tablosu da aynı endekstir. Ocak–Ekim gideri 2025'te 2.505.942.552,86 TL, 2026'da %37,6 fazladır: bunun yaklaşık %31'i fiyat, kalanı iş hacmi ve gerçek artıştır.
+
 | Ölçüm | Ocak–Ekim 2026 | Ocak, Mart, Mayıs 2026 |
 | --- | ---: | ---: |
 | Gerçekleşen gider | 3.449.383.390,31 TL | 913.186.126,67 TL |
