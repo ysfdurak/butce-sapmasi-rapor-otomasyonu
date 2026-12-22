@@ -73,6 +73,12 @@ ZIP'i tamamen çıkarıp Baslat.bat ile açın. Standart başlangıç Ekim 2026,
 
 Son iki veri senaryosu için tüm kaynakların tarihleri/dosya dönemleri/eşleştirmeleri birbiriyle tutarlı olmalı.
 
+## Tanımlar
+
+- [ ] Windows'ta gerçek bir şirket dosyasıyla "Yeni şirket tanıt" dört adımı. *(Sentetik ikinci şirketle Linux'ta sunucu, tarayıcı demosu, telefon genişliği ve İngilizce denendi.)*
+- [ ] Excel'den kopyalanan hücrelerin Organizasyon tablosuna yapıştırılması (gerçek Excel panosu).
+- [ ] Yeni adla üretilen raporların gerçek Excel'de açılması.
+
 ## Kaynak dosyaları önizlemesi
 
 - [x] Kaynaklar › Dosyaları gör: **Excel'de aç** dosyayı gerçek Excel'de açıyor; kaydedince dosya "Değişti" oluyor, Kaynakları yenile yeni değeri okuyor. *(15 Aralık 2026, Windows 11, Python 3.15.3, Microsoft Excel, örnek dosyaların kopyası; uygulamanın aynı uç noktaları betikle çağrıldı, Excel ekrandan kullanıldı: E5'e yazılan lokasyon Excel hâlâ açıkken okundu. Düğmeye Chrome'da elle basılmadı.)*

@@ -15,6 +15,7 @@ import configuration
 import workspace
 import kalem
 import onizleme
+import tanitma
 
 BASE = Path(__file__).resolve().parent
 MAX_BODY = 2 * 1024 * 1024
@@ -101,6 +102,19 @@ class Application:
                 closing = max(periods)
         self.data = Dataset(settings, closing)
 
+    def scan_sources(self, args):
+        """Yeni şirket için klasörü tarar. sample=True paketteki ikinci örnek şirketi kullanır."""
+        if args.get("sample"):
+            folder, target = BASE / "ornek" / "ikinci_sirket", self.state_dir / "ikinci_sirket"
+        else:
+            folder = str(args.get("folder") or "").strip()
+            target = Path(folder).expanduser().parent
+        result = tanitma.scan(folder, args.get("extra") or [])
+        path, i = target / "Ayarlar.xlsx", 2
+        while path.exists():
+            path, i = target / f"Ayarlar_{i}.xlsx", i + 1
+        return tanitma.blank(result, path.resolve())
+
     def preference(self, key, default=None):
         with self.notes.connect() as c:
             row = c.execute("SELECT value FROM preferences WHERE key=?", (key,)).fetchone()
@@ -123,16 +137,17 @@ class Application:
         meta["startupNotice"] = self.startup_notice
         meta["savedFilters"] = self.saved_filters(meta["options"])
         try:
-            meta["configuration"] = configuration.preview(self.data.settings)
+            meta["configuration"] = configuration.preview(self.data.settings, self.data.closing)
         except Exception as error:
             cfg = self.data.config
             meta["configuration"] = {
                 "settings": str(self.data.settings),
                 "fingerprint": None,
                 "locations": {
-                    key: str((self.data.root / cfg[code]).resolve())
+                    key: str((self.data.root / cfg[code]).resolve()) if cfg[code] else ""
                     for key, code in configuration.KEYS.items()
                 },
+                "fixed": sorted(set(configuration.KEYS) - configuration.separate_keys(cfg)),
                 "mappings": meta["mappings"],
                 "error": str(error),
             }
@@ -264,6 +279,17 @@ class Application:
                         ),
                         "backup": backup,
                     }
+                elif kind == "define":
+                    checkpoint("Tanımlar doğrulanıyor")
+                    candidate, backup = tanitma.save(args, lambda p, c: Dataset(p, c, progress=checkpoint))
+                    self.data = candidate
+                    self.startup_notice = None
+                    self.save_preference(
+                        "startup", {"settings": str(candidate.settings), "closing": list(candidate.closing)}
+                    )
+                    self.save_preference("filters", None)
+                    result = {"message": "Tanımlar kaydedildi.", "backup": backup,
+                              "settings": str(candidate.settings), "meta": self.meta()}
                 elif kind == "layout":
                     checkpoint("Tablo düzeni doğrulanıyor")
                     candidate, backup = configuration.update_layout(
@@ -449,7 +475,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.authorized():
             return self.send(403, {"error": "Yerel uygulamayı Baslat.bat ile açın."})
         try:
-            static = {"/": "index.html", "/app.js": "app.js", "/dosyalar.js": "dosyalar.js", "/style.css": "style.css", "/i18n.js": "i18n.js", "/i18n-en.js": "i18n-en.js", "/ilk.js": "ilk.js", "/geri-bildirim.js": "geri-bildirim.js"}
+            static = {"/": "index.html", "/app.js": "app.js", "/dosyalar.js": "dosyalar.js", "/tanimlar.js": "tanimlar.js", "/style.css": "style.css", "/i18n.js": "i18n.js", "/i18n-en.js": "i18n-en.js", "/ilk.js": "ilk.js", "/geri-bildirim.js": "geri-bildirim.js"}
             if path.path in static:
                 name = static[path.path]
                 kind = {"html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8"}[name.rsplit(".", 1)[1]]
@@ -560,6 +586,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(
                     200, {"message": "Durdurma istendi; mevcut dosya işleminin bitmesi bekleniyor."}
                 )
+            if path == "/api/define-state":
+                return self.send(200, tanitma.state(app.data))
+            if path == "/api/define-scan":
+                return self.send(200, app.scan_sources(args))
+            if path == "/api/define-check":
+                return self.send(200, tanitma.check(args, Dataset))
             if path == "/api/files":
                 return self.send(200, onizleme.catalog(app.data))
             if path == "/api/file-preview":

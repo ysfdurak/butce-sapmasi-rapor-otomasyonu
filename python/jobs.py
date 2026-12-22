@@ -7,6 +7,7 @@ from datetime import datetime
 import shutil
 import butce
 import rapor_dili
+import tanimlar
 from note_review import report_text, PENDING, literal
 
 STATUS = {"Açıklandı": "Onaylı / bu dönem"}  # diğer durumlar butce.note_state adıyla yazılır
@@ -49,6 +50,9 @@ def report(data, year, months, output, notes=None, checkpoint=None, lang="tr"):
         if lang == "en":
             # Uygulamanın kontrolleri Türkçe adlarla bitti; yayından hemen önce rapor İngilizceye çevrilir.
             butce.translate_reports(actual, lang)
+        for path in actual:
+            tanimlar.rename_report(path, data.config, lang)
+        actual = tanimlar.rename_files(actual, data.config)
         checkpoint("Tamamlanan raporlar yayımlanıyor")
         shutil.move(str(stage), str(final))
     return {"folder": str(final), "files": [str(final / p.name) for p in actual]}

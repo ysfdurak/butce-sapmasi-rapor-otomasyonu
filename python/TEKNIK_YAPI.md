@@ -19,6 +19,8 @@ Bu uygulama önceki V11 rapor motorundan ayrı bir dağıtım olarak hazırlanm�
 | web/style.css | Ortak tasarım, duyarlı yerleşim, kaydırılabilir listeler ve tablolar |
 | web/app.js | Gezinme, senkronize listbox'lar, SVG grafikler, görünüm modları, tooltip ve form etkileşimleri |
 | onizleme.py | Kaynak dosyası listesi, salt okunur önizleme, okunan hücre işaretleri, Excel'de aç. Arayüz yol değil kimlik gönderir; yalnız uygulamanın kaynakları açılır. İşaretler hesapla aynı konum fonksiyonlarından gelir (`butce.sheet_columns`, `control_cells`, `index_cells`) |
+| tanimlar.py | Ayarlar.xlsx › Tanımlar sayfası: seviye adları ve görünürlüğü, ciro/endeks kaynağının yeri, adında ay olmayan dosya. Rapor hücrelerinde ve dosya adlarında seviye adını şirketin adıyla yazar |
+| tanitma.py | Tanımlar ekranının sunucu tarafı: klasör tarama ve rol önerisi, geçici ayarla tam okuma (kontrol), yedekli ve atomik kayıt |
 | dialog.py | Windows dosya/klasör seçimi; ayrı Python UI işlemi |
 | tests/test_dashboard.py | Hesap, dönem, kapsam, kayıt, dosya üretimi ve HTTP testleri |
 | tests/test_analiz.py | V5 analizleri, metin tutarlar, formül sonucu, düzen kayması, yıl dönümü ve onay izi testleri |

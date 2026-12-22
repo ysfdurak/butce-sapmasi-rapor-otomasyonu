@@ -7,6 +7,8 @@ from openpyxl import load_workbook
 def read_budget_counts(root, config, snapshots, closing):
     from butce import key, sheet_columns, number
 
+    if not config["maliyet"].get("islem_adedi_satiri"):
+        return {}
     books = {}
     result = {}
     try:
