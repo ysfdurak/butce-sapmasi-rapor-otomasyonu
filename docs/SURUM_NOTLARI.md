@@ -5,6 +5,10 @@
 - **Örnek veri gerçek enflasyonla artıyor (22 Aralık 2026):** 2020–2025 gider ve ciro yılda %9,5 artıyordu; artık aynı ayların TÜİK tüketici fiyat endeksiyle artar, endeks tablosu da odur. 2026 gerçekleşen (3.449.383.390,31 TL) ve bütçe (3.440.938.980,13 TL) aynıdır. Önceki yılın aynı ayları 3.004.130.754,88 → 2.505.942.552,86 TL, genel birim maliyet iyileşmesi −%1,52 → −%1,50. Hesap kuralı değişmedi.
 - **Makro 5.10.3:** yalnız sentetik testin iki beklenen değeri değişti.
 - **Koruma:** `python/tests/test_ornek_enflasyon.py` (yıllık artış fiyat artışına yakın, endeks TÜFE ile aynı, beklenen değer dosyaları örnek veriyle uyumlu).
+- **Grafik ekseni okunur (makro 5.10.4):** Türkçe bölge ayarlı Excel'de Pano grafiğinin ekseni "450000000,000" yazıyordu; artık "450.000.000". **Koruma:** `tools/vba_araclari.py` grafik biçiminde sabit ayraç görünce durur.
+- **Grafik başlığı ve göstergesi çizimin üstüne binmez (Python raporu, Power Query şablonu).** **Koruma:** `python/tests/test_grafik_yerlesimi.py`.
+
+5.10.0 makro paketi 22 Aralık 2026'da gerçek Excel'de denendi: 15 modül derlendi, sentetik test 188/188, 5 rapor 36 saniyede, toplamlar ve Kalem Ayrıntısı beklenenle birebir.
 
 ## V5.10.0 paketine giren son değişiklikler — 22 Aralık 2026'da yayımlandı
 

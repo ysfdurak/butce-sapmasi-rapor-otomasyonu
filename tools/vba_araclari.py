@@ -38,6 +38,8 @@ RESERVED_VARIABLES = {
 VARIABLE = re.compile(r"(?:^|,)\s*(?:ByVal\s+|ByRef\s+|Optional\s+|ParamArray\s+)?(\w+)(?:\(\))?\s+As\b", re.IGNORECASE)
 # Satır başında "Ad:" VBA'da etiket sayılır; "Prosedur: Diger" yazılınca ilk çağrı hiç çalışmaz.
 LABEL_LINE = re.compile(r"^\s*(\w+):(?!=)")
+# Grafik ekseni ve etiketi biçimi yerel ayraçla okunur: "#,##0" Türkçe bölge ayarında 450000000,0 görünür (22 Aralık 2026).
+AXIS_LITERAL = re.compile(r'(?:TickLabels|DataLabels?)\.NumberFormat\s*=\s*"[^"]*,')
 DECLARATION = re.compile(
     r"^\s*(?:Public\s+|Private\s+|Friend\s+)?(?:Static\s+)?(Sub|Function|Property\s+(?:Get|Let|Set))\s+(\w+)",
     re.IGNORECASE,
@@ -66,6 +68,8 @@ def lint(path, text, procedures=frozenset()):
             for name in names:
                 if name.lower() in RESERVED_VARIABLES:
                     problems.append(f"{path.name}:{number}: '{name}' değişken adı olamaz (derleme hatası)")
+        if AXIS_LITERAL.search(line):
+            problems.append(f"{path.name}:{number}: grafik biçiminde sabit binlik ayraç Türkçe Excel'de ondalık okunur; AxisFmt() kullanın")
         label = LABEL_LINE.match(code)
         if label and label.group(1).lower() in procedures:
             problems.append(

@@ -620,7 +620,7 @@ def add_pano_sheet(book, rows, months, year, budget_year, missing=()):
     from openpyxl.styles import Alignment, Font, PatternFill
     from openpyxl.worksheet.datavalidation import DataValidation
 
-    from butce import blank_note, missing_note
+    from butce import blank_note, grafik_yerlesimi, missing_note
 
     layout = pano_layout(rows, months, year)
     data = book.create_sheet("_Pano Veri")
@@ -784,7 +784,7 @@ def add_pano_sheet(book, rows, months, year, budget_year, missing=()):
     )
     trend += prior
     trend.height, trend.width = 8, 18
-    sheet.add_chart(trend, "H4")
+    sheet.add_chart(grafik_yerlesimi(trend), "H4")
 
     if budget_year:
         groups = BarChart()
@@ -796,7 +796,7 @@ def add_pano_sheet(book, rows, months, year, budget_year, missing=()):
         groups.set_categories(Reference(sheet, min_col=1, min_row=group_row, max_row=group_end))
         groups.legend = None
         groups.height, groups.width = 8, 18
-        sheet.add_chart(groups, "H21")
+        sheet.add_chart(grafik_yerlesimi(groups), "H21")
     sheet.sheet_view.showGridLines = False
     sheet.freeze_panes = "A8"
     book.calculation.fullCalcOnLoad = True

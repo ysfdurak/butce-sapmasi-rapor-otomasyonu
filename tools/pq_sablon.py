@@ -33,7 +33,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pq_veri import COLUMNS  # noqa: E402
-from butce import REVISION_GAP  # noqa: E402
+from butce import REVISION_GAP, grafik_yerlesimi  # noqa: E402
 from surum import CLOSING_FILE, PREVIOUS_FILE  # noqa: E402  (sütun adları Python raporuyla aynı)
 
 MAXD, MAXL, MAXK, MAXI, MAXG, MAXR, MAXW, MAXM, MAXA = 60, 120, 2000, 80, 60, 1500, 1000, 500, 500
@@ -1428,7 +1428,7 @@ def build_trend(wb):
     chart.add_data(Reference(ws, min_col=3, max_col=14, min_row=8), from_rows=True, titles_from_data=False)
     chart.set_categories(Reference(ws, min_col=3, max_col=14, min_row=7))
     chart.legend = None
-    ws.add_chart(chart, "Q2")
+    ws.add_chart(grafik_yerlesimi(chart), "Q2")
     # Üst üste aleyhte giden kalemler
     ws["Q18"] = "Üst üste aleyhte giden kalemler"
     ws["Q18"].font = Font(bold=True, color="233C57")
@@ -1677,7 +1677,7 @@ def build_pano(wb):
     prior.add_data(Reference(ws, min_col=4, min_row=11, max_row=23), titles_from_data=True)
     trend += prior
     trend.height, trend.width = 8, 18
-    ws.add_chart(trend, "H4")
+    ws.add_chart(grafik_yerlesimi(trend), "H4")
     groups = BarChart()
     groups.type = "bar"
     groups.title = "Gider grubu: gerçekleşen − bütçe (TL)"
@@ -1685,7 +1685,7 @@ def build_pano(wb):
     groups.set_categories(Reference(ws, min_col=1, min_row=26, max_row=45))
     groups.legend = None
     groups.height, groups.width = 8, 18
-    ws.add_chart(groups, "H21")
+    ws.add_chart(grafik_yerlesimi(groups), "H21")
     ws.sheet_view.showGridLines = False
 
 

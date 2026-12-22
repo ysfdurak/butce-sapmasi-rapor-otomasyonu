@@ -484,6 +484,7 @@ Public Sub WriteTrend(ByVal wb As Workbook, ByVal scope As Object, ByVal general
     co.Chart.SeriesCollection(1).XValues = ws.Range("C7:N7")
     co.Chart.HasTitle = True: co.Chart.ChartTitle.Text = "Kapsam toplamý: aylýk sapma (TL)"
     co.Chart.HasLegend = False
+    co.Chart.Axes(xlValue).TickLabels.NumberFormat = AxisFmt()
 End Sub
 
 ' ---------------------------------------------------------------- Girdi Kaydý

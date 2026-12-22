@@ -29,6 +29,16 @@ class SurumDenetimi(unittest.TestCase):
     def test_depo_temiz(self):
         self.assertEqual(va.version_checks(), [])
 
+    def test_grafik_ekseninde_sabit_ayrac_hata(self):
+        metin = 'Attribute VB_Name = "MakroX"\nOption Explicit\nSub A()\n    c.Axes(2).TickLabels.NumberFormat = %s\nEnd Sub\n'
+        self.assertIn("AxisFmt", va.lint(Path("MakroX.bas"), metin % '"#,##0"')[0])
+        self.assertEqual(va.lint(Path("MakroX.bas"), metin % "AxisFmt()"), [])
+
+    def test_her_makro_grafigi_eksen_bicimi_verir(self):
+        for ad in ("MakroAnaliz", "MakroSurum"):
+            metin = (va.SOURCE / f"{ad}.bas").read_text(encoding="utf-8")
+            self.assertEqual(metin.count("ChartObjects.Add("), metin.count("NumberFormat = AxisFmt()"), ad)
+
     def test_modul_degisip_surum_artmazsa_hata(self):
         self.texts["MakroPanel"] += "\n' degisiklik\n"
         sorun = va.version_checks(self.texts, self.kayit)

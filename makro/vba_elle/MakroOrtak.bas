@@ -10,10 +10,18 @@ Public CloseYear As Long, CloseMonth As Long, ReportYear As Long, Picked As Obje
 Public SettingsPath As String, RootPath As String, OutputPath As String, RunPath As String
 ' Paket sürümü: Kurulum.vbs eski bir paketin daha yeni bir dosyanýn üstüne sessizce kurulmasýný önlemek için
 ' bunu karþýlaþtýrýr. makro/vba altýnda bir modül deðiþince artýrýn; CI (vba_araclari.py kontrol) unutulursa düþer.
-Public Const MAKRO_SURUM As String = "5.10.3"
+Public Const MAKRO_SURUM As String = "5.10.4"
 Public Const Sep As String = "|"
 Public Const MoneyFmt As String = "#,##0.00;-#,##0.00;0.00"
 Public Const PctFmt As String = "0.00%;-0.00%;0.00%"
+
+' Grafik ekseni biçimi. Türkçe bölge ayarlý Excel, eksene verilen (ya da hücreye baðlý) biçimi yerel ayraçla okur:
+' "#,##0" 450000000,0 görünür. Binlik ayraç Excel'den alýnýr; dosyaya yine standart "#,##0" yazýlýr (22 Aralýk 2026, Windows denemesi).
+Public Function AxisFmt() As String
+    Dim sep As String
+    sep = Application.International(xlThousandsSeparator)
+    AxisFmt = "#" & sep & "##0;-#" & sep & "##0;0"
+End Function
 
 Public Function Dict() As Object
     Set Dict = CreateObject("Scripting.Dictionary")

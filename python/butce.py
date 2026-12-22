@@ -23,6 +23,15 @@ ZERO = Decimal(0)
 ONE = Decimal(1)
 
 
+def grafik_yerlesimi(chart):
+    """Başlık ve gösterge çizimin üstüne binmesin: openpyxl "overlay" yazmayınca gerçek Excel bindiriyor."""
+    if chart.title is not None:
+        chart.title.overlay = False
+    if chart.legend is not None:
+        chart.legend.overlay = False
+    return chart
+
+
 def key(value):
     return str(value or "").strip().translate(str.maketrans("İI", "iı")).casefold()
 
