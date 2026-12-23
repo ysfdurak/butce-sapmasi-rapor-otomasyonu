@@ -192,7 +192,8 @@ jobs:
           $klasor = "$env:GITHUB_WORKSPACE\python\ornek\pq_aciklama"
           $is = "$env:RUNNER_TEMP\aciklama"
           foreach ($en in $false, $true) {
-            $dil = if ($en) { @("--ingilizce") } else { @() }
+            # [string[]]: tek öğeli dizi if içinden metin olarak çıkıyor, @dil onu harf harf geçiriyordu
+            [string[]]$dil = if ($en) { "--ingilizce" } else { @() }
             python tools/pqtest/aciklama_test.py hazirla 1 $is @dil
             foreach ($adim in 1, 2, 3) {
               Write-Host "== Açıklama adım $adim $dil"

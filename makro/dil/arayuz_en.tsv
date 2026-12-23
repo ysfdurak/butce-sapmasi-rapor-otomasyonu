@@ -391,11 +391,11 @@ Kaynakları ve eşleştirmeleri kontrol edin.	Check the sources and mappings.
 Gider kalem sayısı sıfır olamaz.	The number of cost lines cannot be zero.
 Personel/işlem adetleri gider aralığında olamaz.	Headcount/transaction rows cannot be inside the cost range.
 sıfır veya pozitif TL olmalı.	must be zero or a positive TL amount.
-Rapor|onemlilik_orani: {n} ile {n} arasında olmalı (örnek: {n} = %{n}).	Rapor|onemlilik_orani: must be between {n} and {n} (example: {n} = {n}%).
-Rapor|ozet_kalem_sayisi: {n} ile {n} arasında tam sayı girin.	Rapor|ozet_kalem_sayisi: enter a whole number between {n} and {n}.
-Rapor|arsiv_saklama_adedi: {n} ile {n} arasında tam sayı girin.	Rapor|arsiv_saklama_adedi: enter a whole number between {n} and {n}.
-Rapor|trend_en_az_ay: {n} ile {n} arasında tam sayı girin.	Rapor|trend_en_az_ay: enter a whole number between {n} and {n}.
-"Güncel bütçe" veya "İlk bütçe" yazın.	type "Güncel bütçe" (current budget) or "İlk bütçe" (initial budget).
+Rapor|onemlilik_orani: {n} ile {n} arasında olmalı (örnek: {n} = %{n}).	Report|materiality_rate: must be between {n} and {n} (example: {n} = {n}%).
+Rapor|ozet_kalem_sayisi: {n} ile {n} arasında tam sayı girin.	Report|summary_line_count: enter a whole number between {n} and {n}.
+Rapor|arsiv_saklama_adedi: {n} ile {n} arasında tam sayı girin.	Report|archive_keep_count: enter a whole number between {n} and {n}.
+Rapor|trend_en_az_ay: {n} ile {n} arasında tam sayı girin.	Report|trend_min_months: enter a whole number between {n} and {n}.
+"Güncel bütçe" veya "İlk bütçe" yazın.	type "Current budget" or "Original budget".
 En az bir bölüm eşleştirmesi gerekiyor.	At least one department mapping is required.
 Ciro dönemleri bulunamadı.	Revenue periods were not found.
 Ciroda tek {n} aylık kapanış yılı bütçe bloğu bulunamadı.	A single {n}-month close-year budget block was not found in revenue.
@@ -597,3 +597,4 @@ Dil değiştirildi. İletiler, düğmeler, panel sayfaları ve raporlar bu dilde
 Ayardaki konum bu sayfada tutmadı; konum otomatik bulundu (	The position in the settings did not match this sheet; position found automatically (
 Kaynak düzeni değiştiyse Ayarlar'ı güncelleyin veya konum satırlarını silin.	If the source layout changed, update the settings or delete the position rows.
 Eksik	Missing
+Kaynak yollarını ve eşleştirmeleri Kaynaklar sayfasından yönetin.	Manage source paths and mappings on the Source Preview sheet.

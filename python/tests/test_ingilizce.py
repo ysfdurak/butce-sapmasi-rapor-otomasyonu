@@ -3,6 +3,7 @@
 23 Aralık 2026'da İngilizce raporların başlıkları İngilizce, bölüm ve gider adları Türkçeydi; ayar dosyasının
 İngilizcesi hiç yoktu. Denetimler yalnız başlık sözlüğüne ve sayılara bakıyordu.
 """
+import json
 import re
 import shutil
 import sys
@@ -32,7 +33,7 @@ MONTHS = list(range(1, 11))
 LETTERS = re.compile(r"[çğışöüÇĞİŞÖÜ]")
 # Türkçe harfi olmayan sözcükler de yakalansın ("Toplama", "Depolama", "Fazla Mesai").
 WORDS = {t for t, e in {**ornek_en.NAMES, **ornek_en.TEXTS, **rapor_dili.LABELS, **rapor_dili.MONTHS}.items()
-         if t != e and len(t) > 3} - {e for e in [*ornek_en.NAMES.values(), *rapor_dili.LABELS.values()]}
+         if t != e and len(t) > 1} - {e for e in [*ornek_en.NAMES.values(), *rapor_dili.LABELS.values()]}
 
 
 def leftovers(book, skip=()):
@@ -182,6 +183,20 @@ class EnglishEndToEnd(unittest.TestCase):
             self.assertEqual(len({ayar_dili.plain(v) for v in table.values()}), len(table))
         self.assertEqual(ayar_dili.label("DEPARTMENT COST INDEX"), "bölüm gider endeksi")
         self.assertEqual([butce.month(m) for m in ("January", "Mar", "may", "DEC")], [1, 3, 5, 12])
+
+
+class TranslationsPointToEnglishSettings(unittest.TestCase):
+    """İngilizce ileti, İngilizce ayar dosyasındaki adı söyler ("Report / comparison_budget"), Türkçesini değil."""
+
+    def test_no_turkish_names_in_english_messages(self):
+        web = (ROOT / "web" / "i18n-en.js").read_text(encoding="utf-8")
+        texts = [json.loads(f'"{m}"') for m in re.findall(r'^\s*"(?:[^"\\]|\\.)*":\s*"((?:[^"\\]|\\.)*)"', web, re.M)]
+        lines = (ROOT.parent / "makro" / "dil" / "arayuz_en.tsv").read_text(encoding="utf-8").splitlines()
+        texts += [line.split("\t")[1] for line in lines if "\t" in line and not line.startswith("#")]
+        self.assertGreater(len(texts), 1000)
+        codes = [t for t, e in ayar_dili.CODES.items() if t != e]
+        bad = [t for t in texts if LETTERS.search(t.replace("Türkçe", "")) or any(re.search(rf"\b{c}\b", t) for c in codes)]
+        self.assertEqual(bad, [])
 
 
 class SameVocabularyEverywhere(unittest.TestCase):

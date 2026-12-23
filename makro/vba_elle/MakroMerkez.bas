@@ -45,6 +45,7 @@ Public Sub MerkezHazirla()
     For i = 0 To UBound(actions)
         Set b = ws.Buttons.Add(ws.Cells(5 + (i \ 3) * 2, 1 + (i Mod 3) * 3).Left, ws.Cells(5 + (i \ 3) * 2, 1 + (i Mod 3) * 3).Top, 185, 26)
         b.Caption = T(labels(i)): b.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!" & actions(i)
+        b.Placement = xlMove  ' sütun geniþleyince düðme de esniyordu
     Next i
     AddWorkButton ws, "Dönem ve çýktý seçimi", "DonemPanelineGit", "J5"
     AddWorkButton ws, "Önceki ayýn yorumlarýný getir", "YorumGetir", "J7"
@@ -209,7 +210,7 @@ Public Sub AddWorkButton(ByVal ws As Worksheet, ByVal caption As String, ByVal a
         If ws.Shapes(i).Name = "MC_" & action Then ws.Shapes(i).Delete
     Next i
     Set b = ws.Buttons.Add(ws.Range(address).Left, ws.Range(address).Top, 200, 25)
-    b.Name = "MC_" & action: b.Caption = T(caption): b.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!" & action
+    b.Placement = xlMove: b.Name = "MC_" & action: b.Caption = T(caption): b.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!" & action
 End Sub
 
 Public Sub GorunumKaydet()
@@ -361,7 +362,7 @@ Public Sub ArchiveBegin()
     End If
     Set ws = WorkspaceSheet("Çalýþtýrma Geçmiþi")
     HistoryRow = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row + 1
-    RowValues ws, HistoryRow, Array(Now, T("Çalýþýyor"), OriginalSettings, CloseYear, CloseMonth, ReportYear, Signature(), ArchivePath, "")
+    RowValues ws, HistoryRow, Array(Now, T("Çalýþýyor"), OriginalSettings, CloseYear, CloseMonth, ReportYear, T(Signature()), ArchivePath, "")
     SettingsPath = ArchivePath & "\Ayarlar.xlsx": LoadSettings
     Exit Sub
 CopyFailed:

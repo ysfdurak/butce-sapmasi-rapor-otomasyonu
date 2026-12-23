@@ -99,6 +99,7 @@ Private Sub Parca1(ByVal d As Object)
     d("Bütçe farký en büyük bölümler (TL)") = "Departments furthest from budget (TL)"
     d("Gider gruplarýnýn bütçe farký (mn TL)") = "Cost groups: difference from budget (TL m)"
     d("Gider gruplarýnýn bütçe farký (TL)") = "Cost groups: difference from budget (TL)"
+    d("Ad") = "Name"
     d("Bütçenin üstünde") = "Over budget"
     d("Bütçenin altýnda") = "Under budget"
     d("Geçen yýl") = "Last year"
@@ -131,10 +132,10 @@ Private Sub Parca1(ByVal d As Object)
     d("Bütçe deðiþimi (önceki aya göre)") = "Budget change (vs previous month)"
     d("{n} kalemde deðiþti, yýllýk toplam etki {n} TL") = "changed in {n} lines, total annual effect TL {n}"
     d("Üst üste aleyhte giden kalem") = "Lines unfavourable in a row"
-    d("{n} kalem (" & ChrW(8805) & " {n} ay, aylýk " & ChrW(8805) & " {n} TL)") = "{n} lines (" & ChrW(8805) & " {n} months, " & ChrW(8805) & " TL {n} per month)"
 End Sub
 
 Private Sub Parca2(ByVal d As Object)
+    d("{n} kalem (" & ChrW(8805) & " {n} ay, aylýk " & ChrW(8805) & " {n} TL)") = "{n} lines (" & ChrW(8805) & " {n} months, " & ChrW(8805) & " TL {n} per month)"
     d("En büyük aleyhte önemli sapmalar") = "Largest unfavourable material variances"
     d("En büyük lehte önemli sapmalar") = "Largest favourable material variances"
     d("Müdürlük") = "Division"
@@ -214,10 +215,10 @@ Private Sub Parca2(ByVal d As Object)
     d("Kaynak kapanýþ: {n}") = "Source close: {n}"
     d("Gösterge sýrasý") = "Driver no"
     d("Kaynak Excel baþlýðý") = "Source heading"
-    d("Önce TL") = "Before TL"
 End Sub
 
 Private Sub Parca3(ByVal d As Object)
+    d("Önce TL") = "Before TL"
     d("Sonra TL") = "After TL"
     d("Yeni kaynak") = "New source"
     d("Önceki kaynak") = "Previous source"
@@ -297,10 +298,10 @@ Private Sub Parca3(ByVal d As Object)
     d("Aylýk eþik (TL)") = "Monthly threshold (TL)"
     d("En az üst üste ay") = "Minimum months in a row"
     d("Kapsam toplamý") = "Scope total"
-    d("Üst üste aleyhte giden kalemler") = "Lines unfavourable in a row"
 End Sub
 
 Private Sub Parca4(ByVal d As Object)
+    d("Üst üste aleyhte giden kalemler") = "Lines unfavourable in a row"
     d("Üst üste aleyhte ay") = "Unfavourable months in a row"
     d("Toplam aleyhte ay") = "Total unfavourable months"
     d("Seri toplam sapma (TL)") = "Run total variance (TL)"
@@ -380,10 +381,10 @@ Private Sub Parca4(ByVal d As Object)
     d("Gider {n} mn TL, bütçenin {n} mn TL (%{n}) altýnda.") = "Cost was {n} mn TL, {n} mn TL ({n}%) under budget."
     d("Gider {n} mn TL, bütçenin {n} mn TL altýnda.") = "Cost was {n} mn TL, {n} mn TL under budget."
     d("Kalan aylar bütçede kalýrsa yýl {n} mn TL ile kapanýr; yýllýk bütçenin {n} mn TL altýnda.") = "If the remaining months stay on budget the year closes at {n} mn TL, {n} mn TL under the annual budget."
-    d("Gider {n} mn TL, bütçenin {n} TL (%{n}) altýnda.") = "Cost was {n} mn TL, {n} TL ({n}%) under budget."
 End Sub
 
 Private Sub Parca5(ByVal d As Object)
+    d("Gider {n} mn TL, bütçenin {n} TL (%{n}) altýnda.") = "Cost was {n} mn TL, {n} TL ({n}%) under budget."
     d("Gider {n} mn TL, bütçenin {n} TL altýnda.") = "Cost was {n} mn TL, {n} TL under budget."
     d("Kalan aylar bütçede kalýrsa yýl {n} mn TL ile kapanýr; yýllýk bütçenin {n} TL altýnda.") = "If the remaining months stay on budget the year closes at {n} mn TL, {n} TL under the annual budget."
     d("Gider {n} TL.") = "Cost was {n} TL."
@@ -463,10 +464,10 @@ Private Sub Parca5(ByVal d As Object)
     d("Endeks dosyasýný seçin") = "Choose the index file"
     d("Ayar yolu, çýktý yolu ve ay seçimleri kaydedildi.") = "Settings path, output path and month selections saved."
     d("Kontrol dosyasý kaydedilemedi. Yazýlabilir bir .xlsm kopyasý kaydedin; sonra Ctrl+S kullanýn.") = "The control file could not be saved. Save a writable .xlsm copy, then use Ctrl+S."
-    d("Ayar dosyasý deðiþti. Önce Ayarlarý oku düðmesine basýn.") = "The settings file changed. Press Read settings first."
 End Sub
 
 Private Sub Parca6(ByVal d As Object)
+    d("Ayar dosyasý deðiþti. Önce Ayarlarý oku düðmesine basýn.") = "The settings file changed. Press Read settings first."
     d("Ayar Excel'i son okumadan sonra deðiþti. Ayarlarý yeniden okuyun.") = "The settings Excel changed after the last read. Read the settings again."
     d("Üç kaynak konumunu birlikte seçin.") = "Select all three source locations together."
     d("Maliyet klasörü bulunamadý") = "Cost folder not found"
@@ -546,10 +547,10 @@ Private Sub Parca6(ByVal d As Object)
     d("Tablo düzeni kaydedildi. Yedek") = "Table layout saved. Backup"
     d("Kaydedilemedi") = "Could not be saved"
     d("Arþiv karþýlaþtýrýlamadý") = "The archive could not be compared"
-    d("Geçmiþten bir çalýþma satýrý seçin.") = "Select a run row from the history."
 End Sub
 
 Private Sub Parca7(ByVal d As Object)
+    d("Geçmiþten bir çalýþma satýrý seçin.") = "Select a run row from the history."
     d("Tablo Düzeni sayfasýnda bir parametre satýrý seçin.") = "Select a parameter row on the Table Layout sheet."
     d("Bir düzen parametresi satýrý seçin.") = "Select a layout parameter row."
     d("Toleransý doðrudan D sütununa yazýn.") = "Type the tolerance directly in column D."
@@ -629,10 +630,10 @@ Private Sub Parca7(ByVal d As Object)
     d("Boþ açýklama veya eksik tutar onaylanamaz.") = "An empty explanation or a missing amount cannot be approved."
     d("Onaylý metni düzenleyip yeniden onaylayýn.") = "Edit the approved text and approve it again."
     d("Ýþlem yapýlacak satýr seçin veya taslak düzenleyin.") = "Select a row to act on or edit a draft."
-    d("{n} yorum iþlendi. Diðer taslaklar korundu.") = "{n} comments processed. Other drafts were kept."
 End Sub
 
 Private Sub Parca8(ByVal d As Object)
+    d("{n} yorum iþlendi. Diðer taslaklar korundu.") = "{n} comments processed. Other drafts were kept."
     d("Açýklama hücre sýnýrýný aþýyor.") = "The explanation exceeds the cell limit."
     d("Birleþik açýklama hücre sýnýrýný aþýyor.") = "The combined explanation exceeds the cell limit."
     d("Kaydedilmemiþ yorum taslaklarý var. Önce taslaklarý kaydedin veya onaylayýn.") = "There are unsaved comment drafts. Save or approve the drafts first."
@@ -712,10 +713,10 @@ Private Sub Parca8(ByVal d As Object)
     d("Doðrulama ve geriye dönük deðiþiklikler") = "Checks and retroactive changes"
     d("Kaynak toplamý TL") = "Source total TL"
     d("Kontrol tutarý TL") = "Control amount TL"
-    d("Sonuç") = "Result"
 End Sub
 
 Private Sub Parca9(ByVal d As Object)
+    d("Sonuç") = "Result"
     d("Birleþen bölümler") = "Merged departments"
     d("Yakalanan kapanýþ") = "Captured close"
     d("Etkilenen dönem") = "Affected period"
@@ -767,11 +768,11 @@ Private Sub Parca9(ByVal d As Object)
     d("Seçilen kapanýþta raporlanabilir gider bulunamadý.") = "No reportable costs were found for the selected close."
     d("Kaynaklarý ve eþleþtirmeleri kontrol edin.") = "Check the sources and mappings."
     d("sýfýr veya pozitif TL olmalý.") = "must be zero or a positive TL amount."
-    d("Rapor|onemlilik_orani: {n} ile {n} arasýnda olmalý (örnek: {n} = %{n}).") = "Rapor|onemlilik_orani: must be between {n} and {n} (example: {n} = {n}%)."
-    d("Rapor|ozet_kalem_sayisi: {n} ile {n} arasýnda tam sayý girin.") = "Rapor|ozet_kalem_sayisi: enter a whole number between {n} and {n}."
-    d("Rapor|arsiv_saklama_adedi: {n} ile {n} arasýnda tam sayý girin.") = "Rapor|arsiv_saklama_adedi: enter a whole number between {n} and {n}."
-    d("Rapor|trend_en_az_ay: {n} ile {n} arasýnda tam sayý girin.") = "Rapor|trend_en_az_ay: enter a whole number between {n} and {n}."
-    d("""Güncel bütçe"" veya ""Ýlk bütçe"" yazýn.") = "type ""Güncel bütçe"" (current budget) or ""Ýlk bütçe"" (initial budget)."
+    d("Rapor|onemlilik_orani: {n} ile {n} arasýnda olmalý (örnek: {n} = %{n}).") = "Report|materiality_rate: must be between {n} and {n} (example: {n} = {n}%)."
+    d("Rapor|ozet_kalem_sayisi: {n} ile {n} arasýnda tam sayý girin.") = "Report|summary_line_count: enter a whole number between {n} and {n}."
+    d("Rapor|arsiv_saklama_adedi: {n} ile {n} arasýnda tam sayý girin.") = "Report|archive_keep_count: enter a whole number between {n} and {n}."
+    d("Rapor|trend_en_az_ay: {n} ile {n} arasýnda tam sayý girin.") = "Report|trend_min_months: enter a whole number between {n} and {n}."
+    d("""Güncel bütçe"" veya ""Ýlk bütçe"" yazýn.") = "type ""Current budget"" or ""Original budget""."
     d("Ciroda tek {n} aylýk kapanýþ yýlý bütçe bloðu bulunamadý.") = "A single {n}-month close-year budget block was not found in revenue."
     d("Gider Gruplarý, satýr {n}: ilk ve son indeks tam sayý olmalý.") = "Cost Groups, row {n}: first and last index must be whole numbers."
     d("Gider Eþleþtirme, satýr {n}: kaynak ve rapor indeksi tam sayý olmalý.") = "Cost Mapping, row {n}: source and report index must be whole numbers."
@@ -795,10 +796,10 @@ Private Sub Parca9(ByVal d As Object)
     d("Kurulum.vbs ile Butce_Kontrol_Makro_V5.xlsm oluþturulur; dosya varsa modülleri güncellenir. Kaynak yollarýný ve eþleþtirmeleri Kaynaklar sayfasýndan yönetin.") = "Kurulum.vbs creates Butce_Kontrol_Makro_V5.xlsm; if the file exists, its modules are updated. Manage source paths and mappings on the Source Preview sheet."
     d("AY SEÇÝMÝ  /  ÇOKLU") = "MONTHS  /  MULTIPLE"
     d("Ayar dosyasý") = "Settings file"
-    d("Kurulumdan sonra burada Ocak–Aralýk listbox açýlýr. Týklayarak aylarý seçin veya kaldýrýn. Seçilen aylar önceki yýlda da aynen kullanýlýr.") = "After setup a January–December list appears here. Click to select or clear months. The same months are used for the previous year."
 End Sub
 
 Private Sub Parca10(ByVal d As Object)
+    d("Kurulumdan sonra burada Ocak–Aralýk listbox açýlýr. Týklayarak aylarý seçin veya kaldýrýn. Seçilen aylar önceki yýlda da aynen kullanýlýr.") = "After setup a January–December list appears here. Click to select or clear months. The same months are used for the previous year."
     d("Kaynak kapanýþ yýlý") = "Source closing year"
     d("Kaynak kapanýþ ayý") = "Source closing month"
     d("Kapanýþ yýlý") = "Closing year"
@@ -878,10 +879,10 @@ Private Sub Parca10(ByVal d As Object)
     d("Bu yýl endeks") = "Index this year"
     d("Önceki yýl endeks") = "Index previous year"
     d("Oran") = "Rate"
-    d("Parametrik kaynak düzeni") = "Source layout settings"
 End Sub
 
 Private Sub Parca11(ByVal d As Object)
+    d("Parametrik kaynak düzeni") = "Source layout settings"
     d("D sütununda yeni deðerleri girin. Kaydetmeden önce tüm kaynaklar okunur; ayar yedeði alýnýr.") = "Type new values in column D. Every source is read before saving, and the settings are backed up."
     d("Alan") = "Area"
     d("Parametre") = "Parameter"
@@ -949,6 +950,7 @@ Private Sub Parca11(ByVal d As Object)
     d("Ayardaki konum bu sayfada tutmadý; konum otomatik bulundu (") = "The position in the settings did not match this sheet; position found automatically ("
     d("Kaynak düzeni deðiþtiyse Ayarlar'ý güncelleyin veya konum satýrlarýný silin.") = "If the source layout changed, update the settings or delete the position rows."
     d("Eksik") = "Missing"
+    d("Kaynak yollarýný ve eþleþtirmeleri Kaynaklar sayfasýndan yönetin.") = "Manage source paths and mappings on the Source Preview sheet."
 End Sub
 
 ' Ýngilizce ayar dosyasý ve kaynak baþlýklarý (python/ayar_dili.py): MakroDil.AyarTr, Etiket, AyarYaz.

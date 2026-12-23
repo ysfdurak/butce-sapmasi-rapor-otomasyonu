@@ -4,11 +4,12 @@
 
 Gerçek Excel'de iki dilde yapılan denemenin (23 Aralık 2026) düzeltmeleri. Hesaplar değişmedi: Power Query şablonunda 81.951 sayı iki dilde birebir aynı, toplamlar beklenenle eşit.
 
-- **İngilizce kullanım baştan sona İngilizce (Python, Power Query, makro 5.11.1):** Rapor başlıkları İngilizceydi; ayar dosyası, örnek bölüm ve gider adları, makronun panel sayfaları ve şablonun bazı sayfaları Türkçe kalıyordu.
+- **İngilizce kullanım baştan sona İngilizce (Python, Power Query, makro 5.11.2):** Rapor başlıkları İngilizceydi; ayar dosyası, örnek bölüm ve gider adları, makronun panel sayfaları ve şablonun bazı sayfaları Türkçe kalıyordu.
   - **Örnek set:** `python/ornek_en` ve `makro/ornek_en` (Settings, Control, Index, costs…); sayılar Türkçe örnekle aynıdır. Üretim: `python tools/ornek_en.py`.
   - **Ayar dosyası ve kaynaklar iki dilde okunur:** sayfa, sütun, kod ve kaynak başlıkları (Budget, Opex Total…). Var olan Türkçe dosyalar değişmeden çalışır. Bölüm ve gider adları veridir, çevrilmez.
   - **Makro:** dil düğmesi panel sayfalarının adlarını ve etiketlerini de çevirir; örnek seçiliyse o dilin örneğine geçer. İngilizcede dosya ve klasör adları da İngilizcedir (Reports_, Division_).
   - **Power Query:** İngilizce şablonun kendi sorguları var (`Budget_Data.pq`, `Budget_Explanations.pq`).
+  - **Gerçek Excel'de iki dilde denendi (makro 5.11.2):** 22.824 sayı aynı, yalnız okunan dosyaların boyutu farklı. Dil değişince ve rapor bitince bulunduğunuz sayfada kalırsınız; kurulum bitince geçersiz kalan notlar kalkar; sütun genişleyince düğmeler esnemez.
   - **Düzeltilen hata:** İngilizce şablonda "Original budget" seçimi etkisizdi, güncel bütçeyi gösteriyordu; onaylı açıklamalar da rapora geçmiyordu.
   - **Koruma:** `python/tests/test_ingilizce.py` (görünen her hücrede Türkçe arar, üç sürümün sözlüğü aynı mı), `tools/pq_dil.py --dogrula` (iki dilde her formül, seçimlerle), `tools/vba_araclari.py kontrol` (her panel metninin İngilizcesi var mı), PQTest'te İngilizce senaryolar.
 - **Grafiklerde ay adları ve tutarlar görünür (Python raporu, Power Query şablonu):** Gerçek Excel'de eksen yazıları hiç çıkmıyordu; LibreOffice gösterdiği için testte görünmüyordu. Şablonda önceki yıl çizgisi boş aylarda sıfıra inmiyor. **Koruma:** `python/tests/test_grafik_yerlesimi.py`.

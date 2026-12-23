@@ -64,12 +64,25 @@ Public Sub PanelHazirla()
         button.Name = "MRV_GeriBildirim": button.Caption = T("Geri bildirim ver")
         button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!GeriBildirim"
     End If
+    KurulumNotlariniKaldir
     PanelDiliniUygula
     AyarKaynakOku
     MerkezHazirla
     WorkspaceSheet("Çalışma Merkezi").Activate
     ActiveWindow.DisplayGridlines = False
     PanelDurum "Hazır. Ayları seçin, kaynakları kontrol edin ve Rapor oluştur'a basın."
+End Sub
+
+' Şablondaki "kurulumdan sonra…" notları kurulum bitince yanlış bilgi olur; ilk hazırlamada kaldırılır.
+Private Sub KurulumNotlariniKaldir()
+    With WorkspaceSheet("Kontrol Paneli")
+        If Left$(CStr(.Range("B4").Value2), 11) = "Kurulum.vbs" Then .Range("B4").Value2 = "Kaynak yollarını ve eşleştirmeleri Kaynaklar sayfasından yönetin."
+        .Range("H7").Value2 = "": .Range("B33").Value2 = ""
+    End With
+    With WorkspaceSheet("Test Sonuçları")
+        If .Range("A2").Value2 = "" Then .Range("A1").Value2 = "Test Sonuçları"
+        .Range("B1").Value2 = ""
+    End With
 End Sub
 
 Public Sub AyarSec()
@@ -155,9 +168,10 @@ End Sub
 
 Public Sub RaporOlustur()
     Dim calc As XlCalculation, events As Boolean, display As Boolean, security As Long, screen As Boolean
-    Dim errText As String, names As Object, success As Boolean, ws As Worksheet
+    Dim errText As String, names As Object, success As Boolean, ws As Worksheet, ilkSayfa As Object
     If WorkRunning Then Exit Sub
     WorkRunning = True: StopRequested = False
+    Set ilkSayfa = ThisWorkbook.ActiveSheet
     calc = Application.Calculation: events = Application.EnableEvents: display = Application.DisplayAlerts
     screen = Application.ScreenUpdating: security = Application.AutomationSecurity
     On Error GoTo Bad
@@ -192,7 +206,7 @@ Done:
     WorkRunning = False
     Application.StatusBar = False: Application.Calculation = calc: Application.EnableEvents = events
     Application.DisplayAlerts = display: Application.ScreenUpdating = screen: Application.AutomationSecurity = security
-    ThisWorkbook.Activate
+    ThisWorkbook.Activate: ilkSayfa.Activate  ' yeni açılan yardımcı sayfada bırakmaz
     If success Then
         MsgBox T("Raporlar kaydedildi:" & vbCrLf & RunPath & vbCrLf & vbCrLf & "Uyarı sayısı: " & UyariSayisi() & ". Kontrol ve Revizyon sayfasını inceleyin."), vbInformation
     Else

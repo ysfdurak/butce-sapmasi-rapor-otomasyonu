@@ -518,6 +518,8 @@ Public Sub WriteInputs(ByVal wb As Workbook)
     RowValues ws, 4, Array("Tür", "Dosya", "Dönem", "Boyut (KB)", "Deðiþtirilme zamaný", "Durum")
     Header ws.Range("A4:F4")
     InputRow ws, 5, "Ayarlar", SettingsPath, "Okundu", ""
+    ' Rapor arþivdeki kopyayý okur; kullanýcýya kendi dosyasýnýn adý yazýlýr (Ýngilizcede "Ayarlar.xlsx" görünüyordu)
+    If HistoryRow > 0 Then ws.Range("B5").Value2 = Mid$(CStr(WorkspaceSheet("Çalýþtýrma Geçmiþi").Cells(HistoryRow, 3).Value2), InStrRev(CStr(WorkspaceSheet("Çalýþtýrma Geçmiþi").Cells(HistoryRow, 3).Value2), "\") + 1)
     InputRow ws, 6, "Kontrol", AbsPath(CStr(Opt("Dosyalar", "kontrol_dosyasi"))), "Okundu", ""
     InputRow ws, 7, "Endeks", AbsPath(CStr(Opt("Dosyalar", "endeks_dosyasi"))), "Okundu", ""
     folder = AbsPath(CStr(Opt("Dosyalar", "maliyet_klasoru")))

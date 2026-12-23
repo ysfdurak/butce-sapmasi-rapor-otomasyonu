@@ -35,8 +35,9 @@ Public Function Dil() As String
 End Function
 
 Public Sub DilDegistir()
-    Dim yeni As String
+    Dim yeni As String, sayfa As Object
     If WorkRunning Then Exit Sub
+    Set sayfa = ThisWorkbook.ActiveSheet  ' PanelHazirla Çalýþma Merkezi'ne geçiyordu; dil deðiþtiren bulunduðu sayfada kalýr
     If Dil() = "en" Then yeni = "tr" Else yeni = "en"
     On Error Resume Next
     ThisWorkbook.Names("MRV_Dil").Delete
@@ -44,6 +45,7 @@ Public Sub DilDegistir()
     ThisWorkbook.Names.Add Name:="MRV_Dil", RefersTo:="=""" & yeni & """", Visible:=False
     OrnekDiliniDegistir yeni
     PanelHazirla
+    sayfa.Activate
     MsgBox T("Dil deðiþtirildi. Ýletiler, düðmeler, panel sayfalarý ve raporlar bu dilde olur. Seçimi saklamak için kontrol dosyasýný Ctrl+S ile kaydedin."), vbInformation
 End Sub
 
@@ -194,6 +196,7 @@ Private Sub Hazirla()
     Set AyarGeri = CreateObject("Scripting.Dictionary"): AyarGeri.CompareMode = vbBinaryCompare
     SozlukDoldur Ileri, SayfaAd
     AyarSozlugu AyarSoz, AyarGeri
+    Geri("Index") = "Endeks"  ' Ýndeks de Index'e çevrilir; dönüþte panelin kullandýðý ad gelsin
     For Each k In Ileri.Keys
         If Not Geri.Exists(Ileri(k)) Then Geri.Add Ileri(k), k
     Next k
