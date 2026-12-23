@@ -24,11 +24,21 @@ ONE = Decimal(1)
 
 
 def grafik_yerlesimi(chart):
-    """Başlık ve gösterge çizimin üstüne binmesin: openpyxl "overlay" yazmayınca gerçek Excel bindiriyor."""
+    """Başlık ve gösterge çizimin üstüne binmesin: openpyxl "overlay" yazmayınca gerçek Excel bindiriyor.
+    Eksenler de açıkça yazılır: "delete" yazılmayınca gerçek Excel eksen yazılarını (ay adları, tutarlar) hiç göstermiyor;
+    LibreOffice gösterdiği için testlerde görünmüyordu (23 Aralık 2026 Windows denemesi)."""
     if chart.title is not None:
         chart.title.overlay = False
     if chart.legend is not None:
         chart.legend.overlay = False
+    for parca in getattr(chart, "_charts", None) or [chart]:
+        for eksen in (getattr(parca, "x_axis", None), getattr(parca, "y_axis", None)):
+            if eksen is not None:
+                eksen.delete = False
+        if getattr(parca, "x_axis", None) is not None:
+            parca.x_axis.tickLblPos = "low"  # eksi değerde yazılar çubukların üstüne binmesin
+        if getattr(parca, "y_axis", None) is not None and parca.y_axis.numFmt is None:
+            parca.y_axis.number_format = "#,##0"
     return chart
 
 

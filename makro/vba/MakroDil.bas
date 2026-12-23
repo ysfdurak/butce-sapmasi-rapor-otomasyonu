@@ -17,6 +17,7 @@ Option Explicit
 ' Sözlük: MakroDilSozluk (python tools/vba_araclari.py uret ile makro/dil/arayuz_en.tsv ve python/rapor_dili.py'den üretilir).
 
 Private Ileri As Object, Geri As Object, SayfaAd As Object, SayfaGeri As Object, Hazir As Boolean
+Private ReAy As Object, ReTirnak As Object, BellekIleri As Object, BellekGeri As Object
 Private Const Isaret As String = "dil=en"
 Private Const KimlikSayfasi As String = "_Rapor Kimliği"
 
@@ -74,7 +75,8 @@ End Function
 Private Function Sablon(ByVal s As String, ByVal d As Object) As String
     Dim re As Object, ms As Object, m As Object, anahtar As String, son As Long, aylar As Collection, sayilar As Collection
     Dim sonuc As String, i As Long, parca As Variant, ay As String
-    Set re = CreateObject("VBScript.RegExp"): re.Global = True: re.Pattern = AyDeseni()
+    If ReAy Is Nothing Then Set ReAy = CreateObject("VBScript.RegExp"): ReAy.Global = True: ReAy.Pattern = AyDeseni()
+    Set re = ReAy
     Set ms = re.Execute(s)
     If ms.Count = 0 Then Exit Function
     Set aylar = New Collection: Set sayilar = New Collection
@@ -126,6 +128,8 @@ Private Function Cevir(ByVal s As String, ByVal d As Object, ByVal derinlik As L
     ' "Mal Kabul toplamı" gibi ad + toplam satırları: ad veri olduğu için yalnız ek çevrilir (iki yönde)
     If d Is Ileri And Len(s) > 8 And Right$(s, 8) = " toplamı" Then Cevir = Cevir(Left$(s, Len(s) - 8), d, derinlik + 1) & " total": Exit Function
     If d Is Geri And Len(s) > 6 And Right$(s, 6) = " total" Then Cevir = Cevir(Left$(s, Len(s) - 6), d, derinlik + 1) & " toplamı": Exit Function
+    ' Birim Maliyet başlığı: gösterge adı kaynaktan gelir, yalnız ön ek ve bilinen ad çevrilir
+    If d Is Ileri And Len(s) > 13 And Left$(s, 13) = "Seçili dönem " Then Cevir = "Selected period " & Cevir(Mid$(s, 14), d, derinlik + 1): Exit Function
     ' "Önek: ileti" biçiminde önek sözlükteyse önce buradan bölünür. Aksi hâlde ". " bölmesi önek ile iletiyi
     ' karıştırıyor, sondaki nokta kesilince iç cümle sözlükle eşleşmiyordu (7 Aralık 2026: 78 hata iletisi Türkçe kaldı).
     p = InStr(s, ": ")
@@ -164,10 +168,21 @@ Private Function Cevir(ByVal s As String, ByVal d As Object, ByVal derinlik As L
     If p > 1 Then Cevir = Cevir(Left$(s, p - 1), d, derinlik + 1) & ": " & Cevir(Mid$(s, p + 2), d, derinlik + 1)
 End Function
 
+' Aynı metin raporda binlerce kez geçer (bölüm ve gider adları); sonuç bir kez hesaplanıp saklanır.
+' 23 Aralık 2026 Windows denemesi: İngilizce beş rapor 192 sn sürüyordu (Türkçesi yarım dakika kadar).
+Private Function CevirBir(ByVal s As String, ByVal d As Object) As String
+    Dim bellek As Object
+    If BellekIleri Is Nothing Then Set BellekIleri = CreateObject("Scripting.Dictionary"): Set BellekGeri = CreateObject("Scripting.Dictionary")
+    If d Is Ileri Then Set bellek = BellekIleri Else Set bellek = BellekGeri
+    If Not bellek.Exists(s) Then bellek.Add s, Cevir(s, d, 0)
+    CevirBir = bellek(s)
+End Function
+
 ' Formüldeki "…" sabit metinlerini çevirir (ör. IF(E6>0,"Aleyhte","Lehte")).
 Private Function FormulMetni(ByVal f As String, ByVal d As Object) As String
     Dim re As Object, ms As Object, m As Object, son As Long, sonuc As String, ic As String
-    Set re = CreateObject("VBScript.RegExp"): re.Global = True: re.Pattern = """(?:[^""]|"""")*"""
+    If ReTirnak Is Nothing Then Set ReTirnak = CreateObject("VBScript.RegExp"): ReTirnak.Global = True: ReTirnak.Pattern = """(?:[^""]|"""")*"""
+    Set re = ReTirnak
     Set ms = re.Execute(f)
     son = 1
     For Each m In ms
@@ -197,7 +212,7 @@ Private Sub AlaniCevir(ByVal alan As Range, ByVal formul As Boolean, ByVal d As 
                 If InStr(eski, """") > 0 Then yeni = FormulMetni(eski, d) Else yeni = eski
                 If yeni <> eski Then bolge.Formula = yeni
             Else
-                yeni = Cevir(eski, d, 0)
+                yeni = CevirBir(eski, d)
                 If yeni <> eski Then bolge.Value2 = yeni
             End If
         Else
@@ -210,7 +225,7 @@ Private Sub AlaniCevir(ByVal alan As Range, ByVal formul As Boolean, ByVal d As 
                             If yeni <> eski Then bolge.Cells(r, c).Formula = yeni
                         End If
                     ElseIf Len(eski) > 0 Then
-                        yeni = Cevir(eski, d, 0)
+                        yeni = CevirBir(eski, d)
                         If yeni <> eski Then bolge.Cells(r, c).Value2 = yeni
                     End If
                 Next c

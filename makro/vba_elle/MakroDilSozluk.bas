@@ -715,4 +715,5 @@ Private Sub Parca9(ByVal d As Object)
     d("2. Eksik bulduðunuz ya da kapanýþ sürecinizle uyuþmayan bir adým var mý?") = "2. Is there a step you found missing or that does not match your closing process?"
     d("3. Ýþinizde kullanýr mýydýnýz, kullanmazsanýz neden?") = "3. Would you use it in your work? If not, why not?"
     d("E-posta programý açýlamadý. Adres:") = "The email program could not be opened. Address:"
+    d("Ýþlem Adedi") = "Transactions"
 End Sub
