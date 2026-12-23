@@ -37,7 +37,10 @@ class SurumDenetimi(unittest.TestCase):
     def test_her_makro_grafigi_eksen_bicimi_verir(self):
         for ad in ("MakroAnaliz", "MakroSurum"):
             metin = (va.SOURCE / f"{ad}.bas").read_text(encoding="utf-8")
-            self.assertEqual(metin.count("ChartObjects.Add("), metin.count("NumberFormat = AxisFmt()"), ad)
+            # Eksen yerine etiket yazılır; biçimi yerel ayraçla kuran ortak yordamdan geçmeyen grafik kalmaz
+            cizilen = metin.count("ChartObjects.Add(")
+            self.assertGreaterEqual(metin.count("    GrafikGorunumu c"), cizilen, ad)
+            self.assertGreaterEqual(metin.count("EtiketFmt("), cizilen, ad)
 
     def test_modul_degisip_surum_artmazsa_hata(self):
         self.texts["MakroPanel"] += "\n' degisiklik\n"
