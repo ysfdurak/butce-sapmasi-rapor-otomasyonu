@@ -2,6 +2,12 @@
 
 ## Yayımlanmamış
 
+Gerçek Excel'de iki dilde yapılan denemenin (23 Aralık 2026) düzeltmeleri. Hesaplar değişmedi: Power Query şablonunda 81.951 sayı iki dilde birebir aynı, toplamlar beklenenle eşit.
+
+- **Grafiklerde ay adları ve tutarlar görünür (Python raporu, Power Query şablonu):** Gerçek Excel'de eksen yazıları hiç çıkmıyordu; LibreOffice gösterdiği için testte görünmüyordu. Şablonda önceki yıl çizgisi boş aylarda sıfıra inmiyor. **Koruma:** `python/tests/test_grafik_yerlesimi.py`.
+- **İngilizce Power Query şablonu pakette:** Belgede bağlantısı vardı ama dosya depoda ve pakette yoktu. Kalan Türkçe metinler ve ay adları çevrildi. **Koruma:** aynı test + `tools/pq_dil.py --dogrula`.
+- **İngilizce makro raporu hızlandı (makro 5.10.5):** Beş rapor 183 saniyeden 50 saniyeye indi (Türkçesi 36 saniye); aynı metin bir kez çevrilir. Birim Maliyet'te Türkçe kalan başlık çevrildi.
+
 ## V5.11.0 — 23 Aralık 2026 (farklı şirket program içinde tanıtılır, gerçek enflasyonlu örnek veri)
 
 - **Tanımlar ekranı: başka bir şirket program içinde tanıtılır (yalnız Python ve tarayıcı demosu, 15 Aralık 2026):** Maliyet klasörü seçilir; program sayfaları tarar ve hangisinin bölüm gideri, ciro/dip toplam ya da endeks olduğunu önerir, kullanıcı onaylar. Organizasyon seviyeleri (direktörlük, müdürlük, müdürlük altı, lokasyon) yeniden adlandırılır ya da kapatılır; filtreler, tablolar, rapor sayfaları ve dosya adları buna uyar. Giderlerin rapor adı ve grubu ekranda düzenlenir. Kaydetmeden önce dosyalar tam okunur ve toplamlar gösterilir. Maliyet, ciro ve endeks tek dosyada olabilir; dosya adında ay yoksa dosya kapanış ayının dosyası sayılır. Ciro, endeks, işlem adedi ya da personel yoksa ilgili ekran gizlenir.

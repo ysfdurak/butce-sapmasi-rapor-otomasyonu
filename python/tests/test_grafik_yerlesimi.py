@@ -39,6 +39,41 @@ class GrafikYerlesimiTests(unittest.TestCase):
                     xml = z.read(ad).decode("utf-8")
                     self.assertIn('<overlay val="0"', xml.split("</title>")[0], ad)
 
+    def test_eksen_yazilari_gorunur(self):
+        """"delete" yazılmayan eksen gerçek Excel'de gizli kalır (23 Aralık 2026 Windows denemesi)."""
+        chart = BarChart()
+        chart += LineChart()
+        grafik_yerlesimi(chart)
+        for parca in chart._charts:
+            self.assertIs(parca.x_axis.delete, False)
+            self.assertIs(parca.y_axis.delete, False)
+        for sablon in ("Butce_Rapor_Sablonu.xlsx", "Butce_Rapor_Sablonu_EN.xlsx"):
+            with zipfile.ZipFile(ROOT / "powerquery" / sablon) as z:
+                for ad in z.namelist():
+                    if ad.startswith("xl/charts/chart"):
+                        xml = z.read(ad).decode("utf-8")
+                        for eksen in re.findall(r"<(?:c:)?(?:catAx|valAx|dateAx)>.*?</(?:c:)?(?:catAx|valAx|dateAx)>", xml, re.S):
+                            self.assertRegex(eksen, r'<(?:c:)?delete val="0"', f"{sablon} {ad}")
+
+    def test_ingilizce_sablonda_turkce_kalmadi(self):
+        """Sorgunun adıyla okuduğu yerler dışında (docs/POWER_QUERY.md) İngilizce şablonda Türkçe harfli metin kalmaz."""
+        from openpyxl import load_workbook
+
+        bilerek = ("Tümü", "Açıklamalar", "Açıklama Onayı")
+        kalan = []
+        for ws in load_workbook(ROOT / "powerquery" / "Butce_Rapor_Sablonu_EN.xlsx").worksheets:
+            if ws.title.startswith("_") or ws.title in ("Veri", "Açıklamalar", "Açıklama Onayı"):
+                continue
+            for row in ws.iter_rows():
+                for c in row:
+                    if isinstance(c.value, str) and not c.value.startswith("="):
+                        metin = c.value
+                        for ad in bilerek:
+                            metin = metin.replace(ad, "")
+                        if re.search("[çğışöüÇĞİŞÖÜ]", metin):
+                            kalan.append((ws.title, c.coordinate, c.value))
+        self.assertEqual(kalan, [])
+
 
 if __name__ == "__main__":
     unittest.main()

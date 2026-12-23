@@ -47,6 +47,13 @@ LABELS = {
     "yenileme gerekmeden anında güncellenir.":
     "When the source files change: Data › Refresh All. When the choices below (yellow cells) change, every sheet "
     "updates at once without a refresh.",
+    "Müdürlük / bölüm / gider grubu açılır listeleri, tablolar ve grafikler":
+    "Division / department / cost group drop-down lists, tables and charts",
+    "Bütçe - Bölüm / Müdürlük / Direktörlük": "Budget - Department / Division / Directorate",
+    "Revizyonlar · Uyarılar": "Revisions · Warnings",
+    "Bölüm listesi": "Department list",
+    "Dahil": "Included",
+    "Sıra": "No",
     "Kaynak kapanış": "Source close",
     "Rapor yılı": "Report year",
     "Boş = kapanış yılı. Önceki bir yıl seçilirse bütçe karşılaştırması yapılmaz.":
@@ -284,6 +291,21 @@ LITERALS = {
 }
 
 
+NOTES = [
+    ("Açıklamalar", "O1", "Type the department and cost code, then the explanation in column D. The Expenses and Material Variances "
+     "sheets of this file read it from here. Explanations written in a division file are collected by the Butce_Aciklama query of "
+     "the main report when the file is sent back. The hidden columns I–M fill in by themselves. Column headings stay in Turkish "
+     "because the query reads them: Bölüm = department, Gider kodu = cost code, Gider kalemi = cost line, Açıklama = explanation, "
+     "Yazan = written by, Tarih = date, Durum = status."),
+    ("Açıklamalar", "O3", "Material variances awaiting explanation"),
+    ("Açıklama Onayı", "AC1", "The Butce_Aciklama query loads into cell A1 of this sheet. You fill in the Durum (status, yellow) and Onay "
+     "notu (approval note) columns; Refresh All keeps them and adds each action to the history with your name from the Control Panel. "
+     "The report shows only explanations whose Durum is Onaylandı (approved) and Kontrol is Güncel (current). Bekliyor = waiting, "
+     "Reddedildi = rejected, Bu döneme aktar = carry the previous close's explanation to this close as approved. Do not change the "
+     "saved status column."),
+]
+
+
 def _label(text):
     if not isinstance(text, str) or text in PROTECT:
         return text
@@ -310,6 +332,12 @@ def to_english(wb):
         literal=lambda s: LITERALS.get(s, s),
         cells=cell_ok,
     )
+    # Türkçe kalan sayfalardaki açıklama notları (sorgu bunları okumaz) ve ekranda görünen ay adları
+    for sheet, address, text in NOTES:
+        wb[sheet][address] = text
+    for cell in wb["_H"][19]:
+        if cell.value in rapor_dili.MONTHS:
+            cell.value = rapor_dili.MONTHS[cell.value]
     return wb
 
 
@@ -345,7 +373,7 @@ def verify(tr_path, en_path):
                 if isinstance(va, (int, float)) and isinstance(vb, (int, float)):
                     same = abs(va - vb) <= 1e-6 * max(1, abs(va))
                 else:
-                    same = va == vb or (isinstance(va, str) and isinstance(vb, str) and _translated(va) == vb)
+                    same = va == vb or (isinstance(va, str) and isinstance(vb, str) and vb in (_translated(va), _label(va)))
                 if not same:
                     differences.append((ws.title, c.coordinate, va, vb))
     return checked, differences
@@ -357,7 +385,7 @@ def _translated(text):
     for k in sorted(LITERALS, key=len, reverse=True):
         if len(k) > 2 and k in out and k not in LITERALS.values():
             out = out.replace(k, LITERALS[k])
-    return out
+    return re.sub(r"\b(" + "|".join(rapor_dili.MONTHS) + r")\b", lambda m: rapor_dili.MONTHS[m[1]], out)
 
 
 if __name__ == "__main__":

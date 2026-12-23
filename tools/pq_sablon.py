@@ -1674,8 +1674,15 @@ def build_pano(wb):
     trend.add_data(Reference(ws, min_col=2, max_col=3, min_row=11, max_row=23), titles_from_data=True)
     trend.set_categories(Reference(ws, min_col=1, min_row=12, max_row=23))
     prior = LineChart()
-    prior.add_data(Reference(ws, min_col=4, min_row=11, max_row=23), titles_from_data=True)
+    # Seçili olmayan ayda hücre "" döner; gerçek Excel bunu sıfır çizip çizgiyi yere indiriyordu. Grafik, boş ayı #YOK
+    # veren gizli yardımcı sütundan okur (tabloda hata görünmez).
+    h = ws.parent["_H"]
+    h["Z1"] = "='Pano'!$D$11"
+    for r in range(12, 24):
+        h[f"Z{r - 10}"] = f"=IF(ISNUMBER('Pano'!$D${r}),'Pano'!$D${r},NA())"
+    prior.add_data(Reference(h, min_col=26, min_row=1, max_row=13), titles_from_data=True)
     trend += prior
+    trend.visible_cells_only = False
     trend.height, trend.width = 8, 18
     ws.add_chart(grafik_yerlesimi(trend), "H4")
     groups = BarChart()
@@ -1684,6 +1691,7 @@ def build_pano(wb):
     groups.add_data(Reference(ws, min_col=4, min_row=25, max_row=45), titles_from_data=True)
     groups.set_categories(Reference(ws, min_col=1, min_row=26, max_row=45))
     groups.legend = None
+    groups.x_axis.scaling.orientation = "maxMin"  # ilk grup üstte, tablodaki sırayla
     groups.height, groups.width = 8, 18
     ws.add_chart(grafik_yerlesimi(groups), "H21")
     ws.sheet_view.showGridLines = False
