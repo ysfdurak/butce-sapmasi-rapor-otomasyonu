@@ -2197,7 +2197,7 @@ def load_report(path, **kwargs):
     return rapor_dili.to_turkish(open_source(path, **kwargs))
 
 
-def translate_reports(paths, lang):
+def translate_reports(paths, lang, draft=False):
     """Yazılmış raporları seçilen dile çevirir (Türkçe için bir şey yapmaz)."""
     if lang != "en":
         return
@@ -2207,7 +2207,7 @@ def translate_reports(paths, lang):
         book = load_workbook(path)
         try:
             rapor_dili.to_english(book)
-            save_report(book, Path(path))
+            save_report(book, Path(path), draft)
         finally:
             book.close()
 

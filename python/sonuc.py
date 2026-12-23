@@ -79,6 +79,7 @@ class Area:
     def __init__(self, engine, sheet, c1, r1, c2, r2):
         self.values = [engine.value(sheet, r, c) for r in range(r1, r2 + 1) for c in range(c1, c2 + 1)]
         self._index = None
+        self.found = {}
 
     def positions(self, value):
         if self._index is None:
@@ -271,6 +272,21 @@ def _numbers(args, row):
                 yield x
 
 
+def _found(area, criterion, search):
+    """(sıralar, küme) ikilisi; aynı alan ve ölçüt binlerce formülde geçer, bir kez hesaplanır."""
+    key = (search, type(criterion), criterion)
+    if key not in area.found:
+        rows = search(area, criterion)
+        area.found[key] = (rows, frozenset(rows))
+    return area.found[key]
+
+
+def _common(found):
+    """Bütün ölçütlere uyan sıralar, küçükten büyüğe. En dar ölçütten başlanır: süre alanın değil sonucun büyüklüğüne bağlı kalır."""
+    first, *rest = sorted(found, key=lambda f: len(f[0]))
+    return [i for i in first[0] if all(i in f[1] for f in rest)]
+
+
 def _matches(area, criterion):
     """COUNTIF/SUMIFS ölçütüne uyan sıralar."""
     values = area.values
@@ -302,11 +318,7 @@ def _matches(area, criterion):
 
 
 def _filter(pairs, row):
-    result = None
-    for area, criterion in pairs:
-        found = _matches(area(row), criterion(row))
-        result = found if result is None else sorted(set(result).intersection(found))
-    return result
+    return _common([_found(area(row), criterion(row), _matches) for area, criterion in pairs])
 
 
 def _sumproduct(*args):
@@ -317,13 +329,10 @@ def _sumproduct(*args):
         columns = [a(row) for a in arrays]
         if not columns or any(not isinstance(c, Area) for c in columns):
             raise Unsupported("SUMPRODUCT")
-        chosen = None
-        for area, criterion in filters:
-            found = area(row).positions(criterion(row))
-            chosen = set(found) if chosen is None else chosen.intersection(found)
+        chosen = _common([_found(area(row), criterion(row), Area.positions) for area, criterion in filters]) if filters else None
         # Satır sırasıyla toplanır: kayan nokta sonucu toplama sırasına bağlıdır.
         result = 0.0
-        for i in range(len(columns[0].values)) if chosen is None else sorted(chosen):
+        for i in range(len(columns[0].values)) if chosen is None else chosen:
             part = 1.0
             for c in columns:
                 v = c.values[i]

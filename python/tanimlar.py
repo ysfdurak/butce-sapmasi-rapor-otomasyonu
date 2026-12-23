@@ -250,6 +250,11 @@ def lower(text):
     return text.translate(str.maketrans("İI", "iı")).lower()
 
 
+def renames_report(config, lang="tr"):
+    """rename_report raporu yeniden kaydedecek mi?"""
+    return bool(renames(config) or closed_words(config, lang))
+
+
 def rename_report(path, config, lang="tr"):
     """Yazılmış raporda seviye adları; kaynak adları (bölüm, müdürlük…) ve kimlik sayfası değişmez."""
     names = renames(config)
