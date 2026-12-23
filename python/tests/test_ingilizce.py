@@ -175,7 +175,7 @@ class EnglishEndToEnd(unittest.TestCase):
             shutil.copytree(EN.parent, own)
             application._open(own / EN.name, None, {})
             application.match_sample("tr")  # kullanıcının dosyası dil değişince değişmez
-            self.assertEqual(Path(application.data.settings), own / EN.name)
+            self.assertTrue(Path(application.data.settings).samefile(own / EN.name))
 
     def test_aliases_are_unambiguous(self):
         for table in (ayar_dili.SHEETS, ayar_dili.AREAS, ayar_dili.CODES, ayar_dili.VALUES):
