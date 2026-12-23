@@ -27,7 +27,7 @@ def report(data, year, months, output, notes=None, checkpoint=None, lang="tr"):
         raise ValueError("Çıktıyı maliyet kaynak klasörünün dışında seçin.")
     output.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-    final = output / ("Raporlar_" + stamp)
+    final = output / (("Reports_" if lang == "en" else "Raporlar_") + stamp)
     with TemporaryDirectory(prefix=".butce_hazirlaniyor_", dir=output) as folder:
         stage = Path(folder) / "raporlar"
         stage.mkdir()
@@ -52,7 +52,7 @@ def report(data, year, months, output, notes=None, checkpoint=None, lang="tr"):
             butce.translate_reports(actual, lang)
         for path in actual:
             tanimlar.rename_report(path, data.config, lang)
-        actual = tanimlar.rename_files(actual, data.config)
+        actual = tanimlar.rename_files(actual, data.config, lang)
         checkpoint("Tamamlanan raporlar yayımlanıyor")
         shutil.move(str(stage), str(final))
     return {"folder": str(final), "files": [str(final / p.name) for p in actual]}
@@ -197,6 +197,8 @@ def merge(general, managers, output):
         butce.save_report(b, path)
     finally:
         b.close()
+    if lang == "en":
+        path = path.rename(path.with_name(path.name.replace("Direktorluk_Aciklamali_", "Directorate_Explained_")))
     message = f"{summary['lines']} alt gider açıklaması birleştirildi."
     if summary["groups"]:
         message += f" {summary['groups']} grup/toplam satırı açıklaması da eklendi."

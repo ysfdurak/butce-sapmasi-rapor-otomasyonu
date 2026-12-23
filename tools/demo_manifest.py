@@ -13,7 +13,8 @@ files = sorted(p.name for p in PY.glob("*.py") if p.name not in SKIP)
 files += sorted(p.relative_to(PY).as_posix() for p in (PY / "wheels").glob("*.whl"))
 files += sorted(
     p.relative_to(PY).as_posix()
-    for p in (PY / "ornek").rglob("*")
+    for ornek in ("ornek", "ornek_en")
+    for p in (PY / ornek).rglob("*")
     if p.is_file() and p.suffix.lower() == ".xlsx" and not p.name.startswith("~$")
 )
 (ROOT / "demo" / "manifest.json").write_text(

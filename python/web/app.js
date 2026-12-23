@@ -145,7 +145,7 @@ function toast(text) {
 async function api(path, args, istek) {
   const r = await (istek ||
     fetch(
-      "/api/" + path,
+      "/api/" + path + (path === "meta" || path === "query" ? "?lang=" + window.BUTCE_LANG : ""),
       args === undefined
         ? {}
         : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(args) },

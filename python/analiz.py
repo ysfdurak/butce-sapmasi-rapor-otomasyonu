@@ -326,8 +326,8 @@ def add_material_sheet(book, rows, rules, editable, budget_year, has_data=True):
             # Etiketli metin (kontrol bekleyen ya da tutarı değişmiş) açıklanmış sayılmaz; kural butce.note_state.
             text = f"TRIM(Giderler!{address})"
             status.value = (
-                f'=IF(LEN({text})=0,"Açıklama gerekli",IF(LEFT({text},{len(TAG_PENDING)})="{TAG_PENDING}",'
-                f'"Kontrol bekliyor",IF(LEFT({text},{len(TAG_STALE)})="{TAG_STALE}","Yeniden doğrulanmalı","Açıklandı")))'
+                f'=IF(LEN({text})=0,"Açıklama gerekli",IF(LEFT({text},LEN("{TAG_PENDING}"))="{TAG_PENDING}",'
+                f'"Kontrol bekliyor",IF(LEFT({text},LEN("{TAG_STALE}"))="{TAG_STALE}","Yeniden doğrulanmalı","Açıklandı")))'
             )
             book["Giderler"][address].fill = required
         else:

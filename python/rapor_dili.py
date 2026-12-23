@@ -55,6 +55,10 @@ SHEETS = {
 
 # Etiketler. Anahtar rapordaki Türkçe metindir; {n} sayı, {m} ay adı ya da ay listesi yerine geçer.
 LABELS = {
+    "Gerçekleşen TL": "Actual TL",
+    "Bütçe TL": "Budget TL",
+    "Bütçe − Gerçekleşen TL": "Budget − actual TL",
+    "Sapma %": "Variance %",
     "Yönetici özeti": "Executive summary",
     "{m}–{m} {n}": "{m}–{m} {n}",
     "{m} {n}": "{m} {n}",
@@ -400,6 +404,22 @@ _TOKEN = re.compile(rf"(?<![^\W\d_])((?:{_MONTH_RE})(?:, (?:{_MONTH_RE}))*)(?![^
 # Okurken geri çevrilen etiketler: yalnız okuyan kodun aradığı başlıklar. Geri kalan İngilizce metin olduğu gibi
 # kalır; tersine çevirmek, İngilizce adlı bir bölümü (ör. "Control") yanlışlıkla Türkçeye çevirebilirdi.
 REVERSE = {"Explanation": "Açıklama"}
+# Açıklama metninin başındaki durum işareti: iki yönde de çevrilir, kullanıcının yazdığı metne dokunulmaz.
+TAGS = {
+    "[Kontrol bekliyor — önceki dönemden]": "[Awaiting review — from the previous period]",
+    "[Kontrol bekliyor — veri değişti]": "[Awaiting review — data changed]",
+    "[Tutar değişti — yeniden doğrulayın]": "[Amount changed — confirm again]",
+    "[Kontrol bekliyor": "[Awaiting review",
+    "[Tutar değişti": "[Amount changed",
+}
+_MONTHSET = re.compile(r"(\] \d{4}-\d{2} \| )aylar:")
+_MONTHSET_EN = re.compile(r"(\] \d{4}-\d{2} \| )months:")
+
+
+def _tags(text, back=False):
+    for a, b in TAGS.items():
+        text = text.replace(b, a) if back else text.replace(a, b)
+    return _MONTHSET_EN.sub(r"\1aylar:", text) if back else _MONTHSET.sub(r"\1months:", text)
 
 
 def _template(text):
@@ -425,6 +445,8 @@ def tr(text, depth=0):
     """Rapor etiketini İngilizceye çevirir; sözlükte yoksa (kaynak adı, kullanıcı metni) aynen döner."""
     if not isinstance(text, str) or not text.strip() or depth > 3:
         return text
+    if any(tag in text for tag in TAGS):
+        return _tags(text)
     if text in LABELS:
         return LABELS[text]
     if text in MONTHS:
@@ -591,7 +613,7 @@ def to_turkish(book):
     renames = {ws.title: SHEET_TR[ws.title] for ws in book.worksheets if ws.title in SHEET_TR}
 
     def back(text):
-        return REVERSE.get(text, text)
+        return REVERSE.get(text) or (_tags(text, back=True) if "[A" in text else text)
 
     apply(book, renames, back)
     book[INTERNAL][LANG_CELL] = None

@@ -47,6 +47,14 @@ def geri_bildirim_ayari(html: bytes) -> bytes:
         ek = ' data-adres="' + escape(ayar["adres"].strip(), quote=True) + '"'
     return html.replace(b'<meta name="geri-bildirim" ', ('<meta name="geri-bildirim"' + ek + " ").encode("utf-8"), 1)
 
+# Paketteki örnek set iki dilde (tools/ornek_en.py): İngilizce arayüz İngilizce örneği açar.
+SAMPLES = {"tr": BASE / "ornek" / "Ayarlar.xlsx", "en": BASE / "ornek_en" / "Settings.xlsx"}
+
+
+def sample(lang):
+    return SAMPLES["en"] if lang == "en" and SAMPLES["en"].is_file() else SAMPLES["tr"]
+
+
 class Application:
     def __init__(self, settings=None, closing=None, state_dir=None):
         self.state_dir = Path(state_dir or BASE / "kullanici")
@@ -56,7 +64,7 @@ class Application:
             c.execute("CREATE TABLE IF NOT EXISTS preferences (key TEXT PRIMARY KEY,value TEXT)")
         saved = self.preference("startup", {})
         explicit = settings is not None
-        default = BASE / "ornek/Ayarlar.xlsx"
+        default = sample(os.environ.get("BUTCE_DIL"))
         settings = Path(settings or saved.get("settings") or default)
         if not settings.is_file():
             settings = default
@@ -102,17 +110,30 @@ class Application:
                 closing = max(periods)
         self.data = Dataset(settings, closing)
 
+    def match_sample(self, lang):
+        """Açık ayar dosyası paketteki örnekse, arayüz diline ait örneğe geçilir; kullanıcının dosyasına dokunulmaz."""
+        target = sample(lang).resolve()
+        with self.lock:
+            busy = (self.job or {}).get("state") in ("queued", "running")
+            current = Path(self.data.settings).resolve()
+            if busy or lang not in SAMPLES or current == target or current not in {p.resolve() for p in SAMPLES.values()}:
+                return
+            self._open(target, None, {})
+
     def scan_sources(self, args):
         """Yeni şirket için klasörü tarar. sample=True paketteki ikinci örnek şirketi kullanır."""
         if args.get("sample"):
-            folder, target = BASE / "ornek" / "ikinci_sirket", self.state_dir / "ikinci_sirket"
+            second = sample(args.get("lang")).parent
+            folder = next(p for p in (second / "second_company", second / "ikinci_sirket") if p.is_dir())
+            target = self.state_dir / folder.name
         else:
             folder = str(args.get("folder") or "").strip()
             target = Path(folder).expanduser().parent
         result = tanitma.scan(folder, args.get("extra") or [])
-        path, i = target / "Ayarlar.xlsx", 2
+        name = "Settings" if args.get("lang") == "en" else "Ayarlar"
+        path, i = target / f"{name}.xlsx", 2
         while path.exists():
-            path, i = target / f"Ayarlar_{i}.xlsx", i + 1
+            path, i = target / f"{name}_{i}.xlsx", i + 1
         return tanitma.blank(result, path.resolve())
 
     def preference(self, key, default=None):
@@ -484,6 +505,7 @@ class Handler(BaseHTTPRequestHandler):
                     body = geri_bildirim_ayari(body)
                 return self.send(200, body, kind)
             if path.path == "/api/meta":
+                app.match_sample(parse_qs(path.query).get("lang", [""])[0])
                 return self.send(200, app.meta())
             if path.path == "/favicon.ico":
                 return self.send(204, b"", "image/x-icon")
@@ -520,6 +542,7 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(args, dict):
                 raise ValueError("İstek nesne olmalı.")
             if path == "/api/query":
+                app.match_sample(parse_qs(urlsplit(self.path).query).get("lang", [""])[0])
                 ozet = args.pop("ozet", None) is True
                 if args.pop("acilis", None) is True:
                     secim, result = app.opening_query()

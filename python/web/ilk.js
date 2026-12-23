@@ -16,7 +16,7 @@
   } catch (e) {}
   if (window.fetch) {
     var bos = function () {}; // hata app.js'te (api) işlenir
-    window.BUTCE_META = window.fetch("/api/meta");
+    window.BUTCE_META = window.fetch("/api/meta?lang=" + (en ? "en" : "tr"));
     window.BUTCE_META.catch(bos);
     // İlk ekranın hafif sonucu da meta'yı beklemeden: seçimi sunucu kurar (app.opening_query). Dil değişiminden sonraki
     // açılış ekrandaki seçimi taşır (butce.devir), o zaman istenmez.
@@ -25,7 +25,7 @@
       devir = sessionStorage.getItem("butce.devir");
     } catch (e) {}
     if (!devir) {
-      window.BUTCE_ACILIS = window.fetch("/api/query", {
+      window.BUTCE_ACILIS = window.fetch("/api/query?lang=" + (en ? "en" : "tr"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: '{"ozet":true,"acilis":true}',

@@ -8,6 +8,7 @@ from tempfile import NamedTemporaryFile
 from datetime import datetime
 import hashlib, shutil, os
 from openpyxl import load_workbook
+import ayar_dili
 import butce
 import tanimlar
 
@@ -123,10 +124,10 @@ def update_locations(settings, expected_settings, fingerprint, locations, closin
     book = load_workbook(target)
     temp = None
     try:
-        sheet = book["Dosya ve Konum Ayarları"]
+        sheet = ayar_dili.sheet(book, "Dosya ve Konum Ayarları")
         seen = set()
         for row in sheet.iter_rows(min_row=5, min_col=1, max_col=3):
-            section, code, value = [c.value for c in row]
+            section, code = ayar_dili.area(row[0].value), ayar_dili.code(row[1].value)
             if section == "Dosyalar" and code in KEYS.values():
                 if code in seen:
                     raise ValueError("Mükerrer konum ayarı: " + code)
@@ -195,8 +196,8 @@ def layout_preview(settings, department=None):
     rows = []
     book = load_workbook(path, data_only=False)
     try:
-        for r in book["Dosya ve Konum Ayarları"].iter_rows(min_row=5, max_col=3):
-            if r[0].value in ("Maliyet", "Kontrol", "Endeks", "Rapor"):
+        for r in ayar_dili.sheet(book, "Dosya ve Konum Ayarları").iter_rows(min_row=5, max_col=3):
+            if ayar_dili.area(r[0].value) in ("Maliyet", "Kontrol", "Endeks", "Rapor"):
                 rows.append([r[0].value, r[1].value, r[2].value])
     finally:
         book.close()
@@ -252,8 +253,8 @@ def update_layout(settings, fingerprint, parameters, closing, factory):
     try:
         cells = {
             (r[0].value, r[1].value): r[2]
-            for r in book["Dosya ve Konum Ayarları"].iter_rows(min_row=5, max_col=3)
-            if r[0].value in ("Maliyet", "Kontrol", "Endeks", "Rapor")
+            for r in ayar_dili.sheet(book, "Dosya ve Konum Ayarları").iter_rows(min_row=5, max_col=3)
+            if ayar_dili.area(r[0].value) in ("Maliyet", "Kontrol", "Endeks", "Rapor")
         }
         seen = set()
         for section, code, value in parameters:

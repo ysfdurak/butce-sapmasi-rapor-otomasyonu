@@ -14,6 +14,7 @@ import hashlib, os, subprocess, sys, zipfile
 from openpyxl import Workbook, load_workbook
 from openpyxl.utils import get_column_letter
 
+import ayar_dili
 import butce
 import configuration
 
@@ -154,7 +155,7 @@ def _usage(data, role, title):
     """Sayfa programda nasıl kullanılıyor: read / ignored / unused."""
     k = butce.key(title)
     if role == "settings":
-        return "read" if k in {butce.key(s) for s in SETTINGS_SHEETS} else "unused"
+        return "read" if k in {butce.key(t) for s in SETTINGS_SHEETS for t in (s, ayar_dili.to_english(s))} else "unused"
     if role in ("control", "index"):
         section = "kontrol" if role == "control" else "endeks"
         return "read" if k == butce.key(data.config[section]["sayfa"]) else "unused"
