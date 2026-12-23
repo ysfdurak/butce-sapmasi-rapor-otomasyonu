@@ -6,7 +6,7 @@ Kutular Windows'ta kullanıcı tarafından işaretlenmek üzere bilerek boştur.
 
 ## V5 — iki sürüm için ortak
 
-- [x] Rapor klasöründe beş dosya var; her dosya **Yönetici Özeti** sayfasıyla açılıyor ve tek sayfa (yatay) PDF olarak yazdırılabiliyor. *(7 Aralık 2026, Windows Excel makrosuyla üretilen İngilizce rapor, dosyadan denetlendi: 5 dosya, ilk sayfa Executive Summary, yatay ve sayfaya sığdır ayarlı. PDF'e yazdırma elle denenmedi.)*
+- [x] Rapor klasöründe beş dosya var; her dosya **Yönetici Özeti** sayfasıyla açılıyor ve tek sayfa (dikey; makro 5.10.6 öncesinde yatay) PDF olarak yazdırılabiliyor. *(7 Aralık 2026, Windows Excel makrosuyla üretilen İngilizce rapor, dosyadan denetlendi: 5 dosya, ilk sayfa Executive Summary, yatay ve sayfaya sığdır ayarlı. PDF'e yazdırma elle denenmedi.)*
 - [x] Genel raporda Önemli Sapmalar 150 satır (75 aleyhte); ilk satır Toplama / Ücret giderleri, −20.764.946,98 TL, **Lehte** (yeşil). *(7 Aralık 2026: 150 satır + eşik dipnotu, 75 Unfavourable, ilk satır Toplama / Ücret giderleri −20.764.946,98 Favourable.)*
 - [x] Depolama müdürlük dosyasında Önemli Sapmalar'ın **Açıklama durumu** sütunu `Açıklama gerekli`; Giderler'deki ilgili açıklama hücreleri turuncu. Bir hücreye açıklama yazınca durum `Açıklandı` oluyor. *(7 Aralık 2026, dosyadan: 75 satır "Explanation required", Expenses'te 75 turuncu hücre, durum formülü hücre doluysa "Explained" yazar. Hücreye elle yazma denenmedi.)*
 - [x] Yıl Sonu Tahmini direktörlük satırı: yıllık bütçe 4.108.586.425,59; tahmin 4.117.030.835,77; aylık ortalama gidiş 4.139.260.068,37. *(7 Aralık 2026: üç değer birebir aynı.)*

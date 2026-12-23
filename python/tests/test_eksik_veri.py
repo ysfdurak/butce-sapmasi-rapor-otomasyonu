@@ -203,7 +203,7 @@ class MissingFileReportTests(Base):
 
     def test_division_without_source_says_no_data_instead_of_zero(self):
         sheet = self.shipping["Yönetici Özeti"]
-        values = {r[0]: r[1] for r in sheet.iter_rows(min_row=5, max_col=2, values_only=True)}
+        values = {r[0]: r[3] for r in sheet.iter_rows(min_row=26, max_col=4, values_only=True)}
         for label in ("Yön", "Önemli sapma", "Üst üste aleyhte giden kalem", "Bütçe değişimi (önceki aya göre)"):
             self.assertEqual(values[label], "Veri yok", label)
         self.assertIn("Kapanış kaynağı eksik", self.shipping["Önemli Sapmalar"]["A2"].value)
@@ -213,7 +213,7 @@ class MissingFileReportTests(Base):
         self.assertGreater(self.warning_count(self.shipping), 0)
 
     def warning_count(self, book):
-        return next(r[1] for r in book["Yönetici Özeti"].iter_rows(values_only=True) if r[0] == "Uyarı sayısı")
+        return next(r[3] for r in book["Yönetici Özeti"].iter_rows(values_only=True) if r[0] == "Uyarı sayısı")
 
 
 class CompleteReportTests(unittest.TestCase):
@@ -240,7 +240,7 @@ class CompleteReportTests(unittest.TestCase):
         cls.tmp.cleanup()
 
     def test_revision_gap_is_a_note_not_a_warning(self):
-        count = next(r[1] for r in self.general["Yönetici Özeti"].iter_rows(values_only=True) if r[0] == "Uyarı sayısı")
+        count = next(r[3] for r in self.general["Yönetici Özeti"].iter_rows(values_only=True) if r[0] == "Uyarı sayısı")
         self.assertEqual(count, 0)
         notes = [
             r for r in self.general["Kontrol ve Revizyon"].iter_rows(values_only=True)

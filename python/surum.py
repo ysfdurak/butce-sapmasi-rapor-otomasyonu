@@ -407,7 +407,7 @@ def add_change_sheet(book, changes, closing, has_closing=True):
 def add_trend_sheet(book, trend, threshold, least, budget_year, has_closing=True):
     from openpyxl.chart import LineChart, Reference
 
-    from butce import grafik_yerlesimi
+    from ozet_gorunum import labelled
 
     level_rows, scope_total, items = trend
     sheet = book.create_sheet("Trend")
@@ -442,11 +442,10 @@ def add_trend_sheet(book, trend, threshold, least, budget_year, has_closing=True
     _style(sheet, 19)
     chart = LineChart()
     chart.title = "Kapsam toplamı: aylık sapma (TL)"
-    chart.height, chart.width = 7, 18
     chart.add_data(Reference(sheet, min_col=3, max_col=14, min_row=8), from_rows=True, titles_from_data=False)
     chart.set_categories(Reference(sheet, min_col=3, max_col=14, min_row=7))
     chart.legend = None
-    sheet.add_chart(grafik_yerlesimi(chart), "Q2")
+    sheet.add_chart(labelled(chart, 24, 7), "Q2")
     sheet.freeze_panes = "C8"
 
 

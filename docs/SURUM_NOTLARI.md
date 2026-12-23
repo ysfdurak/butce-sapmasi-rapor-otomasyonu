@@ -6,6 +6,8 @@ Gerçek Excel'de iki dilde yapılan denemenin (23 Aralık 2026) düzeltmeleri. H
 
 - **Grafiklerde ay adları ve tutarlar görünür (Python raporu, Power Query şablonu):** Gerçek Excel'de eksen yazıları hiç çıkmıyordu; LibreOffice gösterdiği için testte görünmüyordu. Şablonda önceki yıl çizgisi boş aylarda sıfıra inmiyor. **Koruma:** `python/tests/test_grafik_yerlesimi.py`.
 - **İngilizce Power Query şablonu pakette:** Belgede bağlantısı vardı ama dosya depoda ve pakette yoktu. Kalan Türkçe metinler ve ay adları çevrildi. **Koruma:** aynı test + `tools/pq_dil.py --dogrula`.
+- **Yönetici Özeti baştan çizildi (Python, Power Query, makro 5.10.6):** Sayfa iki sütunluk bir sayı listesiydi. Şimdi üstte sonucu söyleyen üç cümle, dört kart ve etiketli üç grafik (aylara göre gider, bütçeden en çok ayrılan bölümler, gider grupları) var; kalem tabloları ve tam tutarlı göstergeler altta. Bütün göstergeler yerinde, değer artık D sütununda. Power Query şablonunda kalem tablosu tek ve en altta, çünkü satır sayısı seçimle değişir. **Koruma:** `test_analiz.py` grafik verisinin toplamını göstergeyle karşılaştırır.
+- **Pano ve Trend grafiklerinde veri etiketi var:** Her çubukta tutar yazar (büyük tutarlar mn TL), değer ekseni ve kılavuz çizgileri kalktı. Pano'daki önceki yıl çizgisi etiketsiz: etiketleri çubuklarınkinin üstüne biniyordu, tutarı yandaki tabloda. **Koruma:** `test_analiz.py` etiketi olmayan çubuğu yakalar.
 - **İngilizce makro raporu hızlandı (makro 5.10.5):** Beş rapor 183 saniyeden 50 saniyeye indi (Türkçesi 36 saniye); aynı metin bir kez çevrilir. Birim Maliyet'te Türkçe kalan başlık çevrildi.
 
 ## V5.11.0 — 23 Aralık 2026 (farklı şirket program içinde tanıtılır, gerçek enflasyonlu örnek veri)

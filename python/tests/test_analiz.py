@@ -1,8 +1,10 @@
 """Önemli sapma, yıl sonu tahmini, hacim/birim maliyet, yönetici özeti ve kaynak sağlamlığı testleri."""
 
+import re
 import shutil
 import tempfile
 import unittest
+import zipfile
 from decimal import Decimal as D
 from pathlib import Path
 from types import SimpleNamespace
@@ -159,12 +161,31 @@ class ReportOutputTests(unittest.TestCase):
         ):
             self.assertIn(name, book.sheetnames)
         summary = {
-            r[0]: r[1] for r in book["Yönetici Özeti"].iter_rows(min_row=5, max_row=16, values_only=True)
+            r[0]: r[3] for r in book["Yönetici Özeti"].iter_rows(min_row=44, max_col=4, values_only=True)
         }
         self.assertAlmostEqual(summary["Gerçekleşen − bütçe (TL)"], 8444410.18, places=2)
         self.assertEqual(summary["Yön"], "Aleyhte")
         self.assertEqual(summary["Önemli sapma"], "150 kalem (75 aleyhte)")
-        self.assertEqual(book["Yönetici Özeti"].page_setup.orientation, "landscape")
+        sheet = book["Yönetici Özeti"]
+        self.assertEqual(sheet.page_setup.orientation, "portrait")
+        self.assertEqual(sheet["A4"].value.split("\n")[0], "Gider 3.449,4 mn TL, bütçenin 8,4 mn TL (%0,25) üstünde.")
+        self.assertEqual([sheet[f"{c}6"].value for c in "ACEG"], ["Gerçekleşen gider", "Bütçe", "Bütçeye göre fark", "Yıl sonu tahmini"])
+        self.assertAlmostEqual(sheet["E7"].value, 8444410.18, places=2)
+        self.assertEqual(len(sheet._charts), 3)
+        # Grafik verisi ile göstergeler aynı toplamı verir (grafik milyon TL çizer)
+        self.assertAlmostEqual(sum(sheet[f"L{r}"].value for r in range(12, 22)), 3449.38339031, places=6)
+        self.assertAlmostEqual(sum(sheet.cell(r, c).value or 0 for r in range(12, 18) for c in (20, 21)), 8.44441018, places=6)
+
+    def test_every_chart_shows_its_values(self):
+        """Etiketsiz grafikten sayı okunmaz (23 Aralık 2026 geri bildirimi). Önceki yıl çizgisi bilerek etiketsiz."""
+        with zipfile.ZipFile(self.paths[0]) as z:
+            charts = [z.read(n).decode("utf-8") for n in z.namelist() if n.startswith("xl/charts/chart")]
+        self.assertGreaterEqual(len(charts), 6)
+        for xml in charts:
+            for part in re.findall(r"<(?:c:)?barChart>.*?</(?:c:)?barChart>", xml, re.S):
+                self.assertEqual(part.count("<ser>") + part.count("<c:ser>"), part.count('showVal val="1"'))
+            if "barChart" not in xml:
+                self.assertIn('showVal val="1"', xml)
 
     def test_pano_sheet_filters_with_formulas(self):
         book = load_workbook(self.paths[0])

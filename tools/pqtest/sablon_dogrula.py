@@ -356,8 +356,8 @@ def butce_trend_senaryosu(gecici):
                                   ("Trend", 20, range(17, 25)), ("Girdi Kaydı", 5, [1, 2, 3, 5, 6])):
             hata += karsilastir(f"Python ↔ şablon · {secim} · {sayfa}", satirlar(tpl[sayfa], ilk, sutun),
                                 satirlar(py[sayfa], ilk, sutun))
-        ozet_t = {r[0]: r[1] for r in satirlar(tpl["Yönetici Özeti"], 5, [1, 2])}
-        ozet_p = {r[0]: r[1] for r in satirlar(py["Yönetici Özeti"], 5, [1, 2])}
+        ozet_t = {r[0]: r[3] for r in tpl["Yönetici Özeti"].iter_rows(min_row=44, max_col=4, values_only=True)}
+        ozet_p = {r[0]: r[3] for r in py["Yönetici Özeti"].iter_rows(min_row=44, max_col=4, values_only=True)}
         for k in ("Uyarı sayısı", "Bütçe değişimi (önceki aya göre)", "Üst üste aleyhte giden kalem"):
             a, b = (str(x).replace(",", "").replace(".", "") for x in (ozet_t.get(k), ozet_p.get(k)))
             if a != b:
