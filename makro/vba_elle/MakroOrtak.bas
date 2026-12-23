@@ -10,7 +10,7 @@ Public CloseYear As Long, CloseMonth As Long, ReportYear As Long, Picked As Obje
 Public SettingsPath As String, RootPath As String, OutputPath As String, RunPath As String
 ' Paket sürümü: Kurulum.vbs eski bir paketin daha yeni bir dosyanýn üstüne sessizce kurulmasýný önlemek için
 ' bunu karþýlaþtýrýr. makro/vba altýnda bir modül deðiþince artýrýn; CI (vba_araclari.py kontrol) unutulursa düþer.
-Public Const MAKRO_SURUM As String = "5.10.5"
+Public Const MAKRO_SURUM As String = "5.10.6"
 Public Const Sep As String = "|"
 Public Const MoneyFmt As String = "#,##0.00;-#,##0.00;0.00"
 Public Const PctFmt As String = "0.00%;-0.00%;0.00%"
@@ -183,6 +183,18 @@ End Function
 Public Sub Warn(ByVal dept As String, ByVal file As String, ByVal message As String)
     Warnings.Add Array(P(CloseYear, CloseMonth), dept, file, message)
 End Sub
+
+' Geçmiþ kapanýþ dosyasý olmadýðýný söyleyen satýr bilgidir, incelenecek uyarý deðildir (Python butce.actionable ile ayný).
+Public Function UyariMi(ByVal w As Variant) As Boolean
+    UyariMi = (InStr(1, CStr(w(3)), "Ardýþýk kaynak eksik", vbBinaryCompare) = 0)
+End Function
+
+Public Function UyariSayisi() As Long
+    Dim w As Variant
+    For Each w In Warnings
+        If UyariMi(w) Then UyariSayisi = UyariSayisi + 1
+    Next w
+End Function
 
 Public Function PeriodOf(ByVal value As Variant, Optional ByVal budgetYear As Long = 0) As String
     Dim dt As Date, s As String, a As Variant, y As Long, m As Long

@@ -56,6 +56,32 @@ SHEETS = {
 # Etiketler. Anahtar rapordaki Türkçe metindir; {n} sayı, {m} ay adı ya da ay listesi yerine geçer.
 LABELS = {
     "Yönetici özeti": "Executive summary",
+    "{m}–{m} {n}": "{m}–{m} {n}",
+    "{m} {n}": "{m} {n}",
+    "Kaynak kapanış {n}": "source close {n}",
+    "Gerçekleşen gider": "Actual cost",
+    "Bütçeye göre fark": "Difference from budget",
+    "Yıl sonu tahmini": "Year-end forecast",
+    "Geçen yıl aynı aylar": "Same months last year",
+    "Geçen yıla göre fark": "Difference from last year",
+    "%{n} artış": "up {n}%",
+    "%{n} azalış": "down {n}%",
+    "Bütçenin %{n} üstünde": "{n}% over budget",
+    "Bütçenin %{n} altında": "{n}% under budget",
+    "Aylara göre gider (mn TL)": "Cost by month (TL m)",
+    "Aylara göre gider (TL)": "Cost by month (TL)",
+    "Bütçe farkı en büyük bölümler (mn TL)": "Departments furthest from budget (TL m)",
+    "Bütçe farkı en büyük bölümler (TL)": "Departments furthest from budget (TL)",
+    "Gider gruplarının bütçe farkı (mn TL)": "Cost groups: difference from budget (TL m)",
+    "Gider gruplarının bütçe farkı (TL)": "Cost groups: difference from budget (TL)",
+    "Bütçenin üstünde": "Over budget",
+    "Bütçenin altında": "Under budget",
+    "Geçen yıl": "Last year",
+    "Kod": "Code",
+    "Fark (TL)": "Difference (TL)",
+    "Bütçeyi en çok aşan kalemler": "Lines furthest over budget",
+    "Bütçenin en çok altında kalan kalemler": "Lines furthest under budget",
+    "Göstergeler (tam tutar)": "All indicators (full amounts)",
     "{m} {n} · Kaynak kapanış {n}": "{m} {n} · Source close {n}",
     "Gösterge": "Indicator",
     "Değer": "Value",
@@ -105,8 +131,8 @@ LABELS = {
     "Eksik aylık gider tutarı": "Monthly cost amount missing",
     "Bu ayları içeren toplamlar boş bırakıldı.": "Totals that include these months are left empty.",
     "Veri yok": "No data",
-    "Aylık gerçekleşen ve bütçe (TL)": "Monthly actual and budget (TL)",
-    "Gider grubu: gerçekleşen − bütçe (TL)": "Cost group: actual − budget (TL)",
+    "Aylık gerçekleşen ve bütçe (mn TL)": "Monthly actual and budget (TL m)",
+    "Gider grubu: bütçe farkı (TL)": "Cost groups: difference from budget (TL)",
     "Kapsam toplamı: aylık sapma (TL)": "Scope total: monthly variance (TL)",
     "Karşılaştırma bütçesi: ilk bütçe (yıl başı)": "Comparison budget: original budget (start of year)",
     "Tümü": "All",
@@ -345,6 +371,27 @@ LABELS = {
     "Kontrol bekliyor": "Awaiting review",
     "Onaylı / bu dönem": "Approved / this period",
 }
+# Tutarın yazılışına göre ("3.449,4 mn TL" / "812.500 TL") değişen özet cümleleri
+for _a in ("{n} mn TL", "{n} TL"):
+    LABELS[f"Gider {_a}."] = f"Cost was {_a}."
+    LABELS[f"Gider {_a}, bütçeyle aynı."] = f"Cost was {_a}, the same as the budget."
+    LABELS[f"Geçen yıl aynı aylar {_a}"] = f"Same months last year {_a}"
+    LABELS[f"Yıllık bütçe {_a}"] = f"Annual budget {_a}"
+    for _tr, _en in (("üstünde", "over"), ("altında", "under")):
+        LABELS[f"Yıllık bütçenin {_a} {_tr}"] = f"{_a} {_en} the annual budget"
+        for _b in ("{n} mn TL", "{n} TL"):
+            LABELS[f"Gider {_a}, bütçenin {_b} (%{{n}}) {_tr}."] = f"Cost was {_a}, {_b} ({{n}}%) {_en} budget."
+            LABELS[f"Gider {_a}, bütçenin {_b} {_tr}."] = f"Cost was {_a}, {_b} {_en} budget."
+            LABELS[f"Kalan aylar bütçede kalırsa yıl {_a} ile kapanır; yıllık bütçenin {_b} {_tr}."] = (
+                f"If the remaining months stay on budget the year closes at {_a}, {_b} {_en} the annual budget.")
+# İçinde bölüm adı geçen cümleler: ad kaynaktan gelir, olduğu gibi kalır.
+_NAMED = [
+    (re.compile(r"Bütçeyi en çok aşan bölüm (.+) \(([^()]+ TL)\), en çok altında kalan (.+) \(([^()]+ TL)\)\."),
+     "{0} is furthest over budget ({1}), {2} furthest under ({3})."),
+    (re.compile(r"Bütçeyi en çok aşan bölüm (.+) \(([^()]+ TL)\)\."), "{0} is furthest over budget ({1})."),
+    (re.compile(r"Bütçenin en çok altında kalan bölüm (.+) \(([^()]+ TL)\)\."), "{0} is furthest under budget ({1})."),
+]
+_SWAP = str.maketrans(",.", ".,")
 SHEET_TR = {v: k for k, v in SHEETS.items()}
 _MONTH_RE = "|".join(sorted(MONTHS, key=len, reverse=True))
 # Dönem (2026-10, 2026-10-31) tek sayı sayılır; sonra işaretli/ayraçlı sayı
@@ -368,8 +415,10 @@ def _template(text):
     key = _TOKEN.sub(take, text)
     if not tokens or key not in LABELS:
         return None
+    if " TL" in key or "%{n}" in key:  # özet cümleleri: 3.449,4 -> 3,449.4
+        tokens = [(k, v.translate(_SWAP) if k == "n" and not re.fullmatch(r"\d{4}(-\d{2})?", v) else v) for k, v in tokens]
     left = {"m": [v for k, v in tokens if k == "m"], "n": [v for k, v in tokens if k == "n"]}
-    return re.sub(r"\{([mn])\}", lambda m: left[m.group(1)].pop(0) if left[m.group(1)] else "", LABELS[key])
+    return re.sub(r"\{([mn])\}", lambda m: left[m.group(1)].pop(0) if left[m.group(1)] else "", LABELS[key]).replace(" mn TL", "m TL")
 
 
 def tr(text, depth=0):
@@ -385,6 +434,10 @@ def tr(text, depth=0):
     found = _template(text)
     if found is not None:
         return found
+    for pattern, english in _NAMED:
+        m = pattern.fullmatch(text)
+        if m:
+            return english.format(*(g.translate(_SWAP) if g.endswith(" TL") else g for g in m.groups())).replace(" mn TL", "m TL")
     for sep in ("\n", " · ", " / "):
         if sep in text:
             parts = text.split(sep)
@@ -420,6 +473,11 @@ def _walk_chart(chart, fn_formula, fn_text):
                 r.t = fn_text(r.t)
     if chart.title is not None:
         title(chart.title)
+        linked = getattr(chart.title.tx, "strRef", None)
+        if linked is not None:  # hücreden okunan başlık
+            linked.f = fn_formula(linked.f)
+            for point in linked.strCache.pt if linked.strCache is not None else []:
+                point.v = fn_text(point.v)
     for axis in (getattr(chart, "x_axis", None), getattr(chart, "y_axis", None)):
         if axis is not None and axis.title is not None:
             title(axis.title)
@@ -500,12 +558,27 @@ def language(book):
     return "tr"
 
 
+def english_formats(book):
+    """Sayı biçimindeki "mn" kısaltması: hücrede ve grafik etiketinde "m" olur."""
+    for ws in book.worksheets:
+        for row in ws.iter_rows():
+            for cell in row:
+                if cell.has_style and '" mn' in cell.number_format:
+                    cell.number_format = cell.number_format.replace('" mn', '"m')
+        for chart in ws._charts:
+            for part in getattr(chart, "_charts", None) or [chart]:
+                for series in part.series:
+                    if series.dLbls is not None and '" mn' in (series.dLbls.numFmt or ""):
+                        series.dLbls.numFmt = series.dLbls.numFmt.replace('" mn', '"m')
+
+
 def to_english(book):
     """Türkçe üretilmiş raporu bellekte İngilizceye çevirir (kaydetmeden önce çağrılır)."""
     if language(book) == "en":
         return book
     renames = {ws.title: SHEETS[ws.title] for ws in book.worksheets if ws.title in SHEETS}
     apply(book, renames, tr)
+    english_formats(book)
     if INTERNAL in book.sheetnames:
         book[INTERNAL][LANG_CELL] = "dil=en"
     return book

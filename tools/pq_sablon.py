@@ -28,12 +28,14 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter as L
 from openpyxl.workbook.defined_name import DefinedName
 from openpyxl.worksheet.datavalidation import DataValidation
+from openpyxl.worksheet.formula import ArrayFormula
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pq_veri import COLUMNS  # noqa: E402
-from butce import REVISION_GAP, grafik_yerlesimi  # noqa: E402
+from butce import REVISION_GAP  # noqa: E402
+import ozet_gorunum  # noqa: E402
 from surum import CLOSING_FILE, PREVIOUS_FILE  # noqa: E402  (sütun adları Python raporuyla aynı)
 
 MAXD, MAXL, MAXK, MAXI, MAXG, MAXR, MAXW, MAXM, MAXA = 60, 120, 2000, 80, 60, 1500, 1000, 500, 500
@@ -595,7 +597,9 @@ def build_kalem(wb):
         # Trend: kapanış ayında biten üst üste aleyhte ay serisi (aylık fark ≥ aylık eşik)
         tg, tb, mm, lm, te = f"INDEX({VG},J{r},0)", f"INDEX({VB},J{r},0)", f"{H}!$C$13:$N$13", f"{H}!$B$22", f"{H}!$B$23"
         bad = f"ISNUMBER({tg})*ISNUMBER({tb})*(({tg}-{tb})>={te})"
-        ws[f"AF{r}"] = f'=IF(OR(J{r}="",I{r}<>1,{lm}=""),"",{lm}-SUMPRODUCT(MAX((1-{bad})*({mm}<={lm})*{mm})))'
+        # Dizi formülü (Ctrl+Shift+Enter) olarak yazılır: dosyadaki SUMPRODUCT(MAX(dizi)) gerçek Excel'de dizi sayılmıyor,
+        # seri hep 0 çıkıyordu; LibreOffice doğru hesapladığı için görünmemişti (23 Aralık 2026 Windows denemesi)
+        ws[f"AF{r}"] = ArrayFormula(f"AF{r}", f'=IF(OR(J{r}="",I{r}<>1,{lm}=""),"",{lm}-MAX((1-{bad})*({mm}<={lm})*{mm}))')
         ws[f"AG{r}"] = f'=IF(AF{r}="","",SUMPRODUCT({bad}*({mm}<={lm})))'
         ws[f"AH{r}"] = f'=IF(OR(AF{r}="",N(AF{r})=0),"",SUMPRODUCT(({mm}>{lm}-AF{r})*({mm}<={lm})*({tg}-{tb})))'
         ws[f"AI{r}"] = (f'=IF(AF{r}="","",IF(AND(ISNUMBER(INDEX({VG},J{r},{lm})),ISNUMBER(INDEX({VB},J{r},{lm}))),'
@@ -1424,11 +1428,10 @@ def build_trend(wb):
     ws.column_dimensions["O"].hidden = True
     chart = LineChart()
     chart.title = "Kapsam toplamı: aylık sapma (TL)"
-    chart.height, chart.width = 7, 18
     chart.add_data(Reference(ws, min_col=3, max_col=14, min_row=8), from_rows=True, titles_from_data=False)
     chart.set_categories(Reference(ws, min_col=3, max_col=14, min_row=7))
     chart.legend = None
-    ws.add_chart(grafik_yerlesimi(chart), "Q2")
+    ws.add_chart(ozet_gorunum.labelled(chart, 24, 7), "Q2")
     # Üst üste aleyhte giden kalemler
     ws["Q18"] = "Üst üste aleyhte giden kalemler"
     ws["Q18"].font = Font(bold=True, color="233C57")
@@ -1536,28 +1539,47 @@ def build_butce_degisimi(wb):
 
 
 def build_ozet(wb):
+    """Yönetici özeti: Python raporuyla aynı görünüm (python/ozet_gorunum.py), içerik formül.
+
+    Fark: "Bütçeden en çok ayrılan kalemler" tek tablodur ve en alttadır; satır sayısı Kontrol Paneli'nden değiştiği için
+    sayfanın ortasında boş satır kalmaz. Grafik verisi gizli K:U, sıralama gizli W:AD sütunlarındadır.
+    """
     ws = wb.create_sheet("Yönetici Özeti", 1)
     Bo = brng
-    ws["A1"] = "Yönetici özeti"
-    ws["A1"].font = TITLE
-    ws["A2"] = f'=IF({KAPYIL}="","Veri yok",{KAPSAM}&" · "&{SELCOUNT}&" ay ("&{YIL}&") · Kaynak kapanış "&{KAPYIL}&"-"&RIGHT("0"&{KAPAY},2))'
-    ws["A2"].font = NOTE
+    g = ozet_gorunum
+    g.prepare(ws)
+    for c in ("V", "W", "X", "Y", "Z", "AA", "AB", "AC", "AD"):
+        ws.column_dimensions[c].hidden = True
+    names = "'_H'!$C$19:$N$19"
+    first, last = f"INDEX({SELLIST},1,1)", f"INDEX({SELLIST},1,{SELCOUNT})"
+    g.heading(ws, "Yönetici özeti", (
+        f'=IF({KAPYIL}="","Veri yok",IF({KAPSAM}="Tümü","",{KAPSAM}&" · ")&INDEX({names},1,{first})'
+        f'&IF({SELCOUNT}>1,IF({last}-{first}+1={SELCOUNT},"–",", … ")&INDEX({names},1,{last}),"")&" "&{YIL}'
+        f'&" · Kaynak kapanış "&{KAPYIL}&"-"&RIGHT("0"&{KAPAY},2))'))
     ws["A3"] = "=IF('Kontrol Paneli'!$C$7=\"İlk bütçe (yıl başı)\",\"Karşılaştırma bütçesi: ilk bütçe (yıl başı)\",\"\")"
-    ws["A3"].font = Font(bold=True, color="9C5700")
-    header(ws, 4, ["Gösterge", "Değer"])
+    ws["A3"].font = Font(name="Calibri", bold=True, color="9C5700")
+
+    # --- Göstergeler (tam tutar): kartlar ve cümleler bu hücreleri okur
     in_scope = f"{Bo('I')},1"
-    actual = (f'IF(OR(COUNTIF({Bo("I")},1)=0,SUMIFS({Bo(BOLUM_COLS["eksik A"])},{in_scope})>0),"",SUMIFS({Bo("L")},{in_scope}))')
-    budget = (f'IF(OR({BUTCEYILI}=0,COUNTIF({Bo("I")},1)=0,SUMIFS({Bo(BOLUM_COLS["eksik B"])},{in_scope})>0),"",SUMIFS({Bo("M")},{in_scope}))')
+
+    def scoped(value, missing):
+        return (f'IF(OR(COUNTIF({Bo("I")},1)=0,SUMIFS({Bo(BOLUM_COLS[missing])},{in_scope})>0),"",'
+                f'SUMIFS({Bo(value)},{in_scope}))')
+
     top = f"MATCH(MAX({drng('I')}),{drng('I')},0)"
+    n = g.TABLES + 1  # ilk gösterge satırı
+    cell_of = {k: f"$D${n + i}" for i, k in enumerate(
+        ("A", "B", "fark", "oran", "yön", "tahmin", "yıllık", "tfark"))}
     rows = [
-        ("Gerçekleşen (TL)", "=" + actual, MONEY),
-        ("Bütçe (TL)", "=" + budget, MONEY),
-        ("Gerçekleşen − bütçe (TL)", '=IF(AND(ISNUMBER(B5),ISNUMBER(B6)),B5-B6,"")', MONEY),
-        ("Sapma oranı (%)", '=IF(AND(ISNUMBER(B7),ISNUMBER(B6)),IF(B6=0,"",B7/B6),"")', PCT),
-        ("Yön", f'=IF({BUTCEYILI}=0,"Bütçe yılı dışında",IF(ISNUMBER(B7),IF(B7>0,"Aleyhte",IF(B7<0,"Lehte","Bütçede")),""))', None),
+        ("Gerçekleşen (TL)", "=" + scoped("L", "eksik A"), MONEY),
+        ("Bütçe (TL)", f'=IF({BUTCEYILI}=0,"",' + scoped("M", "eksik B") + ")", MONEY),
+        ("Gerçekleşen − bütçe (TL)", f'=IF({num(cell_of["A"], cell_of["B"])},{cell_of["A"]}-{cell_of["B"]},"")', MONEY),
+        ("Sapma oranı (%)", f'=IF({num(cell_of["fark"], cell_of["B"])},IF({cell_of["B"]}=0,"",{cell_of["fark"]}/{cell_of["B"]}),"")', PCT),
+        ("Yön", f'=IF({BUTCEYILI}=0,"Bütçe yılı dışında",IF(ISNUMBER({cell_of["fark"]}),IF({cell_of["fark"]}>0,"Aleyhte",'
+                f'IF({cell_of["fark"]}<0,"Lehte","Bütçede")),""))', None),
         ("Yıl sonu tahmini: gerçekleşen + kalan bütçe (TL)", f'=IF({BUTCEYILI}=0,"",IFERROR(INDEX({drng("V")},{top}),""))', MONEY),
         ("Yıllık bütçe (TL)", f'=IF({BUTCEYILI}=0,"",IFERROR(INDEX({drng("U")},{top}),""))', MONEY),
-        ("Tahmin − yıllık bütçe (TL)", '=IF(AND(ISNUMBER(B10),ISNUMBER(B11)),B10-B11,"")', MONEY),
+        ("Tahmin − yıllık bütçe (TL)", f'=IF({num(cell_of["tahmin"], cell_of["yıllık"])},{cell_of["tahmin"]}-{cell_of["yıllık"]},"")', MONEY),
         ("Veri kontrolü", "=COUNTIF('Veri Kontrolü'!$H$4:$H$723,\"Doğrulandı\")&\" / \"&COUNTIF('Veri Kontrolü'!$H$4:$H$723,\"?*\")&\" kontrol doğrulandı\"", None),
         ("Uyarı sayısı", WARNING_COUNT, "0"),
         ("Önemli sapma", f'=IF({BUTCEYILI}=0,"Uygulanmadı",COUNT({krng("S")})&" kalem ("&COUNT({krng("U")})&" aleyhte)")', None),
@@ -1565,38 +1587,159 @@ def build_ozet(wb):
         ("Bütçe değişimi (önceki aya göre)", f'=IF(COUNTIF({vcol("Tablo")},"OncekiToplam")=0,"Karşılaştırma yok (Ocak kapanışı veya önceki ay dosyası yok)",'
                                              f'COUNT({krng("AS")})&" kalemde değişti, yıllık toplam etki "&FIXED(SUMIFS({krng("AR")},{krng("AS")},">0"),0)&" TL")', None),
         ("Üst üste aleyhte giden kalem", f'=IF({H}!$B$22="","Bütçe yılı dışında",COUNT({krng("AL")})&" kalem (≥ "&{H}!$B$24&" ay, aylık ≥ "&FIXED({H}!$B$23,0)&" TL)")', None),
+        ("Önceki yıl aynı aylar (TL)", "=" + scoped("O", "eksik P"), MONEY),
     ]
-    for i, (label, formula, number_format) in enumerate(rows, 5):
-        ws.cell(i, 1, label)
-        cell = ws.cell(i, 2, formula)
+    g.section(ws, g.TABLES, "Göstergeler (tam tutar)")
+    for r, (label, formula, number_format) in enumerate(rows, n):
+        ws.cell(r, 1, label)
+        cell = ws.cell(r, 4, formula)
+        cell.alignment = Alignment(horizontal="left")
+        g.table_row(ws, r, 4)
         if number_format:
             cell.number_format = number_format
-    direction_colors(ws, "B9")
-    cols = ["Müdürlük", "Bölüm", "Gider kodu", "Gider kalemi", "Gerçekleşen (TL)", "Bütçe (TL)", "Gerçekleşen − bütçe (TL)", "Sapma (%)"]
-    r = 20
-    for title, rank in (("En büyük aleyhte önemli sapmalar", "U"), ("En büyük lehte önemli sapmalar", "W")):
-        ws.cell(r, 1, title).font = Font(bold=True, color="233C57")
-        header(ws, r + 1, cols)
-        for j in range(1, 11):
-            rr = r + 1 + j
-            k = f"IFERROR(MATCH({j},{krng(rank)},0),\"\")"
-            ws[f"J{rr}"] = f"=IF({j}>{OZETN},\"\",{k})"
-            for col, src in zip("ABCDEFGH", ["D", "C", "E", "F", "K", "L", "O", "P"]):
-                ws[f"{col}{rr}"] = f'=IF($J{rr}="","",INDEX({krng(src)},$J{rr}))'
-            ws[f"E{rr}"].number_format = ws[f"F{rr}"].number_format = ws[f"G{rr}"].number_format = MONEY
-            ws[f"H{rr}"].number_format = PCT
-        ws[f"A{r + 2}"] = (f'=IF($J{r + 2}<>"",INDEX({krng("D")},$J{r + 2}),IF({BUTCEYILI}=0,"Bütçe yılı dışında","Yok"))')
-        r += 13
-    ws.column_dimensions["J"].hidden = True
-    widths(ws, {"A": 46, "B": 30, "C": 11, "D": 30, "E": 20, "F": 20, "G": 22, "H": 12})
-    ws.sheet_view.showGridLines = False
-    ws.page_setup.orientation = "landscape"
-    ws.page_setup.fitToWidth = 1
-    ws.page_setup.fitToHeight = 1
-    from openpyxl.worksheet.properties import PageSetupProperties
+    prior = f"$D${n + len(rows) - 1}"
+    direction_colors(ws, f"D{n + 4}")
 
-    ws.sheet_properties.pageSetUpPr = PageSetupProperties(fitToPage=True)
-    ws.print_area = "A1:H46"
+    def tl(c):
+        """Cümledeki tutar: 3.449,4 mn TL ya da 812.500 TL (FIXED yerel ayraçla yazar)."""
+        return f'IF(ABS({c})>=1000000,FIXED(ABS({c})/1000000,1)&" mn TL",FIXED(ABS({c}),0)&" TL")'
+
+    def pct(c, digits):
+        return f'"%"&FIXED(ABS({c})*100,{digits})'
+
+    # --- kartlar
+    A, BU, FARK, ORANI, TAHMIN, YILLIK, TFARK = (cell_of[k] for k in ("A", "B", "fark", "oran", "tahmin", "yıllık", "tfark"))
+    growth = f"({A}-{prior})/{prior}"
+    past = (f'=IF(ISNUMBER({prior}),"Geçen yıl aynı aylar "&{tl(prior)}&IF(AND(ISNUMBER({A}),{prior}<>0)," · "&{pct(growth, 1)}'
+            f'&IF({A}>={prior}," artış"," azalış"),""),"")')
+    side = lambda c: f'IF({c}>0," üstünde"," altında")'  # noqa: E731
+    outside = f'IF({BUTCEYILI}=0,"Bütçe yılı dışında","")'
+    g.card(ws, 0, "Gerçekleşen gider", f"={A}", past)
+    g.card(ws, 1, "Bütçe", f"={BU}", f'=IF(ISNUMBER({YILLIK}),"Yıllık bütçe "&{tl(YILLIK)},{outside})')
+    g.card(ws, 2, "Bütçeye göre fark", f"={FARK}",
+           f'=IF(ISNUMBER({ORANI}),IF({FARK}=0,"","Bütçenin "&{pct(ORANI, 2)}&{side(FARK)}),"")')
+    g.card(ws, 3, "Yıl sonu tahmini", f"={TAHMIN}",
+           f'=IF(ISNUMBER({TFARK}),IF({TFARK}=0,"","Yıllık bütçenin "&{tl(TFARK)}&{side(TFARK)}),"")')
+    for column, source in (("E", FARK), ("G", TFARK)):
+        for sign, color in ((">0", g.RED), ("<0", g.GREEN)):
+            ws.conditional_formatting.add(f"{column}{g.CARDS + 2}", FormulaRule(
+                formula=[f"AND(ISNUMBER({source}),{source}{sign})"], font=Font(color=color, bold=True)))
+
+    # --- bölüm ve gider grubu farkları: gizli W:Z (bölüm), AA:AD (grup) · ad, fark, sıralama anahtarı
+    kapsam = f'IF({KAPSAM}="Tümü","*",{KAPSAM})'
+    d0 = g.DATA + 1
+    dn, gn = d0 + MAXD - 1, d0 + 59
+    for i in range(MAXD):
+        r = d0 + i
+        ws[f"W{r}"] = f'=IF(N(INDEX({Bo("I")},{i + 1}))=1,INDEX({Bo("C")},{i + 1}),"")'
+        ws[f"X{r}"] = (f'=IF(W{r}="","",IF(AND(ISNUMBER(INDEX({Bo("L")},{i + 1})),ISNUMBER(INDEX({Bo("M")},{i + 1}))),'
+                       f'INDEX({Bo("L")},{i + 1})-INDEX({Bo("M")},{i + 1}),""))')
+        ws[f"Y{r}"] = f'=IF(ISNUMBER(X{r}),ABS(X{r})+(100-ROW())/1000000,"")'
+    grup = f"{krng('D')},{kapsam},{krng('G')}"
+    for i in range(60):
+        r = d0 + i
+        ws[f"AA{r}"] = f"=INDEX('_Liste'!$B$2:$B$61,{i + 1})&\"\""
+        ws[f"AB{r}"] = (f'=IF(OR(AA{r}="",{BUTCEYILI}=0),"",IF(OR(COUNTIFS({grup},AA{r})=0,'
+                        f'COUNTIFS({grup},AA{r},{krng("K")},"")+COUNTIFS({grup},AA{r},{krng("L")},"")>0),"",'
+                        f'SUMIFS({krng("K")},{grup},AA{r})-SUMIFS({krng("L")},{grup},AA{r})))')
+        ws[f"AC{r}"] = f'=IF(ISNUMBER(AB{r}),ABS(AB{r})+(100-ROW())/1000000,"")'
+
+    # --- grafik verisi: başlık satırında seri adları, üstünde birim ve grafik başlığı
+    unit = g.DATA - 1
+    months = 12
+    base = f'{vcol("Tablo")},"Gider",{vcol("Müdürlük")},{kapsam},{vcol("Yıl")},{YIL}'
+    lost = f'SUMPRODUCT(({Bo("I")}=1)*({Bo("K")}=""))'  # kapanış dosyası hiç gelmemiş bölüm: aylık toplam eksik kalır
+    for column, title in zip("KLM", ("Ay", "Gerçekleşen", "Bütçe")):
+        ws[f"{column}{g.DATA}"] = title
+    raw = "NOP"  # N: seçili ay no; ölçeksiz tutar R ve V sütunlarında
+    ws["M" + str(g.DATA)] = f'=IF({BUTCEYILI}=1,"Bütçe","Geçen yıl")'
+    for i in range(months):
+        r = d0 + i
+        mi = f"$N{r}"
+        ws[f"N{r}"] = f"=INDEX({SELLIST},1,{i + 1})"
+        ws[f"K{r}"] = f'=IF({mi}="","",INDEX({names},1,{mi}))'
+        for source, target, year in (("G", "R", YIL), ("B", "V", None)):
+            rng = VG if source == "G" else VB
+            if source == "G":
+                ws[f"R{r}"] = (f'=IF(OR({mi}="",{lost}>0),"",IF(COUNTIFS({base},INDEX({VG},0,{mi}),"")>0,"",'
+                               f'SUMIFS(INDEX({VG},0,{mi}),{base})))')
+            else:
+                old = base.rsplit(",", 1)[0] + f",{YIL}-1"
+                ws[f"V{r}"] = (f'=IF(OR({mi}="",{lost}>0),"",IF({BUTCEYILI}=1,IF(COUNTIFS({base},INDEX({rng},0,{mi}),"")>0,"",'
+                               f'SUMIFS(INDEX({rng},0,{mi}),{base})),IF(COUNTIFS({old},INDEX({VG},0,{mi}),"")>0,"",'
+                               f'SUMIFS(INDEX({VG},0,{mi}),{old}))))')
+        ws[f"L{r}"] = f'=IF(ISNUMBER(R{r}),R{r}/$N${unit},0)'
+        ws[f"M{r}"] = f'=IF(ISNUMBER(V{r}),V{r}/$N${unit},0)'
+        ws[f"L{r}"].number_format = ws[f"M{r}"].number_format = g.LABEL
+    end = d0 + months - 1
+    ws[f"N{unit}"] = f"=IF(MAX(R{d0}:R{end},V{d0}:V{end})>=1000000,1000000,1)"
+    ws[f"K{unit}"] = f'="Aylara göre gider ("&IF($N${unit}=1,"TL)","mn TL)")'
+    for column, count, src, end_src, title in ((15, g.TOP_BARS, "WXY", dn, "Bütçe farkı en büyük bölümler ("),
+                                               (19, g.GROUP_BARS, ("AA", "AB", "AC"), gn, "Gider gruplarının bütçe farkı (")):
+        name, over, under = L(column), L(column + 1), L(column + 2)
+        s_name, s_value, s_key = (f"${c}${d0}:${c}${end_src}" for c in src)
+        ws[f"{over}{unit}"] = f"=IF(MAX({s_key})>=1000000,1000000,1)"
+        ws[f"{name}{unit}"] = f'="{title}"&IF(${over}${unit}=1,"TL)","mn TL)")'
+        for c, text in ((name, "Ad"), (over, "Bütçenin üstünde"), (under, "Bütçenin altında")):
+            ws[f"{c}{g.DATA}"] = text
+        for i in range(count):
+            r = d0 + i
+            at = f"MATCH(LARGE({s_key},{i + 1}),{s_key},0)"
+            ws[f"{name}{r}"] = f'=IF(COUNT({s_key})<{i + 1},"",INDEX({s_name},{at}))'
+            for c, sign in ((over, ">"), (under, "<")):
+                value = f"INDEX({s_value},{at})"
+                ws[f"{c}{r}"] = f'=IF(COUNT({s_key})<{i + 1},0,IF({value}{sign}0,{value}/${over}${unit},0))'
+                ws[f"{c}{r}"].number_format = g.LABEL
+    g.monthly_chart(ws, ("Aylara göre gider (mn TL)", f"$K${unit}"), months)
+    g.variance_chart(ws, ("Bütçe farkı en büyük bölümler (mn TL)", f"$O${unit}"), 15, g.TOP_BARS, "A", "D")
+    g.variance_chart(ws, ("Gider gruplarının bütçe farkı (mn TL)", f"$S${unit}"), 19, g.GROUP_BARS, "E", "H")
+
+    # --- cümleler: sonuç, en çok ayrılan bölümler, yıl sonu
+    key, value, dept = f"$Y${d0}:$Y${dn}", f"$X${d0}:$X${dn}", f"$W${d0}:$W${dn}"
+    ws[f"Z{d0}"] = f"=IF(COUNT({value})=0,0,MAX({value}))"
+    ws[f"Z{d0 + 1}"] = f"=IF(COUNT({value})=0,0,MIN({value}))"
+    hi, lo = f"$Z${d0}", f"$Z${d0 + 1}"
+    hi_name, lo_name = f"INDEX({dept},MATCH({hi},{value},0))", f"INDEX({dept},MATCH({lo},{value},0))"
+    ws[f"Z{d0 + 2}"] = (
+        f'=IF(ISNUMBER({A}),IF(ISNUMBER({FARK}),IF(ROUND({FARK},2)=0,"Gider "&{tl(A)}&", bütçeyle aynı.",'
+        f'"Gider "&{tl(A)}&", bütçenin "&{tl(FARK)}&IF(ISNUMBER({ORANI})," ("&{pct(ORANI, 2)}&")","")&{side(FARK)}&"."),'
+        f'"Gider "&{tl(A)}&"."),"Veri yok")')
+    ws[f"Z{d0 + 3}"] = (
+        f'=IF(OR({BUTCEYILI}=0,AND({hi}<=0,{lo}>=0)),"",CHAR(10)&IF({hi}>0,"Bütçeyi en çok aşan bölüm "&{hi_name}&" ("&{tl(hi)}&")"'
+        f'&IF({lo}<0,", en çok altında kalan "&{lo_name}&" ("&{tl(lo)}&").","."),'
+        f'"Bütçenin en çok altında kalan bölüm "&{lo_name}&" ("&{tl(lo)}&")."))')
+    ws[f"Z{d0 + 4}"] = (
+        f'=IF(ISNUMBER({TFARK}),IF(ROUND({TFARK},2)=0,"",CHAR(10)&"Kalan aylar bütçede kalırsa yıl "&{tl(TAHMIN)}'
+        f'&" ile kapanır; yıllık bütçenin "&{tl(TFARK)}&{side(TFARK)}&"."),"")')
+    ws[f"A{g.HEAD}"] = f"=$Z${d0 + 2}&$Z${d0 + 3}&$Z${d0 + 4}"
+
+    # --- kalem tablosu: önce bütçeyi aşanlar, sonra altında kalanlar; satır arası boşluk yok
+    t0 = n + len(rows) + 1
+    g.section(ws, t0, "Bütçeden en çok ayrılan kalemler")
+    g.table_header(ws, t0 + 1, ["Müdürlük", "Bölüm", "Kod", "Gider kalemi", "Gerçekleşen (TL)", "Bütçe (TL)", "Fark (TL)",
+                                "Sapma (%)"], numeric=(5, 6, 7, 8))
+    t1 = t0 + 2
+    ws["W" + str(unit)] = f"=MIN({OZETN},COUNT({krng('U')}))"
+    ws["X" + str(unit)] = f"=MIN({OZETN},COUNT({krng('W')}))"
+    n_over, n_under = f"$W${unit}", f"$X${unit}"
+    for i in range(1, 21):
+        r = t1 + i - 1
+        ws[f"J{r}"] = (f'=IF({i}<={n_over},IFERROR(MATCH({i},{krng("U")},0),""),'
+                       f'IF({i}<={n_over}+{n_under},IFERROR(MATCH({i}-{n_over},{krng("W")},0),""),""))')
+        for col, src in zip("ABCDEFGH", ["D", "C", "E", "F", "K", "L", "O", "P"]):
+            ws[f"{col}{r}"] = f'=IF($J{r}="","",INDEX({krng(src)},$J{r}))'
+            ws[f"{col}{r}"].font = Font(name="Calibri", size=11, color=g.INK)
+        ws[f"C{r}"].alignment = Alignment(horizontal="left")
+        for col in "EFG":
+            ws[f"{col}{r}"].number_format = g.WHOLE
+        ws[f"H{r}"].number_format = "0.0%"
+    ws[f"A{t1}"] = f'=IF($J{t1}<>"",INDEX({krng("D")},$J{t1}),IF({BUTCEYILI}=0,"Bütçe yılı dışında","Yok"))'
+    line = Border(bottom=Side(style="thin", color="E8EDF0"))
+    for sign, color in ((">0", g.RED), ("<0", g.GREEN)):  # renk önce: LibreOffice çakışan kurallardan ilkini uygular
+        ws.conditional_formatting.add(f"G{t1}:H{t1 + 19}", FormulaRule(
+            formula=[f"AND(ISNUMBER($G{t1}),$G{t1}{sign})"], font=Font(color=color, bold=True), border=line))
+    ws.conditional_formatting.add(f"A{t1}:H{t1 + 19}", FormulaRule(formula=[f'$J{t1}<>""'], border=line))
+    ws.print_area = f"A1:H{t1 + 19}"
 
 
 def build_pano(wb):
@@ -1670,7 +1813,7 @@ def build_pano(wb):
 
     trend = BarChart()
     trend.type = "col"
-    trend.title = "Aylık gerçekleşen ve bütçe (TL)"
+    trend.title = "Aylık gerçekleşen ve bütçe (mn TL)"
     trend.add_data(Reference(ws, min_col=2, max_col=3, min_row=11, max_row=23), titles_from_data=True)
     trend.set_categories(Reference(ws, min_col=1, min_row=12, max_row=23))
     prior = LineChart()
@@ -1683,17 +1826,16 @@ def build_pano(wb):
     prior.add_data(Reference(h, min_col=26, min_row=1, max_row=13), titles_from_data=True)
     trend += prior
     trend.visible_cells_only = False
-    trend.height, trend.width = 8, 18
-    ws.add_chart(grafik_yerlesimi(trend), "H4")
+    ws.add_chart(ozet_gorunum.labelled(trend, 26, 8.2, number_format=ozet_gorunum.SHORT), "H4")
     groups = BarChart()
     groups.type = "bar"
-    groups.title = "Gider grubu: gerçekleşen − bütçe (TL)"
-    groups.add_data(Reference(ws, min_col=4, min_row=25, max_row=45), titles_from_data=True)
-    groups.set_categories(Reference(ws, min_col=1, min_row=26, max_row=45))
+    groups.title = "Gider grubu: bütçe farkı (TL)"
+    # Tabloda 20 satır var; boş grup satırları grafiği sıkıştırıp "0" etiketi basmasın diye ilk 10'u çizilir ve sıfır yazılmaz
+    groups.add_data(Reference(ws, min_col=4, min_row=25, max_row=35), titles_from_data=True)
+    groups.set_categories(Reference(ws, min_col=1, min_row=26, max_row=35))
     groups.legend = None
     groups.x_axis.scaling.orientation = "maxMin"  # ilk grup üstte, tablodaki sırayla
-    groups.height, groups.width = 8, 18
-    ws.add_chart(grafik_yerlesimi(groups), "H21")
+    ws.add_chart(ozet_gorunum.labelled(groups, 18, 8, number_format="#,##0;-#,##0;;"), "H21")
     ws.sheet_view.showGridLines = False
 
 

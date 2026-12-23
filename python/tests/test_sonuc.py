@@ -130,7 +130,7 @@ class ReportTests(unittest.TestCase):
         book = load_workbook(self.paths[0])
         for sheet in book.worksheets:
             if sheet.sheet_state == "visible":
-                self.assertEqual(sheet.page_setup.orientation, "landscape", sheet.title)
+                self.assertEqual(sheet.page_setup.orientation, "portrait" if sheet.title == "Yönetici Özeti" else "landscape", sheet.title)
                 self.assertTrue(sheet.sheet_properties.pageSetUpPr.fitToPage, sheet.title)
         self.assertEqual(book["Genel Özet"].page_setup.fitToWidth, 1)
         self.assertEqual(book["Genel Özet"].print_title_rows, "$1:$1")
@@ -139,7 +139,7 @@ class ReportTests(unittest.TestCase):
         book.close()
 
     def test_year_without_budget_compares_with_the_previous_year(self):
-        rows = {r[0]: r[1] for r in self.last_year["Yönetici Özeti"].iter_rows(min_row=5, max_row=18, values_only=True)}
+        rows = {r[0]: r[3] for r in self.last_year["Yönetici Özeti"].iter_rows(min_row=26, max_col=4, values_only=True)}
         summary = self.last_year["Genel Özet"]
         self.assertAlmostEqual(rows["Önceki yıl gerçekleşen (TL)"], 1836332873.07, places=2)
         self.assertAlmostEqual(rows["Önceki yıl gerçekleşen (TL)"], summary["C18"].value, places=2)

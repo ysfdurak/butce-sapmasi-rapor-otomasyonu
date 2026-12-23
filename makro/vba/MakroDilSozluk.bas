@@ -63,6 +63,32 @@ Private Sub Parca1(ByVal d As Object)
     d("Kas") = "Nov"
     d("Ara") = "Dec"
     d("Yönetici özeti") = "Executive summary"
+    d("{m}–{m} {n}") = "{m}–{m} {n}"
+    d("{m} {n}") = "{m} {n}"
+    d("Kaynak kapanış {n}") = "Source close {n}"
+    d("Gerçekleşen gider") = "Actual cost"
+    d("Bütçeye göre fark") = "Difference from budget"
+    d("Yıl sonu tahmini") = "Year-end forecast"
+    d("Geçen yıl aynı aylar") = "Same months last year"
+    d("Geçen yıla göre fark") = "Difference from last year"
+    d("%{n} artış") = "up {n}%"
+    d("%{n} azalış") = "down {n}%"
+    d("Bütçenin %{n} üstünde") = "{n}% over budget"
+    d("Bütçenin %{n} altında") = "{n}% under budget"
+    d("Aylara göre gider (mn TL)") = "Cost by month (TL m)"
+    d("Aylara göre gider (TL)") = "Cost by month (TL)"
+    d("Bütçe farkı en büyük bölümler (mn TL)") = "Departments furthest from budget (TL m)"
+    d("Bütçe farkı en büyük bölümler (TL)") = "Departments furthest from budget (TL)"
+    d("Gider gruplarının bütçe farkı (mn TL)") = "Cost groups: difference from budget (TL m)"
+    d("Gider gruplarının bütçe farkı (TL)") = "Cost groups: difference from budget (TL)"
+    d("Bütçenin üstünde") = "Over budget"
+    d("Bütçenin altında") = "Under budget"
+    d("Geçen yıl") = "Last year"
+    d("Kod") = "Code"
+    d("Fark (TL)") = "Difference (TL)"
+    d("Bütçeyi en çok aşan kalemler") = "Lines furthest over budget"
+    d("Bütçenin en çok altında kalan kalemler") = "Lines furthest under budget"
+    d("Göstergeler (tam tutar)") = "All indicators (full amounts)"
     d("{m} {n} · Kaynak kapanış {n}") = "{m} {n} · Source close {n}"
     d("Gösterge") = "Indicator"
     d("Değer") = "Value"
@@ -92,6 +118,9 @@ Private Sub Parca1(ByVal d As Object)
     d("En büyük lehte önemli sapmalar") = "Largest favourable material variances"
     d("Müdürlük") = "Division"
     d("Bölüm") = "Department"
+End Sub
+
+Private Sub Parca2(ByVal d As Object)
     d("Gider kodu") = "Cost code"
     d("Gider kalemi") = "Cost line"
     d("Sapma (%)") = "Variance (%)"
@@ -105,8 +134,8 @@ Private Sub Parca1(ByVal d As Object)
     d("Eksik aylık gider tutarı") = "Monthly cost amount missing"
     d("Bu ayları içeren toplamlar boş bırakıldı.") = "Totals that include these months are left empty."
     d("Veri yok") = "No data"
-    d("Aylık gerçekleşen ve bütçe (TL)") = "Monthly actual and budget (TL)"
-    d("Gider grubu: gerçekleşen " & ChrW(8722) & " bütçe (TL)") = "Cost group: actual " & ChrW(8722) & " budget (TL)"
+    d("Aylık gerçekleşen ve bütçe (mn TL)") = "Monthly actual and budget (TL m)"
+    d("Gider grubu: bütçe farkı (TL)") = "Cost groups: difference from budget (TL)"
     d("Kapsam toplamı: aylık sapma (TL)") = "Scope total: monthly variance (TL)"
     d("Karşılaştırma bütçesi: ilk bütçe (yıl başı)") = "Comparison budget: original budget (start of year)"
     d("Tümü") = "All"
@@ -114,13 +143,9 @@ Private Sub Parca1(ByVal d As Object)
     d("Önceki yıl aynı aylar (TL)") = "Previous year, same months (TL)"
     d("Ay") = "Month"
     d("Önceki yıl (TL)") = "Previous year (TL)"
-    d("{m} {n}") = "{m} {n}"
     d("{m}") = "{m}"
     d("Listeden seçin.") = "Choose from the list."
     d("Bölüm / müdürlük / direktörlük") = "Department / division / directorate"
-End Sub
-
-Private Sub Parca2(ByVal d As Object)
     d("Satır türü") = "Row type"
     d("Önceki yıl gerçekleşen (TL)") = "Previous year actual (TL)"
     d("Gerçekleşen " & ChrW(8722) & " önceki yıl (TL)") = "Actual " & ChrW(8722) & " previous year (TL)"
@@ -176,6 +201,9 @@ Private Sub Parca2(ByVal d As Object)
     d("Yeni kaynak") = "New source"
     d("Önceki kaynak") = "Previous source"
     d("Birim") = "Unit"
+End Sub
+
+Private Sub Parca3(ByVal d As Object)
     d("Kaynak dosya") = "Source file"
     d("Pano") = "Dashboard"
     d("En az bir ay seçin.") = "Select at least one month."
@@ -201,23 +229,17 @@ Private Sub Parca2(ByVal d As Object)
     d("Açıklama gerekli") = "Explanation required"
     d("Önemlilik eşiği: " & ChrW(8805) & " {n} TL ve " & ChrW(8805) & " %{n} (tutar ve oran birlikte). Açıklama gerekli hücreler müdürlük dosyalarının Giderler sayfasında turuncudur.") = "Materiality threshold: " & ChrW(8805) & " TL {n} and " & ChrW(8805) & " {n}% (amount and rate together). Cells that need an explanation are orange on the Expenses sheet of the division files."
     d("Yeniden doğrulanmalı") = "Must be confirmed again"
-End Sub
-
-Private Sub Parca3(ByVal d As Object)
     d("Açıklama yok") = "No explanation"
     d("Kapanış kaynağı eksik; önemlilik kontrolü yapılamadı.") = "Closing source missing; materiality could not be checked."
     d("Önemlilik eşiğini aşan sapma yok.") = "No variance above the materiality threshold."
     d("Gerçekleşen " & ChrW(8722) & " bütçe") = "Actual " & ChrW(8722) & " budget"
     d("Yıllık bütçe") = "Annual budget"
-    d("Yıl sonu tahmini") = "Year-end forecast"
     d("gerçekleşen + kalan bütçe (TL)") = "actual + remaining budget (TL)"
     d("aylık ortalama gidiş (TL)") = "monthly average run rate (TL)"
     d("Ortalama gidiş " & ChrW(8722) & " yıllık bütçe (TL)") = "Run rate " & ChrW(8722) & " annual budget (TL)"
     d("{m}–{m} {n} (TL)") = "{m}–{m} {n} (TL)"
-    d("{m}–{m} {n}") = "{m}–{m} {n}"
     d("{n} (TL)") = "{n} (TL)"
     d("{m} {n} (TL)") = "{m} {n} (TL)"
-    d("Gerçekleşen gider") = "Actual cost"
     d("Bütçe gider") = "Budget cost"
     d("Gerçekleşen işlem adedi") = "Actual transactions"
     d("Bütçe işlem adedi") = "Budget transactions"
@@ -262,6 +284,9 @@ Private Sub Parca3(ByVal d As Object)
     d("Toplam aleyhte ay") = "Total unfavourable months"
     d("Seri toplam sapma (TL)") = "Run total variance (TL)"
     d("Kapanış ayı sapması (TL)") = "Closing month variance (TL)"
+End Sub
+
+Private Sub Parca4(ByVal d As Object)
     d("Seri yok") = "No runs"
     d("Raporun okuduğu dosyalar") = "Files read by the report"
     d("Kaynak dosya sonradan değişirse boyut veya değiştirilme zamanı farklı olur; aylık raporu ayrı saklamak, o ayın girdileriyle birlikte arşivlenmesini sağlar.") = "If a source file changes later, its size or modified time will differ; keeping the monthly report separately archives it with that month's inputs."
@@ -284,9 +309,6 @@ Private Sub Parca3(ByVal d As Object)
     d("Fark TL") = "Difference TL"
     d("Kaynak") = "Source"
     d("Kaynak bölümler") = "Source departments"
-End Sub
-
-Private Sub Parca4(ByVal d As Object)
     d("Doğrulandı") = "Verified"
     d("Doğrulanamadı") = "Not verified"
     d("Revizyon geçmişi") = "Revision history"
@@ -325,6 +347,45 @@ Private Sub Parca4(ByVal d As Object)
     d("İşlem zamanı") = "Time"
     d("Kontrol bekliyor") = "Awaiting review"
     d("Onaylı / bu dönem") = "Approved / this period"
+    d("Gider {n} mn TL.") = "Cost was {n} mn TL."
+    d("Gider {n} mn TL, bütçeyle aynı.") = "Cost was {n} mn TL, the same as the budget."
+    d("Geçen yıl aynı aylar {n} mn TL") = "Same months last year {n} mn TL"
+    d("Yıllık bütçe {n} mn TL") = "Annual budget {n} mn TL"
+    d("Yıllık bütçenin {n} mn TL üstünde") = "{n} mn TL over the annual budget"
+    d("Gider {n} mn TL, bütçenin {n} mn TL (%{n}) üstünde.") = "Cost was {n} mn TL, {n} mn TL ({n}%) over budget."
+    d("Gider {n} mn TL, bütçenin {n} mn TL üstünde.") = "Cost was {n} mn TL, {n} mn TL over budget."
+    d("Kalan aylar bütçede kalırsa yıl {n} mn TL ile kapanır; yıllık bütçenin {n} mn TL üstünde.") = "If the remaining months stay on budget the year closes at {n} mn TL, {n} mn TL over the annual budget."
+    d("Gider {n} mn TL, bütçenin {n} TL (%{n}) üstünde.") = "Cost was {n} mn TL, {n} TL ({n}%) over budget."
+    d("Gider {n} mn TL, bütçenin {n} TL üstünde.") = "Cost was {n} mn TL, {n} TL over budget."
+    d("Kalan aylar bütçede kalırsa yıl {n} mn TL ile kapanır; yıllık bütçenin {n} TL üstünde.") = "If the remaining months stay on budget the year closes at {n} mn TL, {n} TL over the annual budget."
+    d("Yıllık bütçenin {n} mn TL altında") = "{n} mn TL under the annual budget"
+    d("Gider {n} mn TL, bütçenin {n} mn TL (%{n}) altında.") = "Cost was {n} mn TL, {n} mn TL ({n}%) under budget."
+    d("Gider {n} mn TL, bütçenin {n} mn TL altında.") = "Cost was {n} mn TL, {n} mn TL under budget."
+    d("Kalan aylar bütçede kalırsa yıl {n} mn TL ile kapanır; yıllık bütçenin {n} mn TL altında.") = "If the remaining months stay on budget the year closes at {n} mn TL, {n} mn TL under the annual budget."
+    d("Gider {n} mn TL, bütçenin {n} TL (%{n}) altında.") = "Cost was {n} mn TL, {n} TL ({n}%) under budget."
+    d("Gider {n} mn TL, bütçenin {n} TL altında.") = "Cost was {n} mn TL, {n} TL under budget."
+    d("Kalan aylar bütçede kalırsa yıl {n} mn TL ile kapanır; yıllık bütçenin {n} TL altında.") = "If the remaining months stay on budget the year closes at {n} mn TL, {n} TL under the annual budget."
+    d("Gider {n} TL.") = "Cost was {n} TL."
+    d("Gider {n} TL, bütçeyle aynı.") = "Cost was {n} TL, the same as the budget."
+End Sub
+
+Private Sub Parca5(ByVal d As Object)
+    d("Geçen yıl aynı aylar {n} TL") = "Same months last year {n} TL"
+    d("Yıllık bütçe {n} TL") = "Annual budget {n} TL"
+    d("Yıllık bütçenin {n} TL üstünde") = "{n} TL over the annual budget"
+    d("Gider {n} TL, bütçenin {n} mn TL (%{n}) üstünde.") = "Cost was {n} TL, {n} mn TL ({n}%) over budget."
+    d("Gider {n} TL, bütçenin {n} mn TL üstünde.") = "Cost was {n} TL, {n} mn TL over budget."
+    d("Kalan aylar bütçede kalırsa yıl {n} TL ile kapanır; yıllık bütçenin {n} mn TL üstünde.") = "If the remaining months stay on budget the year closes at {n} TL, {n} mn TL over the annual budget."
+    d("Gider {n} TL, bütçenin {n} TL (%{n}) üstünde.") = "Cost was {n} TL, {n} TL ({n}%) over budget."
+    d("Gider {n} TL, bütçenin {n} TL üstünde.") = "Cost was {n} TL, {n} TL over budget."
+    d("Kalan aylar bütçede kalırsa yıl {n} TL ile kapanır; yıllık bütçenin {n} TL üstünde.") = "If the remaining months stay on budget the year closes at {n} TL, {n} TL over the annual budget."
+    d("Yıllık bütçenin {n} TL altında") = "{n} TL under the annual budget"
+    d("Gider {n} TL, bütçenin {n} mn TL (%{n}) altında.") = "Cost was {n} TL, {n} mn TL ({n}%) under budget."
+    d("Gider {n} TL, bütçenin {n} mn TL altında.") = "Cost was {n} TL, {n} mn TL under budget."
+    d("Kalan aylar bütçede kalırsa yıl {n} TL ile kapanır; yıllık bütçenin {n} mn TL altında.") = "If the remaining months stay on budget the year closes at {n} TL, {n} mn TL under the annual budget."
+    d("Gider {n} TL, bütçenin {n} TL (%{n}) altında.") = "Cost was {n} TL, {n} TL ({n}%) under budget."
+    d("Gider {n} TL, bütçenin {n} TL altında.") = "Cost was {n} TL, {n} TL under budget."
+    d("Kalan aylar bütçede kalırsa yıl {n} TL ile kapanır; yıllık bütçenin {n} TL altında.") = "If the remaining months stay on budget the year closes at {n} TL, {n} TL under the annual budget."
     d("Rapor kimliği tanınmadı") = "Report identity not recognised"
     d("Mükerrer gider kodu") = "Duplicate cost code"
     d("Bölüm başlığı boş") = "Department heading is empty"
@@ -364,12 +425,10 @@ Private Sub Parca4(ByVal d As Object)
     d("direktörlük raporunda yer alır") = "is in the directorate report"
     d("Uygulanmadı") = "Not applied"
     d("Karşılaştırma bütçesi: güncel bütçe") = "Comparison budget: current budget"
+    d("Aylık gerçekleşen ve bütçe (TL)") = "Monthly actual and budget (TL)"
     d("Gider grubu: gerçekleşen " & ChrW(8722) & " bütçe") = "Cost group: actual " & ChrW(8722) & " budget"
     d("Ayar dosyası okunamadı") = "The settings file could not be read"
     d("Kaynak Önizleme") = "Source Preview"
-End Sub
-
-Private Sub Parca5(ByVal d As Object)
     d("Ayarlar okunamadı") = "Settings could not be read"
     d("{n} bölüm; {n} müdürlük. Tüm kayıtlar ayar Excel'inden okundu.") = "{n} departments; {n} divisions. All records were read from the settings Excel."
     d("Klasör seç") = "Choose folder"
@@ -391,6 +450,9 @@ Private Sub Parca5(ByVal d As Object)
     d("Üç kaynak konumunu birlikte seçin.") = "Select all three source locations together."
     d("Maliyet klasörü bulunamadı") = "Cost folder not found"
     d("Kontrol Excel dosyası bulunamadı") = "Control Excel file not found"
+End Sub
+
+Private Sub Parca6(ByVal d As Object)
     d("Endeks Excel dosyası bulunamadı") = "Index Excel file not found"
     d("Geçici ad çakıştı; işlemi yeniden başlatın.") = "A temporary name clashed; start the operation again."
     d("Geçici ayar dosyası yazılabilir açılamadı.") = "The temporary settings file could not be opened for writing."
@@ -450,9 +512,6 @@ Private Sub Parca5(ByVal d As Object)
     d("Geçmişte yeniden üretilecek satırı seçin.") = "Select the history row to reproduce."
     d("Girdi kopyalanıyor") = "Copying input"
     d("Kaynak kopyalanırken değişti") = "Source changed while being copied"
-End Sub
-
-Private Sub Parca6(ByVal d As Object)
     d("Arşiv imza listesi geçersiz.") = "The archive signature list is invalid."
     d("Arşiv yolu geçersiz.") = "The archive path is invalid."
     d("Saklanan girdi değişmiş") = "A stored input has changed"
@@ -474,6 +533,9 @@ Private Sub Parca6(ByVal d As Object)
     d("Bir düzen parametresi satırı seçin.") = "Select a layout parameter row."
     d("Toleransı doğrudan D sütununa yazın.") = "Type the tolerance directly in column D."
     d("İlgili kaynak Excel dosyasını seçin") = "Choose the related source Excel file"
+End Sub
+
+Private Sub Parca7(ByVal d As Object)
     d("Kaynak sayfadan hücre veya aralığı seçin") = "Select the cell or range on the source sheet"
     d("Kaynak alanını işaretle") = "Mark the source area"
     d("Seçimi açılan kaynak dosyasında yapın.") = "Make the selection in the source file that was opened."
@@ -533,9 +595,6 @@ Private Sub Parca6(ByVal d As Object)
     d("Bir önceki kapanışın açıklamalı müdürlük dosyaları") = "The previous close's division files with explanations"
     d("Kaydedilmemiş taslaklar var. Kaydetmeden liste yenilensin mi?") = "There are unsaved drafts. Refresh the list without saving?"
     d("Önceki dosyaları seç") = "Choose previous files"
-End Sub
-
-Private Sub Parca7(ByVal d As Object)
     d("Görünürleri seç") = "Select visible"
     d("Seçileni onayla") = "Approve selected"
     d("Seçileni geçersiz say") = "Mark selected invalid"
@@ -557,6 +616,9 @@ Private Sub Parca7(ByVal d As Object)
     d("Birleşik açıklama hücre sınırını aşıyor.") = "The combined explanation exceeds the cell limit."
     d("Kaydedilmemiş yorum taslakları var. Önce taslakları kaydedin veya onaylayın.") = "There are unsaved comment drafts. Save or approve the drafts first."
     d("Yorumlar için bütçe yılını seçin.") = "Select the budget year for comments."
+End Sub
+
+Private Sub Parca8(ByVal d As Object)
     d("Gider adı değişmiş; önceki rapor dosyasından eşleştirerek yükleyin.") = "The cost line name has changed; load it by matching from the previous report file."
     d("Ayar satırı eksik veya formüllü") = "Settings row missing or contains a formula"
     d("Mükerrer ayar") = "Duplicate setting"
@@ -616,9 +678,6 @@ Private Sub Parca7(ByVal d As Object)
     d("Bütçe aşım oranı %") = "Budget overrun rate %"
     d("OPEX / Şirket Cirosu %") = "OPEX / Company Revenue %"
     d("Direktörlük genel toplamı") = "Directorate grand total"
-End Sub
-
-Private Sub Parca8(ByVal d As Object)
     d("OPEX/ciro: önceki yıl aynı seçili ayları bulunan bölümler; payda şirket cirosudur.") = "OPEX/revenue: departments with the same selected months in the previous year; the denominator is company revenue."
     d("Tüm ana giderler toplamı") = "Total of all cost groups"
     d("Birim maliyet — TL / işlem") = "Unit cost — TL / transaction"
@@ -640,6 +699,9 @@ Private Sub Parca8(ByVal d As Object)
     d("Yakalanan kapanış") = "Captured close"
     d("Etkilenen dönem") = "Affected period"
     d("Veri türü") = "Data type"
+End Sub
+
+Private Sub Parca9(ByVal d As Object)
     d("Değişiklik TL") = "Change TL"
     d("Şirket cirosu TL") = "Company revenue TL"
     d("Bütçe cirosu TL") = "Budget revenue TL"
@@ -665,7 +727,6 @@ Private Sub Parca8(ByVal d As Object)
     d("Konumlar ayar Excel'ine kaydedildi.") = "Locations saved to the settings Excel."
     d("Kontrol dosyasını ayrıca Ctrl+S ile kaydedin.") = "Also save the control file with Ctrl+S."
     d("Mükerrer gider kodu {n}") = "Duplicate cost code {n}"
-    d("Kaynak kapanış {n}") = "Source close {n}"
     d("Giderler, satır {n}") = "Expenses, row {n}"
     d("Kontrolleri yenile") = "Refresh checks"
     d("Dönem ve çıktı seçimi") = "Period and output"
@@ -699,9 +760,6 @@ Private Sub Parca8(ByVal d As Object)
     d("Gider Eşleştirme, satır {n}: kaynak ve rapor indeksi tam sayı olmalı.") = "Cost Mapping, row {n}: source and report index must be whole numbers."
     d("Beklenen senaryo çalışma dosyasını seçmeyin; açıklamalı müdürlük raporlarını seçin.") = "Do not select the expected-scenario workbook; select the division reports with explanations."
     d("Açıklama en çok {n} karakter olmalı.") = "An explanation can be at most {n} characters."
-End Sub
-
-Private Sub Parca9(ByVal d As Object)
     d("Dönem, ay seçimi veya ayar değişti.") = "The period, month selection or settings changed."
     d("Listeyi yenileyin; hiçbir yorum değiştirilmedi.") = "Refresh the list; no comment was changed."
     d("Yorum veya tutarlar değişti.") = "The comment or the amounts changed."

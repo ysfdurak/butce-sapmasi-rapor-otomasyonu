@@ -1,6 +1,8 @@
 Attribute VB_Name = "MakroAnaliz"
 Option Explicit
 
+Private PanoHazir As Collection  ' WriteExecutive'in okuduğu Pano satırları; hemen ardından WritePano kullanır
+
 ' Önemli sapmalar, yıl sonu tahmini, hacim/birim maliyet ayrıştırması ve yönetici özeti.
 ' Hesap kuralları Python analiz.py ile birebir aynıdır (docs/VERI_VE_HESAP.md):
 '   Sapma = gerçekleşen - bütçe. Pozitif sapma Aleyhte (bütçe aşımı), negatif sapma Lehte.
@@ -396,20 +398,219 @@ Public Sub WriteLineDetail(ByVal wb As Workbook, ByVal scope As Object, ByVal ge
     ws.Columns("D").ColumnWidth = 30: ws.Columns("E").ColumnWidth = 26
 End Sub
 
+' ---------------------------------------------------------------- Yönetici Özeti
+' Görünüm python/ozet_gorunum.py ile aynı: kartlar, etiketli üç grafik, iki kalem tablosu, tam tutarlı göstergeler.
+' Cümleler seçili dilde doğrudan yazılır (OzetMetin); bölüm adı geçtiği için sözlük şablonuyla çevrilemez.
+
+Private Function OzetMetin(ByVal tr As String, ByVal en As String) As String
+    If Dil() = "en" Then OzetMetin = en Else OzetMetin = tr
+End Function
+
+Private Function OzetTutar(ByVal value As Variant) As String
+    ' 3.449,4 mn TL ya da 812.500 TL (işaretsiz; yönü cümle söyler)
+    If Abs(value) >= 1000000 Then
+        OzetTutar = Format$(Abs(value) / 1000000, "#,##0.0") & OzetMetin(" mn TL", "m TL")
+    Else
+        OzetTutar = Format$(Abs(value), "#,##0") & " TL"
+    End If
+End Function
+
+Private Function OzetOran(ByVal value As Variant, ByVal pattern As String) As String
+    If Dil() = "en" Then OzetOran = Format$(Abs(value) * 100, pattern) & "%" Else OzetOran = "%" & Format$(Abs(value) * 100, pattern)
+End Function
+
+Private Function OzetYon(ByVal value As Variant) As String
+    If value > 0 Then OzetYon = OzetMetin("üstünde", "over") Else OzetYon = OzetMetin("altında", "under")
+End Function
+
+Private Function OzetRenk(ByVal value As Variant) As Long
+    OzetRenk = RGB(102, 117, 127)
+    If IsNull(value) Then Exit Function
+    If value > 0 Then OzetRenk = RGB(190, 48, 58)
+    If value < 0 Then OzetRenk = RGB(27, 117, 76)
+End Function
+
+Private Function OzetDonem() As String
+    ' Ardışık aylar "Ocak–Ekim 2026", dağınık aylar "Ocak, Mart 2026"
+    Dim names As Variant, m As Variant, firstMonth As Long, lastMonth As Long
+    names = Split("Ocak Şubat Mart Nisan Mayıs Haziran Temmuz Ağustos Eylül Ekim Kasım Aralık", " ")
+    For Each m In Picked.Keys
+        If firstMonth = 0 Then firstMonth = CLng(m)
+        lastMonth = CLng(m)
+    Next m
+    If Picked.Count > 2 And lastMonth - firstMonth + 1 = Picked.Count Then
+        OzetDonem = T(CStr(names(firstMonth - 1))) & ChrW(8211) & T(CStr(names(lastMonth - 1))) & " " & ReportYear
+    Else
+        OzetDonem = MonthCaption()
+    End If
+End Function
+
+Private Sub OzetKart(ByVal ws As Worksheet, ByVal index As Long, ByVal label As String, ByVal value As Variant, ByVal note As String, Optional ByVal noteColor As Long = -1)
+    Dim area As Range, col As Long, i As Long
+    col = 1 + index * 2
+    Set area = ws.Range(ws.Cells(6, col), ws.Cells(8, col + 1))
+    area.Interior.Color = RGB(244, 247, 249)
+    For i = 6 To 8
+        ws.Range(ws.Cells(i, col), ws.Cells(i, col + 1)).Merge
+        ws.Cells(i, col).HorizontalAlignment = xlLeft: ws.Cells(i, col).VerticalAlignment = xlCenter: ws.Cells(i, col).IndentLevel = 1
+    Next i
+    With ws.Range(ws.Cells(6, col), ws.Cells(6, col + 1)).Borders(xlEdgeTop)
+        .LineStyle = xlContinuous: .Weight = xlMedium: .Color = RGB(47, 93, 124)
+    End With
+    If index < 3 Then
+        With area.Borders(xlEdgeRight)
+            .LineStyle = xlContinuous: .Weight = xlThick: .Color = RGB(255, 255, 255)
+        End With
+    End If
+    ws.Cells(6, col).Value2 = label: ws.Cells(6, col).Font.Size = 10: ws.Cells(6, col).Font.Color = RGB(102, 117, 127)
+    ws.Cells(7, col).NumberFormat = "[>=1000000]#,##0.0,,""" & OzetMetin(" mn TL", "m TL") & """;[<=-1000000]-#,##0.0,,""" & OzetMetin(" mn TL", "m TL") & """;#,##0"" TL"""
+    If Not IsNull(value) Then
+        If VarType(value) = vbString Then ws.Cells(7, col).Value2 = value Else ws.Cells(7, col).Value2 = CDbl(value)
+    End If
+    ws.Cells(7, col).Font.Size = 20: ws.Cells(7, col).Font.Bold = True: ws.Cells(7, col).Font.Color = RGB(31, 45, 58)
+    ws.Cells(8, col).Value2 = note: ws.Cells(8, col).Font.Size = 10
+    If noteColor = -1 Then
+        ws.Cells(8, col).Font.Color = RGB(102, 117, 127)
+    Else
+        ws.Cells(8, col).Font.Color = noteColor: ws.Cells(8, col).Font.Bold = (noteColor <> RGB(102, 117, 127))
+    End If
+End Sub
+
+Private Sub OzetBaslik(ByVal ws As Worksheet, ByVal r As Long, ByVal title As String)
+    ws.Cells(r, 1).Value2 = title: ws.Cells(r, 1).Font.Size = 12: ws.Cells(r, 1).Font.Bold = True
+    ws.Cells(r, 1).Font.Color = RGB(31, 45, 58): ws.Rows(r).RowHeight = 22
+End Sub
+
+Private Sub OzetAltCizgi(ByVal area As Range, ByVal lineColor As Long)
+    With area.Borders(xlEdgeBottom)
+        .LineStyle = xlContinuous: .Weight = xlThin: .Color = lineColor
+    End With
+End Sub
+
+' Grafik etiketi biçimi yerel ayraçla yazılır (AxisFmt ile aynı neden). short: hücredeki tam tutar etikette milyona iner.
+Public Function EtiketFmt(ByVal short As Boolean, Optional ByVal suffix As String = "") As String
+    Dim th As String, de As String, body As String
+    th = Application.International(xlThousandsSeparator): de = Application.International(xlDecimalSeparator)
+    body = "#" & th & "##0" & de & "0"
+    If short Then
+        If suffix <> "" Then suffix = """" & suffix & """"
+        EtiketFmt = "[>=1000000]" & body & th & th & suffix & ";[<=-1000000]-" & body & th & th & suffix & ";#" & th & "##0"
+    Else
+        EtiketFmt = body & ";-" & body & ";;"
+    End If
+End Function
+
+' Ortak grafik görünümü: her çubukta etiket, değer ekseni ve kılavuz yok.
+Public Sub GrafikGorunumu(ByVal cht As Object, ByVal title As String, ByVal fmt As String, ByVal colors As Variant, ByVal labelSize As Long)
+    Dim i As Long, s As Object
+    cht.PlotVisibleOnly = False
+    cht.HasTitle = True: cht.ChartTitle.Text = title
+    cht.ChartTitle.Left = 4: cht.ChartTitle.Top = 2
+    cht.ChartTitle.Font.Size = 12: cht.ChartTitle.Font.Bold = True: cht.ChartTitle.Font.Color = RGB(31, 45, 58)
+    cht.ChartArea.Format.Line.Visible = 0
+    For i = 1 To cht.SeriesCollection.Count
+        Set s = cht.SeriesCollection(i)
+        If s.ChartType <> xlLine Then
+            s.InvertIfNegative = False
+            s.Format.Fill.ForeColor.RGB = colors((i - 1) Mod (UBound(colors) + 1))
+            s.HasDataLabels = True
+            s.DataLabels.ShowValue = True
+            s.DataLabels.NumberFormat = fmt
+            s.DataLabels.Font.Size = labelSize
+            s.DataLabels.Font.Color = IIf(i = 1, RGB(31, 45, 58), RGB(80, 94, 104))
+        End If
+    Next i
+    cht.Axes(xlValue).HasMajorGridlines = False
+    cht.HasAxis(xlValue) = False
+    With cht.Axes(xlCategory)
+        .TickLabelPosition = xlLow: .MajorTickMark = xlNone
+        .TickLabels.Font.Size = 9: .TickLabels.Font.Color = RGB(31, 45, 58)
+        .Format.Line.ForeColor.RGB = RGB(197, 207, 214)
+    End With
+End Sub
+
+Private Function OzetGrafik(ByVal ws As Worksheet, ByVal area As Range, ByVal kind As Long, ByVal nameCol As Long, ByVal count As Long, ByVal seriesCount As Long) As Object
+    Dim cht As Object, s As Object, i As Long
+    Set cht = ws.ChartObjects.Add(area.Left, area.Top, area.Width, area.Height).Chart
+    cht.ChartType = kind
+    Do While cht.SeriesCollection.Count > 0
+        cht.SeriesCollection(1).Delete
+    Loop
+    For i = 1 To seriesCount
+        Set s = cht.SeriesCollection.NewSeries
+        s.Name = "='" & ws.Name & "'!" & ws.Cells(11, nameCol + i).Address
+        s.Values = ws.Range(ws.Cells(12, nameCol + i), ws.Cells(11 + count, nameCol + i))
+        s.XValues = ws.Range(ws.Cells(12, nameCol), ws.Cells(11 + count, nameCol))
+    Next i
+    cht.HasLegend = True
+    Set OzetGrafik = cht
+End Function
+
+' Bütçe farkı büyükten küçüğe: her eleman Array(ad, fark). Eksik tutarı olan ad çizilmez.
+Private Function OzetFarklar(ByVal pano As Collection, ByVal index As Long) As Collection
+    Dim totals As Object, broken As Object, row As Variant, n As Variant, result As Collection, i As Long, placed As Boolean
+    Set totals = CreateObject("Scripting.Dictionary"): Set broken = CreateObject("Scripting.Dictionary"): Set result = New Collection
+    For Each row In pano
+        n = CStr(row(index))
+        If IsNull(row(7)) Or IsNull(row(8)) Then
+            broken(n) = True
+        ElseIf totals.Exists(n) Then
+            totals(n) = totals(n) + CDbl(row(7)) - CDbl(row(8))
+        Else
+            totals.Add n, CDbl(row(7)) - CDbl(row(8))
+        End If
+    Next row
+    For Each n In totals.Keys
+        If Not broken.Exists(n) Then
+            placed = False
+            For i = 1 To result.Count
+                If Abs(totals(n)) > Abs(result(i)(1)) Then result.Add Array(n, totals(n)), Before:=i: placed = True: Exit For
+            Next i
+            If Not placed Then result.Add Array(n, totals(n))
+        End If
+    Next n
+    Set OzetFarklar = result
+End Function
+
+Private Sub OzetFarkGrafigi(ByVal ws As Worksheet, ByVal area As Range, ByVal nameCol As Long, ByVal items As Collection, ByVal limit As Long, ByVal title As String)
+    Dim i As Long, count As Long, scaleBy As Double, cht As Object, unitText As String
+    If items.Count = 0 Then Exit Sub
+    count = items.Count: If count > limit Then count = limit
+    scaleBy = 1: unitText = " (TL)"
+    If Abs(items(1)(1)) >= 1000000 Then scaleBy = 1000000: unitText = " (mn TL)"
+    RowValues ws, 11, Array("Ad", "Bütçenin üstünde", "Bütçenin altında"), nameCol
+    For i = 1 To count
+        ws.Cells(11 + i, nameCol).Value2 = items(i)(0)
+        ws.Cells(11 + i, nameCol + 1).Value2 = IIf(items(i)(1) > 0, items(i)(1) / scaleBy, 0)
+        ws.Cells(11 + i, nameCol + 2).Value2 = IIf(items(i)(1) < 0, items(i)(1) / scaleBy, 0)
+    Next i
+    Set cht = OzetGrafik(ws, area, xlBarClustered, nameCol, count, 2)
+    GrafikGorunumu cht, title & unitText, EtiketFmt(False), Array(RGB(190, 48, 58), RGB(27, 117, 76)), 9
+    cht.ChartGroups(1).Overlap = 100: cht.ChartGroups(1).GapWidth = 40
+    cht.Axes(xlCategory).ReversePlotOrder = True
+    cht.Legend.Position = xlLegendPositionBottom
+End Sub
+
 Public Sub WriteExecutive(ByVal wb As Workbook, ByVal scope As Object, ByVal general As Boolean)
     Dim ws As Worksheet, rows As Collection, row As Variant, r As Long, budgetYear As Boolean, actual As Variant, planned As Variant
     Dim layout As Collection, top As Variant, verified As Long, total As Long, check As Variant, members As Object, n As Variant, include As Boolean
-    Dim warningCount As Long, w As Variant, adverse As Long, labels As Variant, values As Variant, formats As Variant, i As Long
-    Dim section As Variant, shown As Long, wanted As String, last As Variant
+    Dim warningCount As Long, w As Variant, adverse As Long, labels As Variant, values As Variant, formats As Variant, i As Long, j As Long
+    Dim section As Variant, shown As Long, wanted As String, last As Variant, prior As Variant, gap As Variant, rate As Variant, growth As Variant
+    Dim pano As Collection, departments As Collection, groups As Collection, sentence As String, text As String, m As Variant, names As Variant
+    Dim monthly(1 To 12, 1 To 2) As Variant, scaleBy As Double, cht As Object, other As Long, note As String
     budgetYear = (ReportYear = CloseYear)
     Set ws = wb.Worksheets.Add(Before:=wb.Worksheets(1))
     ws.Name = "Yönetici Özeti"
-    ws.Cells.Font.Name = "Calibri": ws.Cells.Font.Size = 11
+    ws.Cells.Font.Name = "Calibri": ws.Cells.Font.Size = 11: ws.Cells.Font.Color = RGB(31, 45, 58)
+    values = Array(21, 21, 10, 32, 20, 20, 22, 14, 3)
+    For i = 0 To 8
+        ws.Columns(i + 1).ColumnWidth = values(i)
+    Next i
     ws.Range("A1").Value2 = "Yönetici özeti"
-    ws.Range("A1").Font.Size = 16: ws.Range("A1").Font.Bold = True: ws.Range("A1").Font.Color = RGB(35, 60, 87)
-    ws.Range("A2").Value2 = MonthCaption() & " " & ChrW(183) & " Kaynak kapanış " & P(CloseYear, CloseMonth)
-    ws.Range("A2").Font.Color = RGB(91, 107, 117)
-    actual = ExpenseTotal(scope, "A", ReportYear): planned = Null
+    ws.Range("A1").Font.Size = 20: ws.Range("A1").Font.Bold = True: ws.Rows(1).RowHeight = 30
+    ws.Range("A2").Value2 = OzetDonem() & " " & ChrW(183) & OzetMetin(" Kaynak kapanış ", " source close ") & P(CloseYear, CloseMonth)
+    ws.Range("A2").Font.Color = RGB(102, 117, 127)
+    actual = ExpenseTotal(scope, "A", ReportYear): planned = Null: prior = ExpenseTotal(scope, "A", ReportYear - 1)
     If budgetYear Then planned = ExpenseTotal(scope, "B", ReportYear)
     Set layout = ReportLayout(scope, general)
     top = Array(Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null)
@@ -433,41 +634,149 @@ Public Sub WriteExecutive(ByVal wb As Workbook, ByVal scope As Object, ByVal gen
         End If
     Next check
     For Each w In Warnings
-        If w(1) = "" Or scope.Exists(K(w(1))) Or Not Depts.Exists(K(w(1))) Then warningCount = warningCount + 1
+        If UyariMi(w) Then
+            If w(1) = "" Or scope.Exists(K(w(1))) Or Not Depts.Exists(K(w(1))) Then warningCount = warningCount + 1
+        End If
     Next w
     Set rows = MaterialRows(scope)
     For Each row In rows
         If row(9) = "Aleyhte" Then adverse = adverse + 1
     Next row
-    RowValues ws, 4, Array("Gösterge", "Değer")
-    labels = Array("Gerçekleşen (TL)", "Bütçe (TL)", VarianceTitle(), "Sapma oranı (%)", "Yön", "Yıl sonu tahmini: gerçekleşen + kalan bütçe (TL)", "Yıllık bütçe (TL)", "Tahmin " & MinusSign() & " yıllık bütçe (TL)", "Veri kontrolü", "Uyarı sayısı", "Önemli sapma", "Önemlilik eşiği", "Bütçe değişimi (önceki aya göre)", "Üst üste aleyhte giden kalem")
-    If budgetYear Then
-        values = Array(actual, planned, Minus(actual, planned), Divide(Minus(actual, planned), planned), Direction(Minus(actual, planned)), top(6), top(5), top(7), verified & " / " & total & " kontrol doğrulandı", warningCount, rows.Count & " kalem (" & adverse & " aleyhte)", ThresholdText(), ChangeFact(scope), TrendFact(scope))
-    Else
-        values = Array(actual, Null, Null, Null, "Bütçe yılı dışında", Null, Null, Null, verified & " / " & total & " kontrol doğrulandı", warningCount, "Uygulanmadı", ThresholdText(), ChangeFact(scope), TrendFact(scope))
-    End If
-    formats = Array(MoneyFmt, MoneyFmt, MoneyFmt, PctFmt, "", MoneyFmt, MoneyFmt, MoneyFmt, "", "0", "", "", "", "")
     If FirstMode() Then
         ws.Range("A3").Value2 = "Karşılaştırma bütçesi: ilk bütçe (yıl başı)"
         ws.Range("A3").Font.Bold = True: ws.Range("A3").Font.Color = RGB(156, 87, 0)
     End If
-    For i = 0 To UBound(labels)
-        RowValues ws, 5 + i, Array(labels(i), values(i))
-        If formats(i) <> "" Then ws.Cells(5 + i, 2).NumberFormat = formats(i)
+    gap = Minus(actual, planned): rate = Divide(gap, planned): growth = Divide(Minus(actual, prior), prior)
+
+    ' --- grafik verisi: gizli K:U sütunları
+    Set pano = PanoRows(scope): Set PanoHazir = pano
+    other = IIf(budgetYear, 8, 9)
+    For i = 1 To 12
+        monthly(i, 1) = 0#: monthly(i, 2) = 0#
     Next i
-    PaintDirection ws.Range("B9")
-    Header ws.Range("A4:B4")
-    r = 5 + UBound(labels) + 2
+    For Each row In pano
+        For j = 1 To 2
+            If j = 1 Then m = row(7) Else m = row(other)
+            If IsNull(m) Or IsNull(monthly(row(5), j)) Then
+                monthly(row(5), j) = Null
+            Else
+                monthly(row(5), j) = monthly(row(5), j) + CDbl(m)
+            End If
+        Next j
+    Next row
+    If budgetYear Then
+        Set departments = OzetFarklar(pano, 1): Set groups = OzetFarklar(pano, 2)
+    Else
+        Set departments = New Collection: Set groups = New Collection
+    End If
+
+    ' --- cümleler: sonuç, en çok ayrılan bölümler, yıl sonu
+    If IsNull(actual) Then
+        sentence = "Veri yok"
+    ElseIf IsNull(gap) Then
+        sentence = OzetMetin("Gider ", "Cost was ") & OzetTutar(actual) & "."
+    ElseIf Round(CDbl(gap), 2) = 0 Then
+        sentence = OzetMetin("Gider ", "Cost was ") & OzetTutar(actual) & OzetMetin(", bütçeyle aynı.", ", the same as the budget.")
+    Else
+        text = "": If Not IsNull(rate) Then text = " (" & OzetOran(rate, "0.00") & ")"
+        sentence = OzetMetin("Gider ", "Cost was ") & OzetTutar(actual) & OzetMetin(", bütçenin ", ", ") & OzetTutar(gap) & text & " " & OzetYon(gap) & OzetMetin(".", " budget.")
+    End If
+    text = "": note = ""
+    For i = 1 To departments.Count
+        If departments(i)(1) > 0 And text = "" Then text = departments(i)(0) & "|" & OzetTutar(departments(i)(1))
+        If departments(i)(1) < 0 And note = "" Then note = departments(i)(0) & "|" & OzetTutar(departments(i)(1))
+    Next i
+    If text <> "" Then text = Replace(text, "|", " (") & ")"
+    If note <> "" Then note = Replace(note, "|", " (") & ")"
+    If text <> "" And note <> "" Then
+        sentence = sentence & vbLf & OzetMetin("Bütçeyi en çok aşan bölüm " & text & ", en çok altında kalan " & note & ".", "Furthest over budget is " & text & ", furthest under is " & note & ".")
+    ElseIf text <> "" Then
+        sentence = sentence & vbLf & OzetMetin("Bütçeyi en çok aşan bölüm " & text & ".", "Furthest over budget is " & text & ".")
+    ElseIf note <> "" Then
+        sentence = sentence & vbLf & OzetMetin("Bütçenin en çok altında kalan bölüm " & note & ".", "Furthest under budget is " & note & ".")
+    End If
+    If Not IsNull(top(7)) Then
+        If Round(CDbl(top(7)), 2) <> 0 Then sentence = sentence & vbLf & OzetMetin("Kalan aylar bütçede kalırsa yıl " & OzetTutar(top(6)) & " ile kapanır; yıllık bütçenin ", "If the remaining months stay on budget the year closes at " & OzetTutar(top(6)) & ", ") & OzetTutar(top(7)) & " " & OzetYon(top(7)) & OzetMetin(".", " the annual budget.")
+    End If
+    ws.Range("A4:H4").Merge: ws.Range("A4").Value2 = sentence
+    ws.Range("A4").WrapText = True: ws.Range("A4").VerticalAlignment = xlCenter: ws.Range("A4").Font.Size = 12: ws.Rows(4).RowHeight = 54
+
+    ' --- kartlar
+    ws.Rows(6).RowHeight = 22: ws.Rows(7).RowHeight = 32: ws.Rows(8).RowHeight = 22
+    text = ""
+    If Not IsNull(growth) Then text = OzetOran(growth, "0.0") & IIf(growth >= 0, OzetMetin(" artış", " higher"), OzetMetin(" azalış", " lower"))
+    If budgetYear Then
+        note = ""
+        If Not IsNull(prior) Then note = OzetMetin("Geçen yıl aynı aylar ", "Same months last year ") & OzetTutar(prior)
+        If note <> "" And text <> "" Then note = note & " " & ChrW(183) & " " & text
+        OzetKart ws, 0, "Gerçekleşen gider", actual, note
+        note = "": If Not IsNull(top(5)) Then note = OzetMetin("Yıllık bütçe ", "Annual budget ") & OzetTutar(top(5))
+        OzetKart ws, 1, "Bütçe", planned, note
+        note = ""
+        If Not IsNull(rate) Then
+            If gap <> 0 Then note = OzetMetin("Bütçenin ", "") & OzetOran(rate, "0.00") & " " & OzetYon(gap) & OzetMetin("", " budget")
+        End If
+        OzetKart ws, 2, "Bütçeye göre fark", gap, note, OzetRenk(gap)
+        note = ""
+        If Not IsNull(top(7)) Then
+            If top(7) <> 0 Then note = OzetMetin("Yıllık bütçenin ", "") & OzetTutar(top(7)) & " " & OzetYon(top(7)) & OzetMetin("", " the annual budget")
+        End If
+        OzetKart ws, 3, "Yıl sonu tahmini", top(6), note, OzetRenk(top(7))
+    Else
+        OzetKart ws, 0, "Gerçekleşen gider", actual, ""
+        OzetKart ws, 1, "Geçen yıl aynı aylar", prior, ""
+        OzetKart ws, 2, "Geçen yıla göre fark", Minus(actual, prior), text
+        OzetKart ws, 3, "Bütçe", "Bütçe yılı dışında", ""
+    End If
+
+    ' --- grafikler
+    names = Split("Ocak Şubat Mart Nisan Mayıs Haziran Temmuz Ağustos Eylül Ekim Kasım Aralık", " ")
+    scaleBy = 1
+    For Each m In Picked.Keys
+        For j = 1 To 2
+            If Not IsNull(monthly(CLng(m), j)) Then If Abs(monthly(CLng(m), j)) >= 1000000 Then scaleBy = 1000000
+        Next j
+    Next m
+    RowValues ws, 11, Array("Ay", "Gerçekleşen", IIf(budgetYear, "Bütçe", "Geçen yıl")), 11
+    r = 11
+    For Each m In Picked.Keys
+        r = r + 1: ws.Cells(r, 11).Value2 = names(CLng(m) - 1)
+        For j = 1 To 2
+            If Not IsNull(monthly(CLng(m), j)) Then ws.Cells(r, 11 + j).Value2 = monthly(CLng(m), j) / scaleBy
+        Next j
+    Next m
+    If pano.Count > 0 Then
+        Set cht = OzetGrafik(ws, ws.Range("A10:H24"), xlColumnClustered, 11, Picked.Count, 2)
+        GrafikGorunumu cht, "Aylara göre gider" & IIf(scaleBy = 1, " (TL)", " (mn TL)"), EtiketFmt(False), Array(RGB(47, 93, 124), RGB(180, 194, 204)), 9
+        cht.ChartGroups(1).GapWidth = 45: cht.ChartGroups(1).Overlap = -4
+        cht.Legend.Position = xlLegendPositionTop
+    End If
+    OzetFarkGrafigi ws, ws.Range("A26:D42"), 15, departments, 10, "Bütçe farkı en büyük bölümler"
+    OzetFarkGrafigi ws, ws.Range("E26:H42"), 19, groups, 10, "Gider gruplarının bütçe farkı"
+    ws.Columns("J:U").Hidden = True
+
+    ' --- tablolar
+    r = IIf(departments.Count > 0, 44, 26)
     For Each section In Array("Aleyhte", "Lehte")
-        If section = "Aleyhte" Then ws.Cells(r, 1).Value2 = "En büyük aleyhte önemli sapmalar" Else ws.Cells(r, 1).Value2 = "En büyük lehte önemli sapmalar"
-        ws.Cells(r, 1).Font.Bold = True: ws.Cells(r, 1).Font.Color = RGB(35, 60, 87): r = r + 1
-        RowValues ws, r, Array("Müdürlük", "Bölüm", "Gider kodu", "Gider kalemi", "Gerçekleşen (TL)", "Bütçe (TL)", VarianceTitle(), "Sapma (%)")
-        Header ws.Range(ws.Cells(r, 1), ws.Cells(r, 8)): r = r + 1
+        OzetBaslik ws, r, IIf(section = "Aleyhte", "Bütçeyi en çok aşan kalemler", "Bütçenin en çok altında kalan kalemler"): r = r + 1
+        RowValues ws, r, Array("Müdürlük", "Bölüm", "Kod", "Gider kalemi", "Gerçekleşen (TL)", "Bütçe (TL)", "Fark (TL)", "Sapma (%)")
+        With ws.Range(ws.Cells(r, 1), ws.Cells(r, 8))
+            .Font.Size = 10: .Font.Bold = True: .Font.Color = RGB(102, 117, 127)
+        End With
+        ws.Range(ws.Cells(r, 5), ws.Cells(r, 8)).HorizontalAlignment = xlRight
+        OzetAltCizgi ws.Range(ws.Cells(r, 1), ws.Cells(r, 8)), RGB(159, 176, 188)
+        ws.Rows(r).RowHeight = 20: r = r + 1
         shown = 0: wanted = CStr(section)
         For Each row In rows
             If row(9) = wanted And shown < RuleTop() Then
                 RowValues ws, r, Array(row(0), row(1), row(2), row(3), row(5), row(6), row(7), row(8))
-                ws.Range(ws.Cells(r, 5), ws.Cells(r, 7)).NumberFormat = MoneyFmt: ws.Cells(r, 8).NumberFormat = PctFmt
+                ws.Range(ws.Cells(r, 5), ws.Cells(r, 7)).NumberFormat = "#,##0;-#,##0;0": ws.Cells(r, 8).NumberFormat = "0.0%"
+                ws.Cells(r, 3).HorizontalAlignment = xlLeft
+                With ws.Range(ws.Cells(r, 7), ws.Cells(r, 8)).Font
+                    .Bold = True: .Color = OzetRenk(row(7))
+                End With
+                OzetAltCizgi ws.Range(ws.Cells(r, 1), ws.Cells(r, 8)), RGB(232, 237, 240)
+                ws.Rows(r).RowHeight = 18
                 r = r + 1: shown = shown + 1
             End If
         Next row
@@ -477,10 +786,30 @@ Public Sub WriteExecutive(ByVal wb As Workbook, ByVal scope As Object, ByVal gen
         End If
         r = r + 1
     Next section
-    ws.Columns("A").ColumnWidth = 46: ws.Columns("B").ColumnWidth = 30: ws.Columns("C").ColumnWidth = 11
-    ws.Columns("D").ColumnWidth = 32: ws.Columns("E:F").ColumnWidth = 20: ws.Columns("G").ColumnWidth = 22: ws.Columns("H").ColumnWidth = 12
+
+    ' --- göstergeler: etiket A, tam tutar D sütununda
+    OzetBaslik ws, r, "Göstergeler (tam tutar)": r = r + 1
+    If budgetYear Then
+        labels = Array("Gerçekleşen (TL)", "Bütçe (TL)", "Gerçekleşen " & MinusSign() & " bütçe (TL)", "Sapma oranı (%)", "Yön", "Yıl sonu tahmini: gerçekleşen + kalan bütçe (TL)", "Yıllık bütçe (TL)", "Tahmin " & MinusSign() & " yıllık bütçe (TL)", "Veri kontrolü", "Uyarı sayısı", "Önemli sapma", "Önemlilik eşiği", "Bütçe değişimi (önceki aya göre)", "Üst üste aleyhte giden kalem")
+        values = Array(actual, planned, gap, rate, Direction(gap), top(6), top(5), top(7), verified & " / " & total & " kontrol doğrulandı", warningCount, rows.Count & " kalem (" & adverse & " aleyhte)", ThresholdText(), ChangeFact(scope), TrendFact(scope))
+        formats = Array(MoneyFmt, MoneyFmt, MoneyFmt, PctFmt, "", MoneyFmt, MoneyFmt, MoneyFmt, "", "0", "", "", "", "")
+    Else
+        labels = Array("Gerçekleşen (TL)", "Önceki yıl gerçekleşen (TL)", "Gerçekleşen " & MinusSign() & " önceki yıl (TL)", "Önceki yıla göre değişim (%)", "Bütçe karşılaştırması", "Veri kontrolü", "Uyarı sayısı", "Önemli sapma", "Önemlilik eşiği", "Bütçe değişimi (önceki aya göre)", "Üst üste aleyhte giden kalem")
+        values = Array(actual, prior, Minus(actual, prior), growth, "Bütçe yılı dışında", verified & " / " & total & " kontrol doğrulandı", warningCount, "Uygulanmadı", ThresholdText(), ChangeFact(scope), TrendFact(scope))
+        formats = Array(MoneyFmt, MoneyFmt, MoneyFmt, PctFmt, "", "", "0", "", "", "", "")
+    End If
+    For i = 0 To UBound(labels)
+        ws.Cells(r, 1).Value2 = labels(i)
+        RowValues ws, r, Array(values(i)), 4
+        ws.Cells(r, 4).HorizontalAlignment = xlLeft
+        If formats(i) <> "" Then ws.Cells(r, 4).NumberFormat = formats(i)
+        If labels(i) = "Yön" Then PaintDirection ws.Cells(r, 4)
+        OzetAltCizgi ws.Range(ws.Cells(r, 1), ws.Cells(r, 4)), RGB(232, 237, 240)
+        ws.Rows(r).RowHeight = 18
+        r = r + 1
+    Next i
     With ws.PageSetup
-        .Orientation = xlLandscape
+        .Orientation = xlPortrait
         .Zoom = False: .FitToPagesWide = 1: .FitToPagesTall = 1
         .PrintArea = ws.Range(ws.Cells(1, 1), ws.Cells(r - 1, 8)).Address
     End With
@@ -534,7 +863,9 @@ Public Sub WritePano(ByVal wb As Workbook, ByVal scope As Object)
     Dim m As Variant, monthNames As Variant, cht As Object, s As Object, labels As Variant, formulas As Variant, formats As Variant
     budgetYear = (ReportYear = CloseYear)
     monthNames = Split("Ocak Şubat Mart Nisan Mayıs Haziran Temmuz Ağustos Eylül Ekim Kasım Aralık", " ")
-    Set rows = PanoRows(scope)
+    ' Yönetici Özeti aynı kapsamın satırlarını az önce okudu; ikinci kez okunmaz
+    If PanoHazir Is Nothing Then Set rows = PanoRows(scope) Else Set rows = PanoHazir
+    Set PanoHazir = Nothing
     Set managers = UniqueColumn(rows, 0): Set departments = UniqueColumn(rows, 1): Set groups = UniqueColumn(rows, 2)
     Set deptManager = CreateObject("Scripting.Dictionary")
     For Each row In rows
@@ -666,7 +997,7 @@ Public Sub WritePano(ByVal wb As Workbook, ByVal scope As Object)
     ws.Columns("E").ColumnWidth = 22: ws.Columns("F").ColumnWidth = 14
 
     ' Grafikler: aylık gerçekleşen/bütçe sütun + önceki yıl çizgi; gider grubu sapması çubuk.
-    Set cht = ws.ChartObjects.Add(ws.Range("H4").Left, ws.Range("H4").Top, 520, 230).Chart
+    Set cht = ws.ChartObjects.Add(ws.Range("H4").Left, ws.Range("H4").Top, 737, 232).Chart
     cht.ChartType = xlColumnClustered
     Do While cht.SeriesCollection.Count > 0
         cht.SeriesCollection(1).Delete
@@ -682,8 +1013,10 @@ Public Sub WritePano(ByVal wb As Workbook, ByVal scope As Object)
     s.Values = ws.Range(ws.Cells(monthRow, 4), ws.Cells(monthEnd, 4))
     s.XValues = ws.Range(ws.Cells(monthRow, 1), ws.Cells(monthEnd, 1))
     s.ChartType = xlLine
-    cht.HasTitle = True: cht.ChartTitle.Text = "Aylık gerçekleşen ve bütçe (TL)"
-    cht.Axes(xlValue).TickLabels.NumberFormat = AxisFmt()
+    s.Format.Line.ForeColor.RGB = RGB(154, 123, 47): s.Format.Line.Weight = 1.75
+    cht.HasLegend = True: cht.Legend.Position = xlLegendPositionTop
+    GrafikGorunumu cht, "Aylık gerçekleşen ve bütçe (mn TL)", EtiketFmt(True), Array(RGB(47, 93, 124), RGB(180, 194, 204)), 8
+    cht.ChartGroups(1).GapWidth = 45: cht.ChartGroups(1).Overlap = -4
     If budgetYear And groupEnd >= groupRow Then
         Set cht = ws.ChartObjects.Add(ws.Range("H21").Left, ws.Range("H21").Top, 520, 230).Chart
         cht.ChartType = xlBarClustered
@@ -694,9 +1027,10 @@ Public Sub WritePano(ByVal wb As Workbook, ByVal scope As Object)
         s.Name = "='Pano'!" & ws.Cells(groupRow - 1, 4).Address
         s.Values = ws.Range(ws.Cells(groupRow, 4), ws.Cells(groupEnd, 4))
         s.XValues = ws.Range(ws.Cells(groupRow, 1), ws.Cells(groupEnd, 1))
-        cht.HasTitle = True: cht.ChartTitle.Text = "Gider grubu: gerçekleşen " & MinusSign() & " bütçe (TL)"
         cht.HasLegend = False
-        cht.Axes(xlValue).TickLabels.NumberFormat = AxisFmt()
+        GrafikGorunumu cht, "Gider grubu: bütçe farkı (TL)", EtiketFmt(True, OzetMetin(" mn", "m")), Array(RGB(47, 93, 124)), 8
+        cht.ChartGroups(1).GapWidth = 45
+        cht.Axes(xlCategory).ReversePlotOrder = True
     End If
     ws.Activate: ActiveWindow.DisplayGridlines = False
     ActiveWindow.FreezePanes = False: ActiveWindow.ScrollRow = 1: ActiveWindow.ScrollColumn = 1

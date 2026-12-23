@@ -478,13 +478,19 @@ Public Sub WriteTrend(ByVal wb As Workbook, ByVal scope As Object, ByVal general
     ws.Columns("A").ColumnWidth = 32: ws.Columns("B").ColumnWidth = 18: ws.Columns("C:N").ColumnWidth = 13
     ws.Columns("Q").ColumnWidth = 18: ws.Columns("R").ColumnWidth = 16: ws.Columns("T").ColumnWidth = 26
     ws.Columns("W:X").ColumnWidth = 18
-    Set co = ws.ChartObjects.Add(ws.Range("Q2").Left, ws.Range("Q2").Top, 520, 200)
+    Set co = ws.ChartObjects.Add(ws.Range("Q2").Left, ws.Range("Q2").Top, 680, 200)
     co.Chart.ChartType = xlLine
     co.Chart.SetSourceData ws.Range("C8:N8"), xlRows
     co.Chart.SeriesCollection(1).XValues = ws.Range("C7:N7")
     co.Chart.HasTitle = True: co.Chart.ChartTitle.Text = "Kapsam toplamı: aylık sapma (TL)"
     co.Chart.HasLegend = False
-    co.Chart.Axes(xlValue).TickLabels.NumberFormat = AxisFmt()
+    With co.Chart.SeriesCollection(1)
+        .Format.Line.ForeColor.RGB = RGB(47, 93, 124): .Format.Line.Weight = 1.75
+        .HasDataLabels = True: .DataLabels.Position = xlLabelPositionAbove
+    End With
+    GrafikGorunumu co.Chart, co.Chart.ChartTitle.Text, "", Array(RGB(47, 93, 124)), 8
+    co.Chart.SeriesCollection(1).DataLabels.NumberFormat = EtiketFmt(True, IIf(Dil() = "en", "m", " mn"))
+    co.Chart.SeriesCollection(1).DataLabels.Font.Size = 8
 End Sub
 
 ' ---------------------------------------------------------------- Girdi Kaydı

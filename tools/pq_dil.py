@@ -55,6 +55,7 @@ LABELS = {
     "Dahil": "Included",
     "Sıra": "No",
     "Kaynak kapanış": "Source close",
+    "Bütçeden en çok ayrılan kalemler": "Lines furthest from budget",
     "Rapor yılı": "Report year",
     "Boş = kapanış yılı. Önceki bir yıl seçilirse bütçe karşılaştırması yapılmaz.":
     "Empty = closing year. If an earlier year is chosen, there is no budget comparison.",
@@ -221,6 +222,31 @@ LITERALS = {
     "Seçimler geçerli": "Selections are valid",
     " · hızlı mod (yalnız kapanış ve önceki ay; revizyon yalnız son ay)": " · fast mode (close and previous month only; revisions for the last month only)",
     "Veri yok": "No data",
+    # Yönetici özeti: cümleler parça parça kurulur
+    " · Kaynak kapanış ": " · source close ",
+    " mn TL": "m TL",
+    "mn TL)": "TL m)",
+    "Geçen yıl aynı aylar ": "Same months last year ",
+    " artış": " higher",
+    " azalış": " lower",
+    "Yıllık bütçe ": "Annual budget ",
+    "Bütçenin ": "",
+    "Yıllık bütçenin ": "",
+    " üstünde": " over budget",
+    " altında": " under budget",
+    "Aylara göre gider (": "Cost by month (",
+    "Bütçe farkı en büyük bölümler (": "Departments furthest from budget (",
+    "Gider gruplarının bütçe farkı (": "Cost groups: difference from budget (",
+    "Bütçe": "Budget",
+    "Geçen yıl": "Last year",
+    "Gider ": "Cost was ",
+    ", bütçeyle aynı.": ", the same as the budget.",
+    ", bütçenin ": ", ",
+    "Bütçeyi en çok aşan bölüm ": "Furthest over budget: ",
+    ", en çok altında kalan ": "; furthest under: ",
+    "Bütçenin en çok altında kalan bölüm ": "Furthest under budget: ",
+    "Kalan aylar bütçede kalırsa yıl ": "If the remaining months stay on budget the year closes at ",
+    " ile kapanır; yıllık bütçenin ": ", ",
     " ay (": " months (",
     ") · Kaynak kapanış ": ") · Source close ",
     "Karşılaştırma bütçesi: ilk bütçe (yıl başı)": "Comparison budget: original budget (start of year)",
@@ -332,6 +358,11 @@ def to_english(wb):
         literal=lambda s: LITERALS.get(s, s),
         cells=cell_ok,
     )
+    rapor_dili.english_formats(wb)
+    for row in wb[SHEETS["Yönetici Özeti"]].iter_rows():  # %0,25 yerine 0.25%
+        for cell in row:
+            if isinstance(cell.value, str) and cell.value.startswith("=") and '"%"&FIXED(' in cell.value:
+                cell.value = re.sub(r'"%"&(FIXED\(ABS\(.+?\)\*100,\d\))', r'\1&"%"', cell.value)
     # Türkçe kalan sayfalardaki açıklama notları (sorgu bunları okumaz) ve ekranda görünen ay adları
     for sheet, address, text in NOTES:
         wb[sheet][address] = text
@@ -373,7 +404,8 @@ def verify(tr_path, en_path):
                 if isinstance(va, (int, float)) and isinstance(vb, (int, float)):
                     same = abs(va - vb) <= 1e-6 * max(1, abs(va))
                 else:
-                    same = va == vb or (isinstance(va, str) and isinstance(vb, str) and vb in (_translated(va), _label(va)))
+                    same = va == vb or (isinstance(va, str) and isinstance(vb, str) and vb in (
+                        _translated(va), _label(va), re.sub(r"%(\d[\d.,]*)", r"\1%", _translated(va))))
                 if not same:
                     differences.append((ws.title, c.coordinate, va, vb))
     return checked, differences

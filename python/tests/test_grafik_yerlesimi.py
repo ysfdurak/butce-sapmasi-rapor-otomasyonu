@@ -30,7 +30,7 @@ class GrafikYerlesimiTests(unittest.TestCase):
     def test_her_grafik_yardimcidan_gecer(self):
         for yol in ("python/analiz.py", "python/surum.py", "tools/pq_sablon.py"):
             metin = (ROOT / yol).read_text(encoding="utf-8")
-            self.assertEqual(re.findall(r"\.add_chart\((?!grafik_yerlesimi\()", metin), [], yol)
+            self.assertEqual(re.findall(r"\.add_chart\((?!grafik_yerlesimi\(|(?:ozet_gorunum\.)?labelled\()", metin), [], yol)
 
     def test_hazir_sablonda_kapali(self):
         with zipfile.ZipFile(ROOT / "powerquery" / "Butce_Rapor_Sablonu.xlsx") as z:
@@ -53,6 +53,8 @@ class GrafikYerlesimiTests(unittest.TestCase):
                     if ad.startswith("xl/charts/chart"):
                         xml = z.read(ad).decode("utf-8")
                         for eksen in re.findall(r"<(?:c:)?(?:catAx|valAx|dateAx)>.*?</(?:c:)?(?:catAx|valAx|dateAx)>", xml, re.S):
+                            if "valAx" in eksen and 'showVal val="1"' in xml:
+                                continue  # tutar etikette yazıyor; değer ekseni bilerek kapalı
                             self.assertRegex(eksen, r'<(?:c:)?delete val="0"', f"{sablon} {ad}")
 
     def test_ingilizce_sablonda_turkce_kalmadi(self):

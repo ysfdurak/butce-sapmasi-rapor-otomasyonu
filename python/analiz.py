@@ -401,19 +401,88 @@ def add_volume_sheet(book, rows, caption):
     return sheet
 
 
-def add_executive_sheet(book, facts, rules, caption, closing, budget_year, extra=None):
-    from openpyxl.styles import Alignment, Font, PatternFill
-    from openpyxl.worksheet.properties import PageSetupProperties
-    from butce import blank_note, missing_note
+def _tl(value):
+    """Cümle ve kart notlarındaki tutar: 3.449,4 mn TL ya da 812.500 TL."""
+    value = abs(float(value))
+    text = f"{value / 1e6:,.1f} mn TL" if value >= 1e6 else f"{value:,.0f} TL"
+    return text.translate(str.maketrans(",.", ".,"))
 
+
+def _pct(value, digits=1):
+    return f"%{abs(float(value)) * 100:.{digits}f}".replace(".", ",")
+
+
+def period_caption(months, year):
+    """Ardışık aylar "Ocak–Ekim 2026", dağınık aylar "Ocak, Mart 2026"."""
+    from butce import MONTHS
+
+    names = [MONTHS[m - 1] for m in months]
+    if len(months) > 2 and list(months) == list(range(months[0], months[-1] + 1)):
+        return f"{names[0]}–{names[-1]} {year}"
+    return f"{', '.join(names)} {year}"
+
+
+def _headline(facts, budget_year, departments):
+    """Sayfanın başındaki cümleler: sonuç, en çok ayrılan bölümler, yıl sonu."""
+    actual, variance = facts["actual"], facts["variance"] if budget_year else None
+    lines = []
+    if actual is not None and variance is not None:
+        if round(variance, 2) == 0:
+            lines.append(f"Gider {_tl(actual)}, bütçeyle aynı.")
+        else:
+            rate = f" ({_pct(facts['rate'], 2)})" if facts["rate"] is not None else ""
+            lines.append(f"Gider {_tl(actual)}, bütçenin {_tl(variance)}{rate} {'üstünde' if variance > 0 else 'altında'}.")
+    elif actual is not None:
+        lines.append(f"Gider {_tl(actual)}.")
+    if budget_year:
+        over = next((r for r in departments if r[1] > 0), None)
+        under = next((r for r in departments if r[1] < 0), None)
+        parts = [f"en çok aşan bölüm {over[0]} ({_tl(over[1])})"] if over else []
+        parts += [f"en çok altında kalan {'' if over else 'bölüm '}{under[0]} ({_tl(under[1])})"] if under else []
+        if parts:
+            text = ", ".join(parts)
+            lines.append(f"Bütçeyi {text}." if over else f"Bütçenin {text}.")
+        if facts["forecast"] is not None and facts["forecastGap"] is not None and round(facts["forecastGap"], 2) != 0:
+            side = "üstünde" if facts["forecastGap"] > 0 else "altında"
+            lines.append(f"Kalan aylar bütçede kalırsa yıl {_tl(facts['forecast'])} ile kapanır; yıllık bütçenin {_tl(facts['forecastGap'])} {side}.")
+    return "\n".join(lines) or "Veri yok"
+
+
+def _bars(pano, index):
+    """Bölüm ya da gider grubu bazında bütçe farkı, büyükten küçüğe; eksik tutarı olan ad çizilmez."""
+    totals, broken = {}, set()
+    for row in pano:
+        if row[7] is None or row[8] is None:
+            broken.add(row[index])
+        else:
+            totals[row[index]] = totals.get(row[index], 0) + row[7] - row[8]
+    rows = [(name, float(value)) for name, value in totals.items() if name not in broken]
+    return sorted(rows, key=lambda r: -abs(r[1]))
+
+
+def _chart_data(sheet, column, titles, rows):
+    import ozet_gorunum as g
+
+    for offset, title in enumerate(titles):
+        sheet.cell(g.DATA, column + offset, title)
+    for i, row in enumerate(rows, 1):
+        for offset, value in enumerate(row):
+            cell = sheet.cell(g.DATA + i, column + offset, value)
+            if offset:
+                cell.number_format = g.LABEL
+
+
+def add_executive_sheet(book, facts, rules, analysis, extra=None):
+    from openpyxl.styles import Alignment, Font
+
+    import ozet_gorunum as g
+    from butce import MONTHS, blank_note, missing_note
+
+    closing, budget_year = analysis["closing"], analysis["budgetYear"]
+    months, year, pano = list(analysis["months"]), analysis["year"], analysis.get("pano") or []
     sheet = book.create_sheet("Yönetici Özeti", 0)
-    sheet["A1"] = "Yönetici özeti"
-    sheet["A1"].font = Font(size=16, bold=True, color="233C57")
-    sheet["A2"] = f"{caption} · Kaynak kapanış {closing[0]:04d}-{closing[1]:02d}"
-    sheet["A2"].font = Font(color="5B6B75")
-    header_fill = PatternFill("solid", fgColor="E7EEF2")
-    sheet.append([])
-    sheet.append(["Gösterge", "Değer"])
+    g.prepare(sheet)
+    g.heading(sheet, "Yönetici özeti", f"{period_caption(months, year)} · Kaynak kapanış {closing[0]:04d}-{closing[1]:02d}")
     checks = facts["checks"]
     count, adverse = facts["material"]
     has_data = facts["hasData"]
@@ -440,9 +509,9 @@ def add_executive_sheet(book, facts, rules, caption, closing, budget_year, extra
         ),
         ("Önemlilik eşiği", threshold_text(rules), None),
     ]
+    change = _delta(facts["actual"], facts["prior"])
     if not budget_year:
         # Bütçesi bu kaynakta olmayan yıl: boş bütçe satırları yerine önceki yılla karşılaştırma.
-        change = _delta(facts["actual"], facts["prior"])
         kpis = [
             kpis[0],
             ("Önceki yıl gerçekleşen (TL)", facts["prior"], MONEY),
@@ -456,64 +525,93 @@ def add_executive_sheet(book, facts, rules, caption, closing, budget_year, extra
                  ("Üst üste aleyhte giden kalem", extra["facts"][1], None)]
         if extra["mode"].startswith("İlk"):
             sheet["A3"] = "Karşılaştırma bütçesi: ilk bütçe (yıl başı)"
-            sheet["A3"].font = Font(bold=True, color="9C5700")
+            sheet["A3"].font = Font(name="Calibri", bold=True, color="9C5700")
     notes = [missing_note(facts["missing"])] if facts["missing"] else []
     if facts["blank"]:
         notes.append(blank_note(facts["blank"]))
     if notes:
         sheet["A3"] = " · ".join(([sheet["A3"].value] if sheet["A3"].value else []) + notes)
-        sheet["A3"].font = Font(bold=True, color=RED)
+        sheet["A3"].font = Font(name="Calibri", bold=True, color=RED)
+    departments, groups = (_bars(pano, 1), _bars(pano, 2)) if budget_year else ([], [])
+    sheet[f"A{g.HEAD}"] = _headline(facts, budget_year, departments)
+
+    # --- kartlar
+    growth = _ratio(change, facts["prior"])
+    past = f"Geçen yıl aynı aylar {_tl(facts['prior'])}" + (
+        f" · {_pct(growth)} {'artış' if growth >= 0 else 'azalış'}" if growth is not None else "") if facts["prior"] is not None else None
+    if budget_year:
+        variance, gap = facts["variance"], facts["forecastGap"]
+        side = lambda v: "üstünde" if v > 0 else "altında"  # noqa: E731
+        color = lambda v: g.MUTED if not v else g.RED if v > 0 else g.GREEN  # noqa: E731
+        g.card(sheet, 0, "Gerçekleşen gider", facts["actual"], past)
+        g.card(sheet, 1, "Bütçe", facts["budget"], f"Yıllık bütçe {_tl(facts['annual'])}" if facts["annual"] is not None else None)
+        g.card(sheet, 2, "Bütçeye göre fark", variance,
+               f"Bütçenin {_pct(facts['rate'], 2)} {side(variance)}" if variance and facts["rate"] is not None else None, color(variance))
+        g.card(sheet, 3, "Yıl sonu tahmini", facts["forecast"], f"Yıllık bütçenin {_tl(gap)} {side(gap)}" if gap else None, color(gap))
+    else:
+        g.card(sheet, 0, "Gerçekleşen gider", facts["actual"], None)
+        g.card(sheet, 1, "Geçen yıl aynı aylar", facts["prior"], None)
+        g.card(sheet, 2, "Geçen yıla göre fark", change, f"{_pct(growth)} {'artış' if growth >= 0 else 'azalış'}" if growth is not None else None)
+        g.card(sheet, 3, "Bütçe", "Bütçe yılı dışında", None)
+
+    # --- grafikler (verisi gizli K:U sütunlarında; etiketler okunur kalsın diye milyon TL)
+    other = 8 if budget_year else 9
+    by_month = [(MONTHS[m - 1], *(None if any(r[i] is None for r in pano if r[5] == m) else float(sum(r[i] for r in pano if r[5] == m))
+                                  for i in (7, other))) for m in months]
+    largest = max([abs(v) for r in by_month for v in r[1:] if v is not None] + [0])
+    scale, unit = (1e6, "mn TL") if largest >= 1e6 else (1, "TL")
+    _chart_data(sheet, 11, ("Ay", "Gerçekleşen", "Bütçe" if budget_year else "Geçen yıl"),
+                [(name, *(None if v is None else v / scale for v in values)) for name, *values in by_month])
+    if pano:
+        g.monthly_chart(sheet, f"Aylara göre gider ({unit})", len(by_month))
+    for column, rows, title, first, last in ((15, departments, "Bütçe farkı en büyük bölümler", "A", "D"),
+                                               (19, groups, "Gider gruplarının bütçe farkı", "E", "H")):
+        if rows:
+            small = max(abs(v) for _, v in rows) < 1e6
+            div, name = (1, "TL") if small else (1e6, "mn TL")
+            rows = rows[:g.TOP_BARS]
+            _chart_data(sheet, column, ("Ad", "Bütçenin üstünde", "Bütçenin altında"),
+                        [(n, v / div if v > 0 else 0, v / div if v < 0 else 0) for n, v in rows])
+            g.variance_chart(sheet, f"{title} ({name})", column, len(rows), first, last)
+
+    # --- tablolar
+    row = g.TABLES if departments else g.SPLIT
+    columns = ["Müdürlük", "Bölüm", "Kod", "Gider kalemi", "Gerçekleşen (TL)", "Bütçe (TL)", "Fark (TL)", "Sapma (%)"]
+    for title, rows, color in (("Bütçeyi en çok aşan kalemler", facts["adverse"], RED),
+                               ("Bütçenin en çok altında kalan kalemler", facts["favourable"], GREEN)):
+        g.section(sheet, row, title)
+        g.table_header(sheet, row + 1, columns, numeric=(5, 6, 7, 8))
+        row += 2
+        if not rows:
+            sheet.cell(row, 1, ("Yok" if has_data else no_data) if budget_year else "Bütçe yılı dışında")
+            row += 1
+        for r in rows:
+            for column, value in enumerate((r[0], r[1], r[2], r[3], r[5], r[6], r[7], r[8]), 1):
+                sheet.cell(row, column, value)
+            g.table_row(sheet, row)
+            sheet.cell(row, 3).alignment = Alignment(horizontal="left")
+            for column in (5, 6, 7):
+                sheet.cell(row, column).number_format = g.WHOLE
+            sheet.cell(row, 8).number_format = "0.0%"
+            sheet.cell(row, 7).font = sheet.cell(row, 8).font = Font(name="Calibri", color=color, bold=True)
+            row += 1
+        row += 1
+    g.section(sheet, row, "Göstergeler (tam tutar)")
+    row += 1
     for label, value, fmt in kpis:
-        sheet.append([label, value])
-        cell = sheet.cell(sheet.max_row, 2)
+        sheet.cell(row, 1, label)
+        cell = sheet.cell(row, 4, value)
+        cell.alignment = Alignment(horizontal="left")
+        g.table_row(sheet, row, 4)
         if fmt and value is not None:
             cell.number_format = fmt
-        if label == "Yön":
-            _paint_direction(cell)
-    for cell in sheet[4]:
-        cell.fill = header_fill
-        cell.font = Font(bold=True, color="263746")
-    columns = [
-        "Müdürlük",
-        "Bölüm",
-        "Gider kodu",
-        "Gider kalemi",
-        "Gerçekleşen (TL)",
-        "Bütçe (TL)",
-        "Gerçekleşen − bütçe (TL)",
-        "Sapma (%)",
-    ]
-    for title, rows in (
-        ("En büyük aleyhte önemli sapmalar", facts["adverse"]),
-        ("En büyük lehte önemli sapmalar", facts["favourable"]),
-    ):
-        sheet.append([])
-        sheet.append([title])
-        sheet.cell(sheet.max_row, 1).font = Font(bold=True, color="233C57")
-        sheet.append(columns)
-        for cell in sheet[sheet.max_row]:
-            cell.fill = header_fill
-            cell.font = Font(bold=True, color="263746")
-            cell.alignment = Alignment(wrap_text=True, vertical="center")
-        if not rows:
-            sheet.append([("Yok" if has_data else no_data) if budget_year else "Bütçe yılı dışında"])
-        for row in rows:
-            sheet.append([row[0], row[1], row[2], row[3], row[5], row[6], row[7], row[8]])
-            for col in (5, 6, 7):
-                sheet.cell(sheet.max_row, col).number_format = MONEY
-            sheet.cell(sheet.max_row, 8).number_format = PERCENT
-    widths = {"A": 46, "B": 30, "C": 11, "D": 32, "E": 20, "F": 20, "G": 22, "H": 12}
-    for column, width in widths.items():
-        sheet.column_dimensions[column].width = width
-    sheet.sheet_view.showGridLines = False
-    sheet.page_setup.orientation = "landscape"
-    sheet.page_setup.fitToWidth = 1
-    sheet.page_setup.fitToHeight = 1
-    sheet.sheet_properties.pageSetUpPr = PageSetupProperties(fitToPage=True)
-    sheet.print_area = f"A1:H{sheet.max_row}"
+        if label == "Yön" and value in ("Aleyhte", "Lehte"):
+            cell.font = Font(name="Calibri", bold=True, color=RED if value == "Aleyhte" else GREEN)
+        row += 1
+    sheet.print_area = f"A1:H{row - 1}"
     book.active = 0
-    for other in book.worksheets:
-        other.sheet_view.tabSelected = other is sheet
+    for other_sheet in book.worksheets:
+        other_sheet.sheet_view.tabSelected = other_sheet is sheet
     return sheet
 
 
@@ -538,7 +636,7 @@ def add_sheets(book, analysis, editable):
         analysis.get("missing", ()),
     )
     extra = analysis.get("surum")
-    add_executive_sheet(book, facts, rules, analysis["caption"], analysis["closing"], budget_year, extra)
+    add_executive_sheet(book, facts, rules, analysis, extra)
     if extra:
         import surum
 
@@ -620,7 +718,7 @@ def add_pano_sheet(book, rows, months, year, budget_year, missing=()):
     from openpyxl.styles import Alignment, Font, PatternFill
     from openpyxl.worksheet.datavalidation import DataValidation
 
-    from butce import blank_note, grafik_yerlesimi, missing_note
+    from butce import blank_note, missing_note
 
     layout = pano_layout(rows, months, year)
     data = book.create_sheet("_Pano Veri")
@@ -768,9 +866,11 @@ def add_pano_sheet(book, rows, months, year, budget_year, missing=()):
     for column, width in {"A": 24, "B": 20, "C": 20, "D": 26, "E": 22, "F": 14}.items():
         sheet.column_dimensions[column].width = width
 
+    from ozet_gorunum import SHORT, labelled
+
     trend = BarChart()
     trend.type = "col"
-    trend.title = "Aylık gerçekleşen ve bütçe (TL)"
+    trend.title = "Aylık gerçekleşen ve bütçe (mn TL)"
     trend.add_data(
         Reference(
             sheet, min_col=2, max_col=3 if budget_year else 2, min_row=month_row - 1, max_row=month_end
@@ -783,20 +883,19 @@ def add_pano_sheet(book, rows, months, year, budget_year, missing=()):
         Reference(sheet, min_col=4, min_row=month_row - 1, max_row=month_end), titles_from_data=True
     )
     trend += prior
-    trend.height, trend.width = 8, 18
-    sheet.add_chart(grafik_yerlesimi(trend), "H4")
+    sheet.add_chart(labelled(trend, 26, 8.2, number_format=SHORT), "H4")
 
     if budget_year:
         groups = BarChart()
         groups.type = "bar"
-        groups.title = "Gider grubu: gerçekleşen − bütçe (TL)"
+        groups.title = "Gider grubu: bütçe farkı (TL)"
         groups.add_data(
             Reference(sheet, min_col=4, min_row=group_row - 1, max_row=group_end), titles_from_data=True
         )
         groups.set_categories(Reference(sheet, min_col=1, min_row=group_row, max_row=group_end))
         groups.legend = None
-        groups.height, groups.width = 8, 18
-        sheet.add_chart(grafik_yerlesimi(groups), "H21")
+        groups.x_axis.scaling.orientation = "maxMin"  # tablodaki sırayla
+        sheet.add_chart(labelled(groups, 18, 8), "H21")
     sheet.sheet_view.showGridLines = False
     sheet.freeze_panes = "A8"
     book.calculation.fullCalcOnLoad = True

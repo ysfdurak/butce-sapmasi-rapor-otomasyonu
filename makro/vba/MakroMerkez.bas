@@ -85,7 +85,7 @@ Public Sub MerkezKontrol()
     FullRead
     Set ws = WorkspaceSheet("Çalışma Merkezi")
     ws.Range("A12:J" & Application.Max(13, ws.UsedRange.Rows.Count)).Clear
-    ws.Range("A12").Value2 = Depts.Count & " eşleştirilmiş bölüm | " & Warnings.Count & " uyarı | " & Revisions.Count & " revizyon"
+    ws.Range("A12").Value2 = Depts.Count & " eşleştirilmiş bölüm | " & UyariSayisi() & " uyarı | " & Revisions.Count & " revizyon"
     RowValues ws, 14, Array("Tür", "Bölüm", "Dönem", "Dosya", "Sorun", "Yapılacak işlem")
     Header ws.Range("A14:F14"): r = 15
     For Each row In Warnings

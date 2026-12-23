@@ -131,6 +131,20 @@ def project_checks():
             if msg:
                 problems.append(f"{name}:{number}: MsgBox sabit metni T() ile çevrilmiyor: {line.strip()}")
     problems += status_template_checks(texts)
+    problems += parity_checks(texts)
+    return problems
+
+
+def parity_checks(texts):
+    """Gerçek Excel'de bulunan iki sessiz fark (23 Aralık 2026): çevrilen "January 2026" metni tarihe dönüyordu;
+    makro, bilgi satırlarını da uyarı sayıp 96 yazıyordu (Python ve Power Query aynı veride 0)."""
+    problems = []
+    for name, text in texts.items():
+        for number, line in enumerate(text.splitlines(), 1):
+            if name.startswith("MakroDil") and re.search(r"\.Value2 = yeni\b", line):
+                problems.append(f"{name}:{number}: çevrilen metin MetinOlarak() ile yazılmalı; Excel ay adını tarihe çevirir")
+            if "Warnings.Count" in line.split("'", 1)[0]:
+                problems.append(f"{name}:{number}: uyarı sayısı UyariSayisi() ile alınmalı; Warnings.Count bilgi satırlarını da sayar")
     return problems
 
 

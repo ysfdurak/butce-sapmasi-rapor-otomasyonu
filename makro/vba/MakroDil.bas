@@ -201,6 +201,13 @@ Public Function RaporDili(ByVal wb As Workbook) As String
     If CStr(wb.Worksheets(KimlikSayfasi).Range("J1").Value2) = Isaret Then RaporDili = "en"
 End Function
 
+' "January 2026" yazılınca Excel tarihe çeviriyor, Pano'da aylar "Oca.26" görünüyordu (23 Aralık 2026 Windows denemesi).
+Private Function MetinOlarak(ByVal s As String) As String
+    MetinOlarak = s
+    ' IsDate Windows diline bakar (Türkçe Windows "January 2026"yı tanımaz, hücre yine tarihe döner); biçime bakılır
+    If s Like "[A-Z]* ####" Or IsDate(s) Then MetinOlarak = "'" & s
+End Function
+
 ' Hücre alanlarını dizi olarak okur; yalnız değişen hücreyi yazar (yüz binlerce formülde hücre hücre okumak yavaştı).
 Private Sub AlaniCevir(ByVal alan As Range, ByVal formul As Boolean, ByVal d As Object)
     Dim bolge As Range, v As Variant, r As Long, c As Long, eski As String, yeni As String
@@ -213,7 +220,7 @@ Private Sub AlaniCevir(ByVal alan As Range, ByVal formul As Boolean, ByVal d As 
                 If yeni <> eski Then bolge.Formula = yeni
             Else
                 yeni = CevirBir(eski, d)
-                If yeni <> eski Then bolge.Value2 = yeni
+                If yeni <> eski Then bolge.Value2 = MetinOlarak(yeni)
             End If
         Else
             For r = 1 To UBound(v, 1)
@@ -226,7 +233,7 @@ Private Sub AlaniCevir(ByVal alan As Range, ByVal formul As Boolean, ByVal d As 
                         End If
                     ElseIf Len(eski) > 0 Then
                         yeni = CevirBir(eski, d)
-                        If yeni <> eski Then bolge.Cells(r, c).Value2 = yeni
+                        If yeni <> eski Then bolge.Cells(r, c).Value2 = MetinOlarak(yeni)
                     End If
                 Next c
             Next r
