@@ -90,7 +90,10 @@ def oku_pq(path):
     ham = json.loads(Path(path).read_text(encoding="utf-8-sig"))
     metin = bul(ham, '[["Key"' if INGILIZCE else '[["Anahtar"')
     if metin is None:
-        print(json.dumps(ham, ensure_ascii=False, indent=1)[:6000])
+        # Sorgu metni (Details) uzun ve bilinen; hatanın kendisi ondan sonra gelir ve kesiliyordu
+        for kayit in ham if isinstance(ham, list) else [ham]:
+            print(json.dumps({k: v for k, v in kayit.items() if k not in ("Details", "DataSourceAnalysis")}, ensure_ascii=False, indent=1)[:6000],
+                  flush=True)
         raise SystemExit("Sorgu sonucu bulunamadı (hata yukarıda)")
     t = json.loads(metin)
     if t[0] != SUTUNLAR:
