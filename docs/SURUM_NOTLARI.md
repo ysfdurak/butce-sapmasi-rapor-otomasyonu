@@ -2,13 +2,19 @@
 
 ## Yayımlanmamış
 
+## V5.11.0 — 23 Aralık 2026 (farklı şirket program içinde tanıtılır, gerçek enflasyonlu örnek veri)
+
+- **Tanımlar ekranı: başka bir şirket program içinde tanıtılır (yalnız Python ve tarayıcı demosu, 15 Aralık 2026):** Maliyet klasörü seçilir; program sayfaları tarar ve hangisinin bölüm gideri, ciro/dip toplam ya da endeks olduğunu önerir, kullanıcı onaylar. Organizasyon seviyeleri (direktörlük, müdürlük, müdürlük altı, lokasyon) yeniden adlandırılır ya da kapatılır; filtreler, tablolar, rapor sayfaları ve dosya adları buna uyar. Giderlerin rapor adı ve grubu ekranda düzenlenir. Kaydetmeden önce dosyalar tam okunur ve toplamlar gösterilir. Maliyet, ciro ve endeks tek dosyada olabilir; dosya adında ay yoksa dosya kapanış ayının dosyası sayılır. Ciro, endeks, işlem adedi ya da personel yoksa ilgili ekran gizlenir.
+  - **Ayar dosyası:** Tanımlar Ayarlar.xlsx'te isteğe bağlı **Tanımlar** sayfasına yazılır; sayfa yoksa her şey eskisi gibidir (eski örneğin sonuçları birebir aynı). Var olan ayarın yedeği alınır; yeni şirkette var olan dosyanın üzerine yazılmaz; siz düzenlerken değişen ayarın üzerine yazılmaz.
+  - **Sınır:** Power Query şablonu ve makro Tanımlar sayfasını henüz okumaz. Her sayfası bir bölüm olan dosyalar okunur; bütün bölümlerin alt alta durduğu liste düzeni okunmaz.
+  - **Koruma:** `tests/test_tanimlar.py` ikinci örnek şirketin toplamlarını programın okuyucusunu kullanmadan, doğrudan hücrelerden hesaplayıp karşılaştırır.
 - **Örnek veri gerçek enflasyonla artıyor (22 Aralık 2026):** 2020–2025 gider ve ciro yılda %9,5 artıyordu; artık aynı ayların TÜİK tüketici fiyat endeksiyle artar, endeks tablosu da odur. 2026 gerçekleşen (3.449.383.390,31 TL) ve bütçe (3.440.938.980,13 TL) aynıdır. Önceki yılın aynı ayları 3.004.130.754,88 → 2.505.942.552,86 TL, genel birim maliyet iyileşmesi −%1,52 → −%1,50. Hesap kuralı değişmedi.
 - **Makro 5.10.3:** yalnız sentetik testin iki beklenen değeri değişti.
 - **Koruma:** `python/tests/test_ornek_enflasyon.py` (yıllık artış fiyat artışına yakın, endeks TÜFE ile aynı, beklenen değer dosyaları örnek veriyle uyumlu).
 - **Grafik ekseni okunur (makro 5.10.4):** Türkçe bölge ayarlı Excel'de Pano grafiğinin ekseni "450000000,000" yazıyordu; artık "450.000.000". **Koruma:** `tools/vba_araclari.py` grafik biçiminde sabit ayraç görünce durur.
 - **Grafik başlığı ve göstergesi çizimin üstüne binmez (Python raporu, Power Query şablonu).** **Koruma:** `python/tests/test_grafik_yerlesimi.py`.
 
-5.10.0 makro paketi 22 Aralık 2026'da gerçek Excel'de denendi: 15 modül derlendi, sentetik test 188/188, 5 rapor 36 saniyede, toplamlar ve Kalem Ayrıntısı beklenenle birebir.
+Yeni örnek veri makroda ve Power Query şablonunda gerçek Excel'de henüz denenmedi. 5.10.0 makro paketi 22 Aralık 2026'da gerçek Excel'de denendi: 15 modül derlendi, sentetik test 188/188, 5 rapor 36 saniyede, toplamlar ve Kalem Ayrıntısı beklenenle birebir.
 
 ## V5.10.0 paketine giren son değişiklikler — 22 Aralık 2026'da yayımlandı
 
@@ -43,10 +49,6 @@
 
 ### Önceki yayınlanmamış değişiklikler
 
-- **Tanımlar ekranı: başka bir şirket program içinde tanıtılır (yalnız Python ve tarayıcı demosu, 15 Aralık 2026):** Maliyet klasörü seçilir; program sayfaları tarar ve hangisinin bölüm gideri, ciro/dip toplam ya da endeks olduğunu önerir, kullanıcı onaylar. Organizasyon seviyeleri (direktörlük, müdürlük, müdürlük altı, lokasyon) yeniden adlandırılır ya da kapatılır; filtreler, tablolar, rapor sayfaları ve dosya adları buna uyar. Giderlerin rapor adı ve grubu ekranda düzenlenir. Kaydetmeden önce dosyalar tam okunur ve toplamlar gösterilir. Maliyet, ciro ve endeks tek dosyada olabilir; dosya adında ay yoksa dosya kapanış ayının dosyası sayılır. Ciro, endeks, işlem adedi ya da personel yoksa ilgili ekran gizlenir.
-  - **Ayar dosyası:** Tanımlar Ayarlar.xlsx'te isteğe bağlı **Tanımlar** sayfasına yazılır; sayfa yoksa her şey eskisi gibidir (eski örneğin sonuçları birebir aynı). Var olan ayarın yedeği alınır; yeni şirkette var olan dosyanın üzerine yazılmaz; siz düzenlerken değişen ayarın üzerine yazılmaz.
-  - **Sınır:** Power Query şablonu ve makro Tanımlar sayfasını henüz okumaz. Her sayfası bir bölüm olan dosyalar okunur; bütün bölümlerin alt alta durduğu liste düzeni okunmaz.
-  - **Koruma:** `tests/test_tanimlar.py` ikinci örnek şirketin toplamlarını programın okuyucusunu kullanmadan, doğrudan hücrelerden hesaplayıp karşılaştırır.
 - **Kaynak dosyaları önizlemesi ve "Excel'de aç" (yalnız Python ve tarayıcı demosu, 15 Aralık 2026):** Kaynaklar penceresinden bütün kaynak dosyalar sayfa sayfa görülür; programın okuduğu hücreler renklidir, tıklanan hücrenin adresi, tam değeri ve kullanımı yazar. "Excel'de aç" dosyayı bilgisayardaki Excel'de açar (demoda indirir). Excel'den dönünce değişen dosya işaretlenir ve yenileme önerilir. Uygulama içinde düzenleme bilerek yok: formül, biçim ve doğrulama bozulabilir, aynı dosya Excel'de de açıksa iki taraf birbirini ezebilir. Sonucu kaydedilmemiş formül hücreleri ayrıca bildirilir. **Koruma:** `tests/test_onizleme.py` işaretli hücrelerin toplamını hesabın okuduğu değerlerle karşılaştırır.
 - **Ayar dosyası Excel'de açıkken kaydetme:** Windows'un ham "WinError 5" iletisi yerine ne yapılacağı yazılır; dosya değişmez.
 - **Konum ya da düzen kaydından sonra yanlış "değişti":** Uygulama ayarı geçici kopyadan okuyup yerine koyuyordu; kaynak parmak izinde geçici yol kaldığı için hemen ardından "Hesap nasıl oluştu?" "Kaynak dosyaları değişmiş" diyordu. Parmak izi artık asıl dosyayı gösterir. Test: `tests/test_onizleme.py`.
