@@ -15,6 +15,14 @@ let
     // ============================================================================
 
     Kucuk = (v) => if v = null then "" else Text.Lower(Text.Trim(Text.From(v)), "tr-TR"),
+    // İngilizce ayar dosyası ve kaynaklar da okunur: ad, Türkçe karşılığına döner (python/ayar_dili.py ile aynı liste;
+    // python/tests/test_ingilizce.py denetler). Bölüm ve gider adları veridir, çevrilmez.
+    SayfaIng = {{"Department Mapping", "Bölüm Eşleştirme"}},
+    BaslikIng = {{"Cost sheet / department", "Maliyet sayfası / bölüm"}, {"Division", "Müdürlük"}},
+    // Müdürlük dosyası İngilizce şablondan gelmiş olabilir: Açıklamalar sayfasının adı ve sütunları.
+    DosyaIng = {{"Department", "Bölüm"}, {"Cost code", "Gider kodu"}, {"Cost line", "Gider kalemi"}, {"Explanation", "Açıklama"}, {"Written by", "Yazan"}, {"Date", "Tarih"}, {"Status", "Durum"}, {"Months", "Aylar"}, {"Close", "Kapanış"}, {"Actual (selected months)", "Gerçekleşen (seçili aylar)"}, {"Budget (selected months)", "Bütçe (seçili aylar)"}, {"File division", "Dosya müdürlüğü"}, {"Explanations", "Açıklamalar"}, {"This code is not in this department", "Bu bölümde bu kod yok"}},
+    Sade = (v) => Text.Replace(Kucuk(v), "ı", "i"),
+    Turkce = (liste as list, v) => let i = List.PositionOf(List.Transform(liste, each Sade(_{0})), Sade(v)) in if i < 0 then v else liste{i}{1},
     Bos = (v) => v = null or (Value.Is(v, type text) and Text.Trim(v) = ""),
     Metin = (v) => if Bos(v) then null else Text.Trim(Text.From(v)),
     Sayi = (v) => if v <> null and Value.Is(v, type number) then v else null,
@@ -50,11 +58,13 @@ let
     // ---------------------------------------------------------------- Ayarlar: bölüm → müdürlük
     AyarKlasoru = Text.BeforeDelimiter(AyarDosyasi, "\", {0, RelativePosition.FromEnd}),
     Ayarlar = Excel.Workbook(File.Contents(AyarDosyasi), null, true),
-    BolumSayfasi = Ayarlar{[Item = "Bölüm Eşleştirme", Kind = "Sheet"]}[Data],
-    BolumTablosu = Table.PromoteHeaders(Table.Skip(BolumSayfasi, each Kucuk([Column1]) <> "maliyet sayfası / bölüm"),
-        [PromoteAllScalars = true]),
+    BolumSayfasi = Table.SelectRows(Ayarlar, each [Kind] = "Sheet" and Turkce(SayfaIng, [Item]) = "Bölüm Eşleştirme"){0}[Data],
+    BolumTablosu = Table.TransformColumnNames(Table.PromoteHeaders(
+        Table.Skip(BolumSayfasi, each Kucuk(Turkce(BaslikIng, [Column1])) <> "maliyet sayfası / bölüm"), [PromoteAllScalars = true]),
+        each Text.From(Turkce(BaslikIng, _))),
     Bolumler = List.Buffer(List.Select(Table.ToRecords(BolumTablosu), each not Bos(Record.Field(_, "Maliyet sayfası / bölüm")))),
     BolumAnahtarlari = List.Buffer(List.Transform(Bolumler, each Kucuk(Record.Field(_, "Maliyet sayfası / bölüm")))),
+    BolumMudurlugu = (b) => Metin(Record.FieldOrDefault(b, "Müdürlük", null)),
     BolumBul = (ad) => let i = List.PositionOf(BolumAnahtarlari, Kucuk(ad)) in if i < 0 then null else Bolumler{i},
 
     // ---------------------------------------------------------------- Dönen dosyalar
@@ -67,10 +77,10 @@ let
     OkuDosya = (f as record) as list =>
         let
             kitap = Excel.Workbook(f[Content], null, true),
-            sayfa = Table.SelectRows(kitap, each [Kind] = "Sheet" and [Name] = "Açıklamalar"),
+            sayfa = Table.SelectRows(kitap, each [Kind] = "Sheet" and Turkce(DosyaIng, [Item]) = "Açıklamalar"),
             tablo = if Table.IsEmpty(sayfa)
                 then error Error.Record("Açıklama", "Açıklamalar sayfası yok; dosya rapor şablonundan hazırlanmamış")
-                else Table.PromoteHeaders(sayfa{0}[Data], [PromoteAllScalars = true]),
+                else Table.TransformColumnNames(Table.PromoteHeaders(sayfa{0}[Data], [PromoteAllScalars = true]), each Text.From(Turkce(DosyaIng, _))),
             eksik = List.Difference({"Bölüm", "Gider kodu", "Açıklama", "Aylar", "Kapanış"}, Table.ColumnNames(tablo)),
             dogru = if List.IsEmpty(eksik) then tablo
                 else error Error.Record("Açıklama", "Açıklamalar sayfasında sütun eksik: " & Text.Combine(eksik, ", ")),
@@ -81,9 +91,9 @@ let
                     kod = try Number.From(Alan(r, "Gider kodu")) otherwise null,
                     bolum = BolumBul(r[Bölüm]),
                     bolumAdi = if bolum = null then Metin(r[Bölüm]) else Metin(Record.Field(bolum, "Maliyet sayfası / bölüm")),
-                    mudurluk = if bolum = null then null else Metin(Record.FieldOrDefault(bolum, "Müdürlük", null)),
+                    mudurluk = if bolum = null then null else BolumMudurlugu(bolum),
                     dosyaMud = Metin(Alan(r, "Dosya müdürlüğü")),
-                    kalem = Metin(Alan(r, "Gider kalemi")),
+                    kalem = Metin(Turkce(DosyaIng, Alan(r, "Gider kalemi"))),
                     kapanis = Metin(Alan(r, "Kapanış")),
                     aylar = Metin(Alan(r, "Aylar")),
                     notu =

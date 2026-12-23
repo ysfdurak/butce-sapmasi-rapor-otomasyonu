@@ -6,7 +6,7 @@ Option Explicit
 Public Sub Auto_Open()
     Dim lb As Object
     On Error Resume Next
-    Set lb = ThisWorkbook.Worksheets("Kontrol Paneli").ListBoxes("MRV_Aylar")
+    Set lb = WorkspaceSheet("Kontrol Paneli").ListBoxes("MRV_Aylar")
     On Error GoTo 0
     If Not lb Is Nothing Then Exit Sub
     On Error GoTo Bad
@@ -20,7 +20,7 @@ Public Sub PanelHazirla()
     Dim ws As Worksheet, lb As Object, button As Object, i As Long, names As Variant, item As Variant
     Dim labels As Variant, actions As Variant, j As Long, old As Object, keep(1 To 12) As Boolean, hadList As Boolean, limit As Long
     If WorkRunning Then Exit Sub
-    Set ws = ThisWorkbook.Worksheets("Kontrol Paneli")
+    Set ws = WorkspaceSheet("Kontrol Paneli")
     On Error Resume Next
     Set old = ws.ListBoxes("MRV_Aylar")
     On Error GoTo 0
@@ -64,6 +64,7 @@ Public Sub PanelHazirla()
         button.Name = "MRV_GeriBildirim": button.Caption = T("Geri bildirim ver")
         button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!GeriBildirim"
     End If
+    PanelDiliniUygula
     AyarKaynakOku
     MerkezHazirla
     WorkspaceSheet("Çalýþma Merkezi").Activate
@@ -74,9 +75,9 @@ End Sub
 Public Sub AyarSec()
     Dim path As Variant
     If WorkRunning Then Exit Sub
-    path = Application.GetOpenFilename("Excel ayar dosyasý (*.xlsx),*.xlsx", , "Ayarlar Excel'ini seçin")
+    path = Application.GetOpenFilename(T("Excel ayar dosyasý (*.xlsx),*.xlsx"), , T("Ayarlar Excel'ini seçin"))
     If VarType(path) <> vbBoolean Then
-        ThisWorkbook.Worksheets("Kontrol Paneli").Range("D7").Value2 = CStr(path)
+        WorkspaceSheet("Kontrol Paneli").Range("D7").Value2 = CStr(path)
         AyarKaynakOku
         If Not SaveController() Then MsgBox T("Ayar yolu seçildi. Kontrol dosyasýný Ctrl+S ile kaydedin."), vbInformation
     End If
@@ -85,9 +86,9 @@ End Sub
 Public Sub KlasorSec()
     If WorkRunning Then Exit Sub
     With Application.FileDialog(4)
-        .Title = "Raporlarýn kaydedileceði klasörü seçin"
+        .Title = T("Raporlarýn kaydedileceði klasörü seçin")
         If .Show = -1 Then
-            ThisWorkbook.Worksheets("Kontrol Paneli").Range("D11").Value2 = .SelectedItems(1)
+            WorkspaceSheet("Kontrol Paneli").Range("D11").Value2 = .SelectedItems(1)
             If Not SaveController() Then MsgBox T("Çýktý yolu seçildi. Kontrol dosyasýný Ctrl+S ile kaydedin."), vbInformation
         End If
     End With
@@ -95,7 +96,7 @@ End Sub
 
 Public Sub SonKlasoruAc()
     Dim path As String
-    path = CStr(ThisWorkbook.Worksheets("Kontrol Paneli").Range("D36").Value2)
+    path = CStr(WorkspaceSheet("Kontrol Paneli").Range("D36").Value2)
     If path = "" Then MsgBox T("Henüz çýktý üretilmedi."), vbInformation: Exit Sub
     If Not CreateObject("Scripting.FileSystemObject").FolderExists(path) Then MsgBox T("Klasör bulunamadý: " & path), vbExclamation: Exit Sub
     CreateObject("Shell.Application").Open path
@@ -103,7 +104,7 @@ End Sub
 
 Public Sub ReadPanel()
     Dim ws As Worksheet, lb As Object, i As Long, folder As String, normalized As String
-    Set ws = ThisWorkbook.Worksheets("Kontrol Paneli")
+    Set ws = WorkspaceSheet("Kontrol Paneli")
     RootPath = ThisWorkbook.Path
     SettingsPath = AbsPath(Trim$(CStr(ws.Range("D7").Value2)), ThisWorkbook.Path)
     CloseYear = ValidInteger(ws.Range("D8").Value2, 1900, 9998, "Kapanýþ yýlý")
@@ -163,7 +164,7 @@ Public Sub RaporOlustur()
     Application.EnableEvents = False: Application.DisplayAlerts = False
     Application.ScreenUpdating = False: Application.AutomationSecurity = 3
     Application.Calculation = xlCalculationManual
-    Set ws = ThisWorkbook.Worksheets("Kontrol Paneli")
+    Set ws = WorkspaceSheet("Kontrol Paneli")
     PanelDurum "Kaynaklar okunuyor…"
     YorumKaydedilmemisKontrol
     ReadPanel
@@ -279,7 +280,7 @@ End Function
 
 Public Sub PanelDurum(ByVal message As String)
     Dim ws As Worksheet, lines As Long
-    Set ws = ThisWorkbook.Worksheets("Kontrol Paneli")
+    Set ws = WorkspaceSheet("Kontrol Paneli")
     message = T(message)
     ws.Range("B34").Value2 = message
     ws.Range("B34:J35").WrapText = True

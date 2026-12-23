@@ -5,13 +5,15 @@ Public WorkRunning As Boolean, StopRequested As Boolean, ReplayInput As String
 Public ArchivePath As String, HistoryRow As Long
 Private OriginalSettings As String, OriginalRoot As String
 
+' Panel sayfası Türkçe adıyla istenir; dil düğmesiyle çevrilmiş olabileceği için İngilizce adıyla da aranır.
 Public Function WorkspaceSheet(ByVal title As String) As Worksheet
     On Error Resume Next
     Set WorkspaceSheet = ThisWorkbook.Worksheets(title)
+    If WorkspaceSheet Is Nothing Then Set WorkspaceSheet = ThisWorkbook.Worksheets(SayfaAdi(title, True))
     On Error GoTo 0
     If WorkspaceSheet Is Nothing Then
         Set WorkspaceSheet = ThisWorkbook.Worksheets.Add(After:=ThisWorkbook.Worksheets(ThisWorkbook.Worksheets.Count))
-        WorkspaceSheet.Name = title
+        WorkspaceSheet.Name = SayfaAdi(title, Dil() = "en")
     End If
 End Function
 
@@ -60,6 +62,7 @@ Public Sub MerkezHazirla()
     If old.Range("A1").Value2 = "" Then RowValues old, 1, Array("Başlangıç", "Durum", "Ayar dosyası", "Kapanış yılı", "Kapanış ayı", "Rapor yılı", "Aylar", "Girdi arşivi", "Çıktı / hata")
     Set old = WorkspaceSheet("Eşleştirme Kaydı")
     If old.Range("A1").Value2 = "" Then RowValues old, 1, Array("Ayar yolu", "Kalıcı kimlik", "Bölüm", "Müdürlük", "Direktörlük", "Endeks", "Lokasyon", "Kontrol bölümü", "Müdürlük altı", "Durum", "Son onay")
+    EkraniCevir ws: EkraniCevir WorkspaceSheet("Kayıtlı Görünümler"): EkraniCevir WorkspaceSheet("Çalıştırma Geçmişi"): EkraniCevir WorkspaceSheet("Eşleştirme Kaydı")
     ws.Activate
 End Sub
 
@@ -102,6 +105,7 @@ Public Sub MerkezKontrol()
         If Not Units.Exists(n) Then RowValues ws, r, Array(meta(0), "Birim maliyet", "Endeks / önceki yıl / pozitif işlem adedi / kaynak eksik"): r = r + 1
         If Not OpexEligible(CStr(n)) Then RowValues ws, r, Array(meta(0), "OPEX / ciro", "Önceki yıl gideri veya pozitif şirket cirosu eksik"): r = r + 1
     Next n
+    EkraniCevir ws
     ws.Range("A14:F" & r).WrapText = True: ws.Rows("14:" & r).AutoFit
     ws.Columns("D:F").ColumnWidth = 50
     ws.Activate
@@ -122,7 +126,7 @@ Public Sub EslesmeIncele()
     Set ws = WorkspaceSheet("Eşleştirme İncelemesi"): Set reg = WorkspaceSheet("Eşleştirme Kaydı")
     ws.Cells.Clear: Set old = Dict()
     For i = 2 To reg.Cells(reg.Rows.Count, 1).End(xlUp).Row
-        If reg.Cells(i, 1).Value2 = SettingsPath And reg.Cells(i, 10).Value2 = "Etkin" Then old(K(reg.Cells(i, 3).Value2)) = i
+        If reg.Cells(i, 1).Value2 = SettingsPath And Ayni(reg.Cells(i, 10).Value2, "Etkin") Then old(K(reg.Cells(i, 3).Value2)) = i
     Next i
     ws.Range("A1").Value2 = "Yeni / kaldırılan / değişen eşleştirmeler"
     ws.Range("A2").Value2 = "İsim değişikliği ise D sütununa eski bölüm adını yazın. Yalnız açıkça onaylanan adlar aynı kalıcı kimliğe bağlanır."
@@ -143,6 +147,7 @@ Public Sub EslesmeIncele()
         If Not Depts.Exists(n) Then RowValues ws, r, Array("Kaldırıldı", reg.Cells(old(n), 3).Value2, "Eski kayıt geçmişte korunur.", ""): r = r + 1
     Next n
     AddWorkButton ws, "İnceledim, kaydet", "EslesmeOnayla", "F4"
+    EkraniCevir ws
     ws.Columns("A:D").ColumnWidth = 38: ws.Columns("C").ColumnWidth = 65: ws.UsedRange.WrapText = True: ws.UsedRange.Rows.AutoFit
     ws.Activate: Exit Sub
 Bad:
@@ -159,24 +164,24 @@ Public Sub EslesmeOnayla()
     If ws.Range("K1").Value2 <> SettingsPath Or ws.Range("K2").Value2 <> SettingsSignature(SettingsPath) Then Fail "Ayar değişti; eşleştirmeyi yeniden inceleyin."
     Set old = Dict(): Set renames = Dict(): Set used = Dict()
     For r = 2 To reg.Cells(reg.Rows.Count, 1).End(xlUp).Row
-        If reg.Cells(r, 1).Value2 = SettingsPath And reg.Cells(r, 10).Value2 = "Etkin" Then old(K(reg.Cells(r, 3).Value2)) = r
+        If reg.Cells(r, 1).Value2 = SettingsPath And Ayni(reg.Cells(r, 10).Value2, "Etkin") Then old(K(reg.Cells(r, 3).Value2)) = r
     Next r
     For r = 5 To ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
         previous = K(ws.Cells(r, 4).Value2): target = K(ws.Cells(r, 2).Value2)
         If previous <> "" Then
-            If ws.Cells(r, 1).Value2 <> "Eklendi" Or Not old.Exists(previous) Or Depts.Exists(previous) Or used.Exists(previous) Then Fail "Eski/yeni bölüm çifti geçersiz veya tekrar ediyor: " & target
+            If Not Ayni(ws.Cells(r, 1).Value2, "Eklendi") Or Not old.Exists(previous) Or Depts.Exists(previous) Or used.Exists(previous) Then Fail "Eski/yeni bölüm çifti geçersiz veya tekrar ediyor: " & target
             renames(target) = previous: used(previous) = True
         End If
     Next r
     For r = 2 To reg.Cells(reg.Rows.Count, 1).End(xlUp).Row
-        If reg.Cells(r, 1).Value2 = SettingsPath Then reg.Cells(r, 10).Value2 = "Geçmiş"
+        If reg.Cells(r, 1).Value2 = SettingsPath Then reg.Cells(r, 10).Value2 = T("Geçmiş")
     Next r
     For Each n In Depts.Keys
         meta = Depts(n): uid = "B-" & Format$(Now, "yyyymmddhhnnss") & "-" & CStr(reg.Cells(reg.Rows.Count, 1).End(xlUp).Row + 1)
         If old.Exists(n) Then uid = CStr(reg.Cells(old(n), 2).Value2)
         If renames.Exists(n) Then uid = CStr(reg.Cells(old(renames(n)), 2).Value2)
         dest = reg.Cells(reg.Rows.Count, 1).End(xlUp).Row + 1
-        RowValues reg, dest, Array(SettingsPath, uid, meta(0), meta(1), meta(2), meta(3), meta(4), meta(5), meta(6), "Etkin", Now)
+        RowValues reg, dest, Array(SettingsPath, uid, meta(0), meta(1), meta(2), meta(3), meta(4), meta(5), meta(6), T("Etkin"), Now)
     Next n
     If Not SaveController() Then Fail "Onay bellekte tutuldu; kontrol dosyasını Ctrl+S ile kaydedin."
     MsgBox T("Eşleştirmeler ve kalıcı bölüm kimlikleri kaydedildi. Eski raporlar korunur; açıklama birleştirmede aynı kimliğin onaylı adları tanınır."), vbInformation
@@ -188,13 +193,13 @@ End Sub
 Public Function CanonicalDept(ByVal name As String) As String
     Dim reg As Worksheet, r As Long, uid As String, path As String
     CanonicalDept = K(name): Set reg = WorkspaceSheet("Eşleştirme Kaydı")
-    path = AbsPath(CStr(ThisWorkbook.Worksheets("Kontrol Paneli").Range("D7").Value2), ThisWorkbook.Path)
+    path = AbsPath(CStr(WorkspaceSheet("Kontrol Paneli").Range("D7").Value2), ThisWorkbook.Path)
     For r = reg.Cells(reg.Rows.Count, 1).End(xlUp).Row To 2 Step -1
         If reg.Cells(r, 1).Value2 = path And K(reg.Cells(r, 3).Value2) = K(name) Then uid = CStr(reg.Cells(r, 2).Value2): Exit For
     Next r
     If uid = "" Then Exit Function
     For r = reg.Cells(reg.Rows.Count, 1).End(xlUp).Row To 2 Step -1
-        If reg.Cells(r, 1).Value2 = path And reg.Cells(r, 2).Value2 = uid And reg.Cells(r, 10).Value2 = "Etkin" Then CanonicalDept = K(reg.Cells(r, 3).Value2): Exit For
+        If reg.Cells(r, 1).Value2 = path And reg.Cells(r, 2).Value2 = uid And Ayni(reg.Cells(r, 10).Value2, "Etkin") Then CanonicalDept = K(reg.Cells(r, 3).Value2): Exit For
     Next r
 End Function
 
@@ -236,12 +241,12 @@ Public Sub GorunumAc()
     On Error GoTo Bad
     For r = 2 To ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
         If ws.Cells(r, 1).Value2 = title Then
-            Set panel = ThisWorkbook.Worksheets("Kontrol Paneli")
+            Set panel = WorkspaceSheet("Kontrol Paneli")
             panel.Range("D7").Value2 = ws.Cells(r, 2).Value2
             For i = 3 To 6
                 panel.Cells(i + 5, 4).Value2 = ws.Cells(r, i).Value2
             Next i
-            Set lb = panel.ListBoxes("MRV_Aylar"): chosen = "," & Replace(CStr(ws.Cells(r, 7).Value2), "aylar:", "") & ","
+            Set lb = panel.ListBoxes("MRV_Aylar"): chosen = "," & AyListesi(ws.Cells(r, 7).Value2) & ","
             For i = 1 To 12
                 lb.Selected(i) = (InStr(chosen, "," & Format$(i, "00") & ",") > 0)
             Next i
@@ -258,6 +263,7 @@ Public Sub GecmiseGit()
     Set ws = WorkspaceSheet("Çalıştırma Geçmişi")
     AddWorkButton ws, "Seçili çalışmayı yeniden üret", "GecmisiYenidenUret", "K2"
     AddWorkButton ws, "Kaynak değişikliklerini göster", "KaynakFarklari", "K4"
+    EkraniCevir ws
     ws.Columns("A:I").ColumnWidth = 27: ws.Columns("H:I").ColumnWidth = 55
     ws.UsedRange.WrapText = True: ws.UsedRange.Rows.AutoFit: ws.Activate
 End Sub
@@ -271,7 +277,7 @@ Public Sub GecmisiYenidenUret()
     If ActiveSheet.Name <> ws.Name Or ActiveCell.Row < 2 Then Fail "Geçmişte yeniden üretilecek satırı seçin."
     r = ActiveCell.Row: ReplayInput = CStr(ws.Cells(r, 8).Value2)
     ValidateArchive ReplayInput
-    Set panel = ThisWorkbook.Worksheets("Kontrol Paneli")
+    Set panel = WorkspaceSheet("Kontrol Paneli")
     ' Yeniden üretim kullanıcının panel seçimlerini değiştirmez: önce saklanır, sonra geri yazılır.
     savedValues = panel.Range("D8:D10").Value2
     Set lb = panel.ListBoxes("MRV_Aylar")
@@ -280,7 +286,7 @@ Public Sub GecmisiYenidenUret()
     Next i
     saved = True
     panel.Range("D8").Value2 = ws.Cells(r, 4).Value2: panel.Range("D9").Value2 = ws.Cells(r, 5).Value2: panel.Range("D10").Value2 = ws.Cells(r, 6).Value2
-    Set lb = panel.ListBoxes("MRV_Aylar"): chosen = "," & Replace(CStr(ws.Cells(r, 7).Value2), "aylar:", "") & ","
+    Set lb = panel.ListBoxes("MRV_Aylar"): chosen = "," & AyListesi(ws.Cells(r, 7).Value2) & ","
     For i = 1 To 12
         lb.Selected(i) = (InStr(chosen, "," & Format$(i, "00") & ",") > 0)
     Next i
@@ -312,7 +318,7 @@ Public Sub ArchiveBegin()
         ValidateArchive ReplayInput
         ArchivePath = ReplayInput
     Else
-        folder = fso.BuildPath(ThisWorkbook.Path, "Calisma_Arsivi")
+        folder = fso.BuildPath(ThisWorkbook.Path, DosyaAdi("Calisma_Arsivi"))
         If Not fso.FolderExists(folder) Then fso.CreateFolder folder
         ArchivePath = fso.BuildPath(folder, Format$(Now, "yyyymmdd_hhnnss") & "_" & CStr(CLng(Timer * 100)))
         fso.CreateFolder ArchivePath: fso.CreateFolder ArchivePath & "\maliyet"
@@ -335,10 +341,10 @@ Public Sub ArchiveBegin()
         Next fileKey
         Set wb = Application.Workbooks.Open(ArchivePath & "\original_settings.xlsx", UpdateLinks:=0, ReadOnly:=False)
         On Error GoTo CopyFailed
-        Set ws = wb.Worksheets("Dosya ve Konum Ayarları")
+        Set ws = AyarSayfasi(wb, "Dosya ve Konum Ayarları")
         For r = 5 To ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
-            If ws.Cells(r, 1).Value2 = "Dosyalar" Then
-                Select Case CStr(ws.Cells(r, 2).Value2)
+            If AyarTr("alan", ws.Cells(r, 1).Value2) = "Dosyalar" Then
+                Select Case AyarTr("kod", ws.Cells(r, 2).Value2)
                     Case "maliyet_klasoru": ws.Cells(r, 3).Value2 = "maliyet"
                     Case "kontrol_dosyasi": ws.Cells(r, 3).Value2 = "control.xlsx"
                     Case "endeks_dosyasi": ws.Cells(r, 3).Value2 = "index.xlsx"
@@ -355,7 +361,7 @@ Public Sub ArchiveBegin()
     End If
     Set ws = WorkspaceSheet("Çalıştırma Geçmişi")
     HistoryRow = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row + 1
-    RowValues ws, HistoryRow, Array(Now, "Çalışıyor", OriginalSettings, CloseYear, CloseMonth, ReportYear, Signature(), ArchivePath, "")
+    RowValues ws, HistoryRow, Array(Now, T("Çalışıyor"), OriginalSettings, CloseYear, CloseMonth, ReportYear, Signature(), ArchivePath, "")
     SettingsPath = ArchivePath & "\Ayarlar.xlsx": LoadSettings
     Exit Sub
 CopyFailed:
@@ -400,10 +406,10 @@ Public Sub ArchiveEnd(ByVal success As Boolean, ByVal message As String)
     If HistoryRow > 0 Then
         Set ws = WorkspaceSheet("Çalıştırma Geçmişi")
         If success Then
-            ws.Cells(HistoryRow, 2).Value2 = "Tamamlandı": ws.Cells(HistoryRow, 9).Value2 = RunPath
+            ws.Cells(HistoryRow, 2).Value2 = T("Tamamlandı"): ws.Cells(HistoryRow, 9).Value2 = RunPath
             ArchivePrune
         Else
-            ws.Cells(HistoryRow, 2).Value2 = "Hata / durduruldu": ws.Cells(HistoryRow, 9).Value2 = message
+            ws.Cells(HistoryRow, 2).Value2 = T("Hata / durduruldu"): ws.Cells(HistoryRow, 9).Value2 = T(message)
         End If
     End If
     If OriginalSettings <> "" Then SettingsPath = OriginalSettings: RootPath = OriginalRoot
@@ -421,7 +427,7 @@ Public Sub ArchivePrune()
     limit = CLng(Opt("Rapor", "arsiv_saklama_adedi", 20))
     If limit <= 0 Then Exit Sub
     Set fso = CreateObject("Scripting.FileSystemObject")
-    root = fso.BuildPath(ThisWorkbook.Path, "Calisma_Arsivi")
+    root = fso.GetParentFolderName(ArchivePath)
     If Not fso.FolderExists(root) Then Exit Sub
     ReDim names(1 To fso.GetFolder(root).SubFolders.Count + 1)
     For Each folder In fso.GetFolder(root).SubFolders
@@ -442,7 +448,7 @@ Public Sub ArchivePrune()
     Next i
     Set ws = WorkspaceSheet("Çalıştırma Geçmişi")
     For r = 2 To ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
-        If removed.Exists(LCase$(CStr(ws.Cells(r, 8).Value2))) Then ws.Cells(r, 8).Value2 = "Arşiv silindi (saklama sınırı " & limit & ")"
+        If removed.Exists(LCase$(CStr(ws.Cells(r, 8).Value2))) Then ws.Cells(r, 8).Value2 = T("Arşiv silindi (saklama sınırı " & limit & ")")
     Next r
 Quiet:
 End Sub
@@ -506,7 +512,7 @@ Public Sub HesapIzle()
                                         value = Num(src.Cells(rawRow, cols(id)).Value2)
                                         RowValues ws, r, Array(meta(0), meta(1), CLng(target), name, IIf(slot = "A", "Gerçekleşen", "Bütçe"), id, source("file"), src.Name, src.Cells(rawRow, cols(id)).Address(False, False), value)
                                     Else
-                                        RowValues ws, r, Array(meta(0), meta(1), CLng(target), name, slot, id, source("file"), src.Name, "", Null)
+                                        RowValues ws, r, Array(meta(0), meta(1), CLng(target), name, IIf(slot = "A", "Gerçekleşen", "Bütçe"), id, source("file"), src.Name, "", Null)
                                     End If
                                     r = r + 1
                                 End If
@@ -541,6 +547,7 @@ Public Sub HesapIzle()
             Next m
         End If
     Next n
+    EkraniCevir ws
     ws.Columns("A:J").ColumnWidth = 25: ws.Columns("D").ColumnWidth = 38: ws.Columns("G").ColumnWidth = 55
     ws.Range("A7:J" & r).WrapText = True: ws.Rows("7:" & r).AutoFit: ws.Activate
 Done:
@@ -567,9 +574,9 @@ Public Sub DuzenOnizle()
     ws.Range("A2").Value2 = "D sütununda yeni değerleri girin. Kaydetmeden önce tüm kaynaklar okunur; ayar yedeği alınır."
     ws.Range("H1").Value2 = SettingsPath: ws.Range("H2").Value2 = SettingsSignature(SettingsPath): ws.Columns("H").Hidden = True
     RowValues ws, 4, Array("Alan", "Parametre", "Mevcut değer", "Yeni değer"): Header ws.Range("A4:D4")
-    Set book = ReadBook(SettingsPath): Set src = book.Worksheets("Dosya ve Konum Ayarları"): dest = 5
+    Set book = ReadBook(SettingsPath): Set src = AyarSayfasi(book, "Dosya ve Konum Ayarları"): dest = 5
     For r = 5 To src.Cells(src.Rows.Count, 1).End(xlUp).Row
-        If src.Cells(r, 1).Value2 <> "Dosyalar" Then
+        If AyarTr("alan", src.Cells(r, 1).Value2) <> "Dosyalar" Then
             RowValues ws, dest, Array(src.Cells(r, 1).Value2, src.Cells(r, 2).Value2, src.Cells(r, 3).Value2, src.Cells(r, 3).Value2): dest = dest + 1
         End If
     Next r
@@ -597,6 +604,7 @@ Public Sub DuzenOnizle()
     Next n
     AddWorkButton ws, "Düzeni doğrula ve kaydet", "DuzenKaydet", "F4"
     AddWorkButton ws, "Kaynak hücresinden seç", "KaynakHucresindenSec", "F6"
+    EkraniCevir ws
     ws.Columns("A:D").ColumnWidth = 37: ws.UsedRange.WrapText = True: ws.UsedRange.Rows.AutoFit: ws.Activate
 Done:
     On Error Resume Next
@@ -621,12 +629,12 @@ Public Sub DuzenKaydet()
     Set ws = WorkspaceSheet("Tablo Düzeni"): target = SettingsPath: signature = CStr(ws.Range("H2").Value2)
     If ws.Range("H1").Value2 <> target Or SettingsSignature(target) <> signature Then Fail "Ayar değişti; tablo düzenini yeniden okuyun."
     Set fso = CreateObject("Scripting.FileSystemObject")
-    temporary = fso.BuildPath(RootPath, "Duzen_" & Format$(Now, "yyyymmddhhnnss") & ".xlsx")
+    temporary = fso.BuildPath(RootPath, DosyaAdi("Duzen") & "_" & Format$(Now, "yyyymmddhhnnss") & ".xlsx")
     rollback = temporary & ".rollback": fso.CopyFile target, temporary, False
     Set book = Application.Workbooks.Open(temporary, UpdateLinks:=0, ReadOnly:=False)
-    Set src = book.Worksheets("Dosya ve Konum Ayarları"): Set keys = Dict(): Set seen = Dict()
+    Set src = AyarSayfasi(book, "Dosya ve Konum Ayarları"): Set keys = Dict(): Set seen = Dict()
     For r = 5 To src.Cells(src.Rows.Count, 1).End(xlUp).Row
-        If src.Cells(r, 1).Value2 <> "Dosyalar" Then keys(CStr(src.Cells(r, 1).Value2) & Sep & CStr(src.Cells(r, 2).Value2)) = r
+        If AyarTr("alan", src.Cells(r, 1).Value2) <> "Dosyalar" Then keys(CStr(src.Cells(r, 1).Value2) & Sep & CStr(src.Cells(r, 2).Value2)) = r
     Next r
     For r = 5 To CLng(ws.Range("J1").Value2)
         id = CStr(ws.Cells(r, 1).Value2) & Sep & CStr(ws.Cells(r, 2).Value2)
@@ -638,9 +646,9 @@ Public Sub DuzenKaydet()
     If ItemNames().Count = 0 Then Fail "Yeni düzende gider bulunamadı."
     WorkGate "Tablo düzeni doğrulandı"
     If SettingsSignature(target) <> signature Then Fail "Ayar işlem sırasında değişti."
-    backup = fso.BuildPath(originalRootPath, "Ayar_Yedekleri")
+    backup = fso.BuildPath(originalRootPath, DosyaAdi("Ayar_Yedekleri"))
     If Not fso.FolderExists(backup) Then fso.CreateFolder backup
-    backup = fso.BuildPath(backup, "Duzen_" & Format$(Now, "yyyymmddhhnnss") & ".xlsx")
+    backup = fso.BuildPath(backup, DosyaAdi("Duzen") & "_" & Format$(Now, "yyyymmddhhnnss") & ".xlsx")
     fso.CopyFile target, backup, False
     fso.MoveFile target, rollback: moved = True
     fso.MoveFile temporary, target: committed = True
@@ -713,6 +721,7 @@ Public Sub KaynakFarklari()
         If a <> "" And b <> "" And a <> b Then state = "Değişti"
         RowValues ws, i, Array(n, state, a, b): i = i + 1
     Next n
+    EkraniCevir ws
     Header ws.Range("A1:D1"): ws.Columns("A:D").AutoFit: ws.Activate: Exit Sub
 Bad:
     MsgBox T(Err.Description), vbExclamation
@@ -728,15 +737,15 @@ Public Sub KaynakHucresindenSec()
     If ActiveSheet.Name <> target.Name Then Fail "Tablo Düzeni sayfasında bir parametre satırı seçin."
     r = ActiveCell.Row
     If r < 5 Or r > CLng(target.Range("J1").Value2) Then Fail "Bir düzen parametresi satırı seçin."
-    section = CStr(target.Cells(r, 1).Value2): code = CStr(target.Cells(r, 2).Value2)
+    section = CStr(target.Cells(r, 1).Value2): code = AyarTr("kod", target.Cells(r, 2).Value2)
     If code = "tolerans" Then Fail "Toleransı doğrudan D sütununa yazın."
-    file = Application.GetOpenFilename("Excel (*.xlsx),*.xlsx", , "İlgili kaynak Excel dosyasını seçin")
+    file = Application.GetOpenFilename("Excel (*.xlsx),*.xlsx", , T("İlgili kaynak Excel dosyasını seçin"))
     If VarType(file) = vbBoolean Then Exit Sub
     WorkRunning = True: StopRequested = False
     security = Application.AutomationSecurity: Application.AutomationSecurity = 3
     Set wb = ReadBook(CStr(file))
     On Error Resume Next
-    Set picked = Application.InputBox(T("Kaynak sayfadan hücre veya aralığı seçin: " & section & " / " & code), T("Kaynak alanını işaretle"), Type:=8)
+    Set picked = Application.InputBox(T("Kaynak sayfadan hücre veya aralığı seçin: " & section & " / " & CStr(target.Cells(r, 2).Value2)), T("Kaynak alanını işaretle"), Type:=8)
     On Error GoTo Bad
     If Not picked Is Nothing Then
         If Not (picked.Parent.Parent Is wb) Then Fail "Seçimi açılan kaynak dosyasında yapın."
@@ -766,5 +775,5 @@ End Sub
 
 Public Sub DonemPanelineGit()
     If WorkRunning Then Exit Sub
-    ThisWorkbook.Worksheets("Kontrol Paneli").Activate
+    WorkspaceSheet("Kontrol Paneli").Activate
 End Sub

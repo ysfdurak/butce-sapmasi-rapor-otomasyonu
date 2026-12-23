@@ -7,7 +7,7 @@
 | Dosya | Görevi |
 | --- | --- |
 | [`powerquery/Butce_Rapor_Sablonu.xlsx`](../powerquery/Butce_Rapor_Sablonu.xlsx) | Raporlar ve panolar (formüllerle). Kontrol Paneli'ndeki seçimler değişince her şey anında güncellenir. |
-| [`powerquery/Butce_Rapor_Sablonu_EN.xlsx`](../powerquery/Butce_Rapor_Sablonu_EN.xlsx) | Aynı şablonun İngilizcesi (`python tools/pq_sablon.py --dil en`). Kurulum adımları aynıdır; sorguların yükleneceği **Veri**, **Açıklamalar** ve **Açıklama Onayı** sayfalarının adı, onay durumları (Bekliyor, Onaylandı…) ve kapsam seçimi "Tümü" bilerek Türkçe kalır: sorgular bunları adıyla okur. |
+| [`powerquery/Butce_Rapor_Sablonu_EN.xlsx`](../powerquery/Butce_Rapor_Sablonu_EN.xlsx) | Aynı şablonun İngilizcesi; hiçbir sayfası Türkçe değildir. **Yalnız İngilizce sorgularla** çalışır: [`Budget_Data.pq`](../powerquery/Budget_Data.pq) (Data sayfası) ve [`Budget_Explanations.pq`](../powerquery/Budget_Explanations.pq) (Explanation Approval sayfası). Üretim: `python tools/pq_sozluk.py`, `python tools/pq_sablon.py --dil en`. |
 | [`powerquery/Butce_Veri.pq`](../powerquery/Butce_Veri.pq) | Ana sorgu. Ayarlar, maliyet, kontrol ve endeks dosyalarını okur; şablonun **Veri** sayfasına tek tablo yükler. Müdürlük dosyası için yalnız o müdürlüğün verisini yükleyebilir. |
 | [`powerquery/Butce_Aciklama.pq`](../powerquery/Butce_Aciklama.pq) | Açıklama sorgusu. Müdürlüklerden dönen dosyalardaki açıklamaları **Açıklama Onayı** sayfasına toplar; onay durumunu ve işlem geçmişini korur. |
 
@@ -180,3 +180,14 @@ Elle kontrol: örnek verilerle Ekim 2026, Ocak–Ekim, Tümü: gerçekleşen **3
 | Yenileme çok uzun sürüyor | Maliyet klasöründe yalnız kapanış dosyaları olsun; eski yılların dosyalarını alt klasöre taşıyın (alt klasörler okunmaz). |
 
 Şablon sınırları: 2.000 açıklama satırı, 60 bölüm, Genel Özet'te 120 satır, Giderler'de 80 satır × 40 bölüm, 2.000 bölüm-kalem, 1.500 revizyon, 1.000 uyarı. Gerekirse `tools/pq_sablon.py` başındaki sabitler büyütülüp şablon yeniden üretilir.
+
+## English setup
+
+Open `Butce_Rapor_Sablonu_EN.xlsx` (every sheet is in English) and use the English queries:
+
+1. **Data › Get Data › From Other Sources › Blank Query**, then **Home › Advanced Editor**. Delete what is there and paste all of `Budget_Data.pq`.
+2. Set `SettingsFile` to the full path of your settings file. The English sample is `python/ornek_en/Settings.xlsx`.
+3. **Close & Load To… › Table**, existing worksheet, cell **A1 of the Data sheet**.
+4. Optional: paste `Budget_Explanations.pq` the same way and load it to **A1 of the Explanation Approval sheet**.
+
+Both language versions of the queries read English and Turkish settings and source files. Department and cost names are data and are never translated. Do not mix the templates and queries: the English template needs the English queries.

@@ -16,7 +16,9 @@ from datetime import date, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "python"))
+sys.path[:0] = [str(ROOT / "python"), str(ROOT / "tools")]
+import ayar_dili  # noqa: E402
+import pq_sozluk  # noqa: E402
 
 COLUMNS = ["Anahtar", "Müdürlük", "Bölüm", "Gider kodu", "Gider kalemi", "Açıklama", "Yazan", "Yazma tarihi",
            "Kapanış", "Aylar", "Gerçekleşen (dosyada)", "Bütçe (dosyada)", "Kaynak dosya", "Dosya tarihi",
@@ -60,12 +62,13 @@ def read_file(path, departments):
 
     book = load_workbook(path, data_only=True, read_only=True)
     try:
-        if "Açıklamalar" not in book.sheetnames:
+        sheet = next((n for n in book.sheetnames if pq_sozluk.DOSYA_TR.get(n, n) == "Açıklamalar"), None)
+        if sheet is None:
             raise ValueError("Açıklamalar sayfası yok; dosya rapor şablonundan hazırlanmamış")
-        rows = list(book["Açıklamalar"].iter_rows(values_only=True))
+        rows = list(book[sheet].iter_rows(values_only=True))
     finally:
         book.close()
-    header = [str(h) if h is not None else f"Column{i}" for i, h in enumerate(rows[0], 1)]
+    header = [pq_sozluk.DOSYA_TR.get(str(h), str(h)) if h is not None else f"Column{i}" for i, h in enumerate(rows[0], 1)]
     missing = [c for c in REQUIRED if c not in header]
     if missing:
         raise ValueError("Açıklamalar sayfasında sütun eksik: " + ", ".join(missing))
@@ -84,6 +87,7 @@ def read_file(path, departments):
         manager = None if dept is None else dept[1]
         file_manager = text(r.get("Dosya müdürlüğü"))
         item = text(r.get("Gider kalemi"))
+        item = pq_sozluk.DOSYA_TR.get(item, item)
         closing, months = text(r.get("Kapanış")), text(r.get("Aylar"))
         if dept is None:
             note = "Bölüm Ayarlar'da yok"
@@ -117,11 +121,12 @@ def departments_of(settings_path):
 
     book = load_workbook(settings_path, data_only=True, read_only=True)
     try:
-        rows = list(book["Bölüm Eşleştirme"].iter_rows(values_only=True))
+        rows = list(ayar_dili.sheet(book, "Bölüm Eşleştirme").iter_rows(values_only=True))
     finally:
         book.close()
-    start = next(i for i, r in enumerate(rows) if key(r[0]) == "maliyet sayfası / bölüm")
-    header = list(rows[start])
+    titles = {ayar_dili.plain(b): a for a, b in ayar_dili.HEADERS.items()}
+    start = next(i for i, r in enumerate(rows) if titles.get(ayar_dili.plain(r[0]), r[0]) == "Maliyet sayfası / bölüm")
+    header = [titles.get(ayar_dili.plain(h), h) for h in rows[start]]
     out = {}
     for r in rows[start + 1:]:
         if empty(r[0]):
@@ -247,3 +252,31 @@ if __name__ == "__main__":
     for r in build(ROOT / "python/ornek/Ayarlar.xlsx", sys.argv[1], user="Deneme", period="2026-10",
                    months="2026:1,2,3,4,5,6,7,8,9,10"):
         print(r["Anahtar"], r["Durum"], r["Okuma notu"], r["Son işlem"])
+
+
+# İngilizce sorguda (Budget_Explanations.pq) çevrilen sabit değerli sütunlar
+_FIXED = ("Anahtar", "Kaynak dosya", "Okuma notu", "Kaynakta", "Durum", "Son işlem", "İşlemi yapan", "İşlem geçmişi", "Kayıtlı durum")
+
+
+def _swap(value, words):
+    if not isinstance(value, str):
+        return value
+    for a, b in sorted(words.items(), key=lambda x: -len(x[0])):
+        if value == a or (len(a) > 6 and a in value) or (a.endswith("|") and value.startswith(a)):
+            value = value.replace(a, b)
+        else:  # işlem geçmişindeki durum adı: "zaman · kişi · Onaylandı · not"
+            value = value.replace(f" · {a}", f" · {b}")
+    return value
+
+
+def to_english(rows):
+    """build() satırlarını İngilizce sorgunun çıktısına çevirir."""
+    words = {**pq_sozluk.A_VALUES, "Müdürlük": "Division"}
+    return [{pq_sozluk.A_COLUMNS[c]: _swap(v, words) if c in _FIXED else v for c, v in r.items()} for r in rows]
+
+
+def to_turkish(rows):
+    """İngilizce tablonun satırlarını build(previous=…) girdisine çevirir."""
+    words = {v: k for k, v in {**pq_sozluk.A_VALUES, "Müdürlük": "Division"}.items()}
+    titles = {v: k for k, v in pq_sozluk.A_COLUMNS.items()}
+    return [{titles[c]: _swap(v, words) if titles[c] in _FIXED else v for c, v in r.items()} for r in rows]

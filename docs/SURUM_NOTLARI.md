@@ -4,6 +4,13 @@
 
 Gerçek Excel'de iki dilde yapılan denemenin (23 Aralık 2026) düzeltmeleri. Hesaplar değişmedi: Power Query şablonunda 81.951 sayı iki dilde birebir aynı, toplamlar beklenenle eşit.
 
+- **İngilizce kullanım baştan sona İngilizce (Python, Power Query, makro 5.11.1):** Rapor başlıkları İngilizceydi; ayar dosyası, örnek bölüm ve gider adları, makronun panel sayfaları ve şablonun bazı sayfaları Türkçe kalıyordu.
+  - **Örnek set:** `python/ornek_en` ve `makro/ornek_en` (Settings, Control, Index, costs…); sayılar Türkçe örnekle aynıdır. Üretim: `python tools/ornek_en.py`.
+  - **Ayar dosyası ve kaynaklar iki dilde okunur:** sayfa, sütun, kod ve kaynak başlıkları (Budget, Opex Total…). Var olan Türkçe dosyalar değişmeden çalışır. Bölüm ve gider adları veridir, çevrilmez.
+  - **Makro:** dil düğmesi panel sayfalarının adlarını ve etiketlerini de çevirir; örnek seçiliyse o dilin örneğine geçer. İngilizcede dosya ve klasör adları da İngilizcedir (Reports_, Division_).
+  - **Power Query:** İngilizce şablonun kendi sorguları var (`Budget_Data.pq`, `Budget_Explanations.pq`).
+  - **Düzeltilen hata:** İngilizce şablonda "Original budget" seçimi etkisizdi, güncel bütçeyi gösteriyordu; onaylı açıklamalar da rapora geçmiyordu.
+  - **Koruma:** `python/tests/test_ingilizce.py` (görünen her hücrede Türkçe arar, üç sürümün sözlüğü aynı mı), `tools/pq_dil.py --dogrula` (iki dilde her formül, seçimlerle), `tools/vba_araclari.py kontrol` (her panel metninin İngilizcesi var mı), PQTest'te İngilizce senaryolar.
 - **Grafiklerde ay adları ve tutarlar görünür (Python raporu, Power Query şablonu):** Gerçek Excel'de eksen yazıları hiç çıkmıyordu; LibreOffice gösterdiği için testte görünmüyordu. Şablonda önceki yıl çizgisi boş aylarda sıfıra inmiyor. **Koruma:** `python/tests/test_grafik_yerlesimi.py`.
 - **İngilizce Power Query şablonu pakette:** Belgede bağlantısı vardı ama dosya depoda ve pakette yoktu. Kalan Türkçe metinler ve ay adları çevrildi. **Koruma:** aynı test + `tools/pq_dil.py --dogrula`.
 - **Yönetici Özeti baştan çizildi (Python, Power Query, makro 5.10.6):** Sayfa iki sütunluk bir sayı listesiydi. Şimdi üstte sonucu söyleyen üç cümle, dört kart ve etiketli üç grafik (aylara göre gider, bütçeden en çok ayrılan bölümler, gider grupları) var; kalem tabloları ve tam tutarlı göstergeler altta. Bütün göstergeler yerinde, değer artık D sütununda. Power Query şablonunda kalem tablosu tek ve en altta, çünkü satır sayısı seçimle değişir. **Koruma:** `test_analiz.py` grafik verisinin toplamını göstergeyle karşılaştırır.

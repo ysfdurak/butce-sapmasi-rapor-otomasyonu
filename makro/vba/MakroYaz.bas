@@ -423,19 +423,19 @@ Public Sub SaveReports()
     Set fso = CreateObject("Scripting.FileSystemObject")
     If Not fso.FolderExists(OutputPath) Then Fail "Çıktı klasörü yok; panelden klasör seçin."
     stamp = Format$(Now, "yyyymmdd_hhnnss")
-    final = fso.BuildPath(OutputPath, "Raporlar_" & stamp)
+    final = fso.BuildPath(OutputPath, DosyaAdi("Raporlar") & "_" & stamp)
     Do While fso.FolderExists(final)
-        suffix = suffix + 1: final = fso.BuildPath(OutputPath, "Raporlar_" & stamp & "_" & suffix)
+        suffix = suffix + 1: final = fso.BuildPath(OutputPath, DosyaAdi("Raporlar") & "_" & stamp & "_" & suffix)
     Loop
-    stage = final & "_HAZIRLANIYOR": fso.CreateFolder stage
+    stage = final & DosyaAdi("_HAZIRLANIYOR"): fso.CreateFolder stage
     On Error GoTo Bad
     Set scope = DeptScope(): Set mgrs = Managers(scope)
-    monthId = Replace(Replace(Signature(), "aylar:", ""), ",", "-")
-    WriteOneReport fso.BuildPath(stage, "Direktorluk_Genel_" & ReportYear & "_Aylar_" & monthId & ".xlsx"), scope, True
+    monthId = Replace(AyListesi(Signature()), ",", "-")
+    WriteOneReport fso.BuildPath(stage, DosyaAdi("Direktorluk_Genel") & "_" & ReportYear & "_" & DosyaAdi("Aylar") & "_" & monthId & ".xlsx"), scope, True
     For Each manager In mgrs.Keys
         WorkGate "Müdürlük raporu: " & CStr(manager)
         i = i + 1: Set scope = DeptScope(CStr(manager))
-        WriteOneReport fso.BuildPath(stage, "Mudurluk_" & Format$(i, "00") & "_" & CleanName(CStr(manager)) & "_" & ReportYear & "_Aylar_" & monthId & ".xlsx"), scope, False
+        WriteOneReport fso.BuildPath(stage, DosyaAdi("Mudurluk") & "_" & Format$(i, "00") & "_" & CleanName(CStr(manager)) & "_" & ReportYear & "_" & DosyaAdi("Aylar") & "_" & monthId & ".xlsx"), scope, False
     Next manager
     WorkGate "Tamamlanan raporlar yayımlanıyor"
     fso.MoveFolder stage, final: RunPath = final

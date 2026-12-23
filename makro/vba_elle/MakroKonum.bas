@@ -89,7 +89,7 @@ Public Function CostLayout(ByVal ws As Worksheet) As Object
     g = Grid(ws, nRows, nCols)
     For r = 1 To nRows - 1
         For c = 1 To nCols
-            If K(g(r, c)) = "butce" Then
+            If Etiket(g(r, c)) = "butce" Then
                 If IsMonthCell(g(r + 1, c)) Then
                     If markerRow = 0 Then
                         markerRow = r: markerCol = c
@@ -118,7 +118,7 @@ Public Function CostLayout(ByVal ws As Worksheet) As Object
     If nameCol = 0 Then found("neden") = "tarihlerin solunda gider adý sütunu yok": Exit Function
     found("gider_sutunu") = nameCol
     For x = header + 1 To header + 59
-        label = K(Safe(g, x, nameCol, nRows, nCols))
+        label = Etiket(Safe(g, x, nameCol, nRows, nCols))
         If InStr(label, "islem aded") > 0 Then countRow = x: Exit For
     Next x
     If countRow = 0 Then found("neden") = """Ýþlem Adedi"" satýrý yok": Exit Function
@@ -158,7 +158,7 @@ Public Function ControlLayout(ByVal ws As Worksheet) As Object
     Next c
     For r = header + 2 To nRows
         For c = 1 To nCols
-            If K(g(r, c)) = "opex toplami" Then
+            If Etiket(g(r, c)) = "opex toplami" Then
                 If labelCol <> c Then labels = labels + 1
                 labelCol = c
             End If
@@ -173,7 +173,7 @@ Public Function IndexLayout(ByVal ws As Worksheet) As Object
     g = Grid(ws, nRows, nCols)
     For r = 1 To nRows
         For c = 1 To nCols - 1
-            If K(g(r, c)) = "bolum adi" Or K(g(r, c)) = "bolum gider endeksi" Then
+            If Etiket(g(r, c)) = "bolum adi" Or Etiket(g(r, c)) = "bolum gider endeksi" Then
                 If IsDateCell(g(r, c + 1)) Then hits = hits + 1: corner = CellRef(c, r)
             End If
         Next c
@@ -185,9 +185,9 @@ Public Function Describe(ByVal found As Object, Optional ByVal only As Object = 
     Dim k2 As Variant
     For Each k2 In found.Keys
         If only Is Nothing Then
-            Describe = Describe & IIf(Describe = "", "", ", ") & k2 & " = " & found(k2)
+            Describe = Describe & IIf(Describe = "", "", ", ") & AyarYaz(CStr(k2)) & " = " & found(k2)
         ElseIf only.Exists(k2) Then
-            Describe = Describe & IIf(Describe = "", "", ", ") & k2 & " = " & found(k2)
+            Describe = Describe & IIf(Describe = "", "", ", ") & AyarYaz(CStr(k2)) & " = " & found(k2)
         End If
     Next k2
 End Function
@@ -262,7 +262,7 @@ Public Sub KonumTamamla()
             End If
         End If
         For Each code In Array("tarih_baslangici", "butce_etiketi", "islem_adedi_satiri", "ilk_gider_satiri")
-            If Not Has("Maliyet", CStr(code)) Then lacking = lacking & IIf(lacking = "", "", ", ") & "Maliyet > " & code
+            If Not Has("Maliyet", CStr(code)) Then lacking = lacking & IIf(lacking = "", "", ", ") & AyarYaz("Maliyet") & " > " & AyarYaz(CStr(code))
         Next code
         If Not Has("Maliyet", "gider_sutunu") And Has("Maliyet", "tarih_baslangici") Then
             Cfg("Maliyet" & Sep & "gider_sutunu") = ColumnOf(CStr(Cfg("Maliyet|tarih_baslangici"))) - 1
@@ -285,7 +285,7 @@ Public Sub KonumTamamla()
             End If
         End If
         For Each code In Array("ciro_baslangici", "butce_ciro_baslangici", "etiket_sutunu")
-            If Not Has("Kontrol", CStr(code)) Then lacking = lacking & IIf(lacking = "", "", ", ") & "Kontrol > " & code
+            If Not Has("Kontrol", CStr(code)) Then lacking = lacking & IIf(lacking = "", "", ", ") & AyarYaz("Kontrol") & " > " & AyarYaz(CStr(code))
         Next code
     End If
     If Not Has("Endeks", "baslik_satiri") And Not Has("Endeks", "endeks_araligi") And Not Has("Endeks", "ilk_veri_satiri") Then
@@ -302,10 +302,10 @@ Public Sub KonumTamamla()
             Set added = Fill("Endeks", Array("endeks_araligi"), found)
             If added.Count > 0 Then AutoLayout.Add Array("Endeks", CreateObject("Scripting.FileSystemObject").GetFileName(path), Describe(added))
         End If
-        If Not Has("Endeks", "endeks_araligi") Then lacking = lacking & IIf(lacking = "", "", ", ") & "Endeks > endeks_araligi"
+        If Not Has("Endeks", "endeks_araligi") Then lacking = lacking & IIf(lacking = "", "", ", ") & AyarYaz("Endeks") & " > " & AyarYaz("endeks_araligi")
     End If
     If lacking <> "" Then
-        If costNote <> "" And InStr(lacking, "Maliyet >") > 0 Then lacking = lacking & " (" & costNote & ")"
+        If costNote <> "" And InStr(lacking, AyarYaz("Maliyet") & " >") > 0 Then lacking = lacking & " (" & costNote & ")"
         Fail "Konum dosyadan bulunamadý; Ayarlar > Dosya ve Konum Ayarlarý'na girin: " & lacking
     End If
 End Sub
@@ -315,7 +315,7 @@ Public Sub KonumUyarilari()
     Dim note As Variant
     If AutoLayout Is Nothing Then Exit Sub
     For Each note In AutoLayout
-        Warn "", CStr(note(1)), "Konum otomatik bulundu (" & note(0) & "): " & note(2)
+        Warn "", CStr(note(1)), "Konum otomatik bulundu (" & AyarYaz(CStr(note(0))) & "): " & note(2)
     Next note
 End Sub
 

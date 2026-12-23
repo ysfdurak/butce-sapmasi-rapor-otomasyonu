@@ -49,8 +49,9 @@ def leftovers(book, skip=()):
         look(ws.title, ws.title)
         for row in ws.iter_rows():
             for c in row:
-                if isinstance(c.value, str) and c.value.startswith("="):
-                    for part in re.findall(r'"((?:[^"]|"")*)"', c.value):
+                formula = getattr(c.value, "text", c.value)  # dizi formülü nesnedir
+                if isinstance(formula, str) and formula.startswith("="):
+                    for part in re.findall(r'"((?:[^"]|"")*)"', formula):
                         look(f"{ws.title}!{c.coordinate}", part)
                 else:
                     look(f"{ws.title}!{c.coordinate}", c.value)
@@ -181,6 +182,56 @@ class EnglishEndToEnd(unittest.TestCase):
             self.assertEqual(len({ayar_dili.plain(v) for v in table.values()}), len(table))
         self.assertEqual(ayar_dili.label("DEPARTMENT COST INDEX"), "bölüm gider endeksi")
         self.assertEqual([butce.month(m) for m in ("January", "Mar", "may", "DEC")], [1, 3, 5, 12])
+
+
+class SameVocabularyEverywhere(unittest.TestCase):
+    """Ayar dosyasının İngilizce adları üç sürümde aynı olmalı: python/ayar_dili.py, makro (AyarSozlugu), Power Query."""
+
+    def pairs(self, text, name):
+        line = re.search(rf"^    {name} = \{{(.*)\}},$", text, re.M)[1]
+        return dict(re.findall(r'\{"([^"]*)", "([^"]*)"\}', line))
+
+    def test_power_query_lists(self):
+        text = (ROOT.parent / "powerquery" / "Butce_Veri.pq").read_text(encoding="utf-8")
+        for name, table in (("SayfaIng", ayar_dili.SHEETS), ("AlanIng", ayar_dili.AREAS), ("KodIng", ayar_dili.CODES),
+                            ("BaslikIng", ayar_dili.HEADERS), ("DegerIng", ayar_dili.VALUES)):
+            self.assertEqual(self.pairs(text, name), {en: tr for tr, en in table.items()}, name)
+        self.assertEqual(self.pairs(text, "IsaretIng"), ayar_dili.LABELS)
+        self.assertIn("AyIng = {" + ", ".join(f'"{m.lower()}"' for m in ayar_dili.MONTHS) + "}", text)
+
+    def test_english_queries_are_current(self):
+        import pq_sozluk
+
+        for tr, en in pq_sozluk.FILES.items():
+            text = (ROOT.parent / "powerquery" / en).read_text(encoding="utf-8")
+            self.assertEqual(text, pq_sozluk.build(tr), f"python tools/pq_sozluk.py ({en})")
+            comments = [x for x in text.splitlines() if "//" in x]
+            self.assertFalse([x for x in comments if LETTERS.search(x.split("//", 1)[1])], en)
+
+    def test_macro_dictionary(self):
+        import vba_araclari
+
+        module = (ROOT.parent / "makro" / "vba" / "MakroDilSozluk.bas").read_text(encoding="utf-8")
+        settings, _ = vba_araclari.settings_entries()
+        for k, v in settings.items():
+            self.assertIn(f"d({vba_araclari.vba_literal(k)}) = {vba_araclari.vba_literal(v)}", module)
+
+    def test_names_in_the_samples_are_not_dictionary_words(self):
+        """Bölüm ve gider adları panelde ve raporda çevrilmemeli; dil düğmesi onları değiştirirse eşleştirme bozulur."""
+        import vba_araclari
+
+        entries, _ = vba_araclari.dictionary_entries()
+        back = {}
+        for tr, en in entries.items():
+            back.setdefault(en, tr)
+        import pq_veri
+
+        columns = [pq_veri.COLUMNS.index(c) for c in ("Direktörlük", "Müdürlük", "Bölüm", "Ad", "Grup")]
+        for path in (TR, EN):
+            names = {r[c] for r in pq_veri.build(path) if r[1] in ("Bolum", "Kalem") for c in columns if r[c]}
+            self.assertGreater(len(names), 30)
+            self.assertEqual([t for t in names if vba_araclari.cevir(t, entries, panel=True) != t], [], path.name)
+            self.assertEqual([t for t in names if vba_araclari.cevir(t, back, back=True, panel=True) != t], [], path.name)
 
 
 if __name__ == "__main__":

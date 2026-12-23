@@ -239,7 +239,7 @@ def _sablon(s, d):
     return out
 
 
-def cevir(s, d, depth=0):
+def cevir(s, d, depth=0, back=False, panel=False):
     """makro/vba/MakroDil.bas › Cevir'in birebir Python karşılığı (ileri yön). Kontrol ve testler kullanır;
     VBA tarafı değişince burası da aynı sırayla değişmeli."""
     if not s.strip() or depth > 4:
@@ -247,31 +247,36 @@ def cevir(s, d, depth=0):
     if s in d:
         return d[s]
     if "\n" in s:
-        return "\n".join(cevir(p, d, depth + 1) for p in s.replace("\r", "").split("\n"))
+        return "\n".join(cevir(p, d, depth + 1, back, panel) for p in s.replace("\r", "").split("\n"))
     found = _sablon(s, d)
     if found:
         return found
-    if len(s) > 8 and s.endswith(" toplamı"):
+    if not back and not panel and len(s) > 8 and s.endswith(" toplamı"):
         return cevir(s[:-8], d, depth + 1) + " total"
+    if back and not panel and len(s) > 6 and s.endswith(" total"):
+        return cevir(s[:-6], d, depth + 1, True) + " toplamı"
+    prefix, suffix = "Ayardaki konum bu sayfada tutmadı; konum otomatik bulundu (", "Kaynak düzeni değiştiyse Ayarlar'ı güncelleyin veya konum satırlarını silin."
+    if not back and s.startswith(prefix):
+        return d[prefix] + s[len(prefix):].replace(suffix, d[suffix])
     p = s.find(": ")
     if p > 0 and s[:p] in d:
-        return d[s[:p]] + ": " + cevir(s[p + 2:], d, depth + 1)
+        return d[s[:p]] + ": " + cevir(s[p + 2:], d, depth + 1, back, panel)
     if s[-1:] in ".:":
-        inner = cevir(s[:-1], d, depth + 1)
+        inner = cevir(s[:-1], d, depth + 1, back, panel)
         if inner != s[:-1]:
             return inner + s[-1]
     for sep in (" · ", " | ", " / "):
         if sep in s:
-            return sep.join(cevir(p, d, depth + 1) for p in s.split(sep))
+            return sep.join(cevir(p, d, depth + 1, back, panel) for p in s.split(sep))
     if ". " in s:
         parts = s.split(". ")
-        parts = [cevir(p + ".", d, depth + 1) for p in parts[:-1]] + [cevir(parts[-1], d, depth + 1)]
+        parts = [cevir(p + ".", d, depth + 1, back, panel) for p in parts[:-1]] + [cevir(parts[-1], d, depth + 1, back, panel)]
         out = parts[0]
         for part in parts[1:]:
             out += (" " if out.endswith(".") else ". ") + part
         return out
     if p > 0:
-        return cevir(s[:p], d, depth + 1) + ": " + cevir(s[p + 2:], d, depth + 1)
+        return cevir(s[:p], d, depth + 1, back, panel) + ": " + cevir(s[p + 2:], d, depth + 1, back, panel)
     return s
 
 
@@ -328,6 +333,101 @@ def fail_message_checks(texts):
     return problems
 
 
+# Panel sayfalarına yazılan metinlerin çevrilmeyen (veri ya da iki dilde aynı) olanları.
+SCREEN_ALLOW = {"TL", "BM", ""}
+SCREEN_MODULES = ("MakroMerkez", "MakroAyarlar", "MakroPanel", "MakroYorum", "MakroKonum", "MakroVeri", "MakroHesap")
+
+
+def _arguments(text):
+    """Üst düzey virgüllerle ayrılmış VBA bağımsız değişkenleri."""
+    out, buf, depth, quoted = [], "", 0, False
+    for ch in text:
+        if ch == '"':
+            quoted = not quoted
+        if not quoted and ch in "()":
+            depth += 1 if ch == "(" else -1
+            if depth < 0:
+                break
+        if ch == "," and depth == 0 and not quoted:
+            out.append(buf)
+            buf = ""
+        else:
+            buf += ch
+    return out + [buf]
+
+
+def screen_texts(texts):
+    """Panel sayfalarına ve uyarılara yazılan metinler: RowValues dizileri, .Value2 = "…", Warn iletileri. Değişken yerine 7."""
+    found = []
+    for name in SCREEN_MODULES:
+        for number, line in enumerate(texts[name].splitlines(), 1):
+            code = line if not line.lstrip().startswith("'") else ""
+            expressions = []
+            for m in re.finditer(r"RowValues \w+, [\w +]+, Array\(", code):
+                expressions += _arguments(code[m.end():])
+            for m in re.finditer(r'(?:\.Value2 =|Warn [^,]*,[^,]*,|\bstate =|changedText =)\s*(.+)', code):
+                before = code[:m.start()]
+                if m[0].startswith(".Value2") and re.search(r"\b(?:If|And|Or|While)\b(?!.*\bThen\b)", before):
+                    continue  # karşılaştırma, yazma değil
+                expressions.append(re.split(r'(?<=[")])\s*(?::(?!=)| Else )(?=(?:[^"]*"[^"]*")*[^"]*$)', m[1])[0])
+            for e in expressions:
+                e = e.strip()
+                inner = re.fullmatch(r"(?:T|IIf)\((.*)\)", e)
+                parts = _arguments(inner[1]) if inner and e.startswith("IIf") else [inner[1] if inner else e]
+                for part in parts:
+                    part = re.sub(r"ChrW\((\d+)\)", lambda m: '"' + chr(int(m[1])) + '"', part)
+                    if re.search(r'Opt\(|Format\$\(|\("file"\)|\.xlsx"|^"maliyet"', part.strip()):
+                        continue  # ayar değeri, zaman ya da dosya adı
+                    if " Or Changed(" in part:
+                        continue  # koşul
+                    part = part.replace('CStr(IIf(IsNull(row(6)), "Eksik", row(6)))', "fark")
+                    pieces = _concat_parts(part.strip())
+                    if not any(kind == "lit" and re.search(r"[^\W\d_]{2}", v) for kind, v in pieces) or re.search(r'[<>=]\s*"', part):
+                        continue
+                    if any(kind == "expr" and "(" in v and '"' in v for kind, v in pieces) and len(pieces) == 1:
+                        continue
+                    found.append((f"{name}:{number}", "".join(v if kind == "lit" else "\n" if v in ("vbLf", "vbCrLf") else "7" for kind, v in pieces)))
+    return found
+
+
+def template_text_checks():
+    """Kontrol_Sablonu.xlsx'teki sabit etiketlerin İngilizcesi de sözlükte olmalı (panel sayfaları bu dosyadan gelir)."""
+    sys.path.insert(0, str(ROOT / "python"))
+    from bootstrap import dependencies
+
+    dependencies()
+    from openpyxl import load_workbook
+
+    entries, _ = dictionary_entries()
+    problems = []
+    for ws in load_workbook(ROOT / "makro" / "Kontrol_Sablonu.xlsx").worksheets:
+        for row in ws.iter_rows():
+            for c in row:
+                if isinstance(c.value, str) and not re.search(r"\.xlsx$|^[.]$|^maliyet$", c.value):
+                    english = cevir(c.value, entries)
+                    if english == c.value or set(english) & _TURKCE:
+                        problems.append(f"Kontrol_Sablonu.xlsx {ws.title}!{c.coordinate}: İngilizcesi yok: {c.value!r} → {english!r}")
+    return problems
+
+
+def screen_text_checks(texts):
+    """Panel sayfaları dil düğmesiyle çevrilir: her metnin İngilizcesi sözlükte olmalı ve Türkçesine geri dönmeli."""
+    entries, _ = dictionary_entries()
+    back = {}
+    for tr, en in entries.items():
+        back.setdefault(en, tr)
+    problems = []
+    for where, text in screen_texts(texts):
+        english = cevir(text, entries, panel=True)
+        if text in SCREEN_ALLOW:
+            continue
+        if english == text or set(english) & _TURKCE:
+            problems.append(f"{where}: panel metninin İngilizcesi yok: {text!r} → {english!r}")
+        elif cevir(cevir(english, back, back=True, panel=True), entries, panel=True) != english:
+            problems.append(f"{where}: İngilizcesinden Türkçeye dönmüyor: {text!r} → {english!r} → {cevir(english, back, back=True)!r}")
+    return problems
+
+
 def modules():
     return sorted(SOURCE.glob("*.bas"))
 
@@ -365,7 +465,35 @@ def dictionary_entries():
             continue
         tr, en = line.split("\t")
         entries[tr] = en
-    return entries, dict(rapor_dili.SHEETS)
+    return entries, {**rapor_dili.SHEETS, **PANEL_SHEETS}
+
+
+# Makronun kendi sayfaları (gizli kayıt sayfaları hariç): dil düğmesi adlarını da çevirir.
+PANEL_SHEETS = {
+    "Kontrol Paneli": "Control Panel", "Kaynak Önizleme": "Source Preview", "Test Sonuçları": "Test Results",
+    "Çalışma Merkezi": "Work Center", "Kayıtlı Görünümler": "Saved Views", "Çalıştırma Geçmişi": "Run History",
+    "Eşleştirme Kaydı": "Mapping Record", "Eşleştirme İncelemesi": "Mapping Review", "Hesap İzleme": "Calculation Trace",
+    "Tablo Düzeni": "Table Layout", "Kaynak Değişiklikleri": "Source Changes", "Yorum İnceleme": "Comment Review",
+}
+
+
+def settings_entries():
+    """Ayar dosyası ve kaynakların İngilizce adları (python/ayar_dili.py): anahtar "tur|K(İngilizce)" → Türkçesi."""
+    sys.path.insert(0, str(ROOT / "python"))
+    import ayar_dili
+
+    out = {}
+    for kind, table in (("sayfa", ayar_dili.SHEETS), ("alan", ayar_dili.AREAS), ("kod", ayar_dili.CODES), ("secenek", ayar_dili.VALUES)):
+        out.update({f"{kind}|{k_key(en)}": tr for tr, en in table.items()})
+    out.update({f"etiket|{k_key(en)}": k_key(tr) for en, tr in ayar_dili.LABELS.items()})
+    back = {tr: en for table in (ayar_dili.AREAS, ayar_dili.CODES) for tr, en in table.items()}
+    return out, back
+
+
+def k_key(text):
+    """MakroOrtak.K: Türkçe harfler sadeleşir, küçük harf."""
+    text = text.strip().replace("İ", "i").replace("I", "ı").lower()
+    return text.translate(str.maketrans("ışğüöç", "isguoc"))
 
 
 def dictionary_module():
@@ -390,6 +518,12 @@ def dictionary_module():
         lines += ["", f"Private Sub Parca{n + 1}(ByVal d As Object)"]
         lines += [f"    d({vba_literal(tr)}) = {vba_literal(en)}" for tr, en in chunk]
         lines.append("End Sub")
+    settings, back = settings_entries()
+    lines += ["", "' İngilizce ayar dosyası ve kaynak başlıkları (python/ayar_dili.py): MakroDil.AyarTr, Etiket, AyarYaz.",
+              "Public Sub AyarSozlugu(ByVal d As Object, ByVal geri As Object)"]
+    lines += [f"    d({vba_literal(k)}) = {vba_literal(v)}" for k, v in settings.items()]
+    lines += [f"    geri({vba_literal(k)}) = {vba_literal(v)}" for k, v in back.items()]
+    lines.append("End Sub")
     return "\n".join(lines) + "\n"
 
 
@@ -478,6 +612,8 @@ def check():
         problems.append("makro/vba/MakroDilSozluk.bas güncel değil: python tools/vba_araclari.py uret")
     problems += project_checks()
     problems += fail_message_checks({p.stem: p.read_text(encoding="utf-8") for p in modules()})
+    problems += screen_text_checks({p.stem: p.read_text(encoding="utf-8") for p in modules()})
+    problems += template_text_checks()
     problems += version_checks()
     installer = INSTALLER.read_text(encoding="utf-8")
     if "MAKRO_SURUM" not in installer or "SurumOku" not in installer:

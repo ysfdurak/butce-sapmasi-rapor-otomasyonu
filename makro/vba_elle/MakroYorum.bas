@@ -26,7 +26,7 @@ Private Sub LogMemo(ByVal dept As String, ByVal code As String, ByVal action As 
 End Sub
 
 Private Function MemoDataset() As String
-    MemoDataset = AbsPath(CStr(ThisWorkbook.Worksheets("Kontrol Paneli").Range("D7").Value2), ThisWorkbook.Path)
+    MemoDataset = AbsPath(CStr(WorkspaceSheet("Kontrol Paneli").Range("D7").Value2), ThisWorkbook.Path)
 End Function
 
 Private Function PrevClose() As String
@@ -92,7 +92,7 @@ Public Sub YorumGetir()
     MemoContext
     Set store = MemoStore(): Set existing = CurrentRows(store): Set candidates = Dict(): Set ambiguous = Dict(): Set names = ItemNames()
     For r = 2 To store.Cells(store.Rows.Count, 1).End(xlUp).Row
-        If store.Cells(r, 1).Value2 = MemoDataset() And store.Cells(r, 2).Value2 = PrevClose() And (store.Cells(r, 10).Value2 = "Onaylý" Or store.Cells(r, 10).Value2 = "Bu dönem") Then
+        If store.Cells(r, 1).Value2 = MemoDataset() And store.Cells(r, 2).Value2 = PrevClose() And (Ayni(store.Cells(r, 10).Value2, "Onaylý") Or Ayni(store.Cells(r, 10).Value2, "Bu dönem")) Then
             dept = CanonicalDept(CStr(store.Cells(r, 4).Value2)): code = CStr(store.Cells(r, 5).Value2): id = MemoKey(dept, code)
             If candidates.Exists(id) Then
                 If store.Cells(r, 3).Value2 = Signature() Then
@@ -139,7 +139,7 @@ Private Sub ImportMemoFiles(ByVal current As Boolean)
     If WorkRunning Then Exit Sub
     security = Application.AutomationSecurity
     If MemoDirty() Then MsgBox T("Önce düzenlenen taslaklarý kaydedin veya onaylayýn."), vbInformation: Exit Sub
-    files = Application.GetOpenFilename("Excel raporu (*.xlsx),*.xlsx", , IIf(current, "Bu dönemin açýklamalý müdürlük dosyalarý", "Bir önceki kapanýþýn açýklamalý müdürlük dosyalarý"), MultiSelect:=True)
+    files = Application.GetOpenFilename(T("Excel raporu (*.xlsx),*.xlsx"), , T(IIf(current, "Bu dönemin açýklamalý müdürlük dosyalarý", "Bir önceki kapanýþýn açýklamalý müdürlük dosyalarý")), MultiSelect:=True)
     If VarType(files) = vbBoolean Then Exit Sub
     WorkRunning = True: StopRequested = False: Application.AutomationSecurity = 3
     On Error GoTo Bad
@@ -169,7 +169,7 @@ Private Sub ImportMemoFiles(ByVal current As Boolean)
                     r = rows(item)
                     If src.Cells(r, noteCols(dept)).HasFormula Or IsError(src.Cells(r, noteCols(dept)).Value2) Then Fail "Açýklama sabit metin olmalý."
                     text = Trim$(CStr(src.Cells(r, noteCols(dept)).Value2))
-                    sourcePending = (InStr(text, "[Kontrol bekliyor") = 1)
+                    sourcePending = (InStr(text, "[Kontrol bekliyor") = 1 Or InStr(text, "[Awaiting review") = 1)
                     If sourcePending And InStr(text, vbLf) > 0 Then text = Mid$(text, InStr(text, vbLf) + 1)
                     If text <> "" Then
                         If Depts.Exists(mapped) And names.Exists(item) Then
@@ -257,7 +257,7 @@ Public Sub YorumListele()
     Set store = MemoStore(): Set records = CurrentRows(store): Set ws = WorkspaceSheet("Yorum Ýnceleme"): Set names = ItemNames()
     ws.Cells.Clear
     ws.Range("A1").Value2 = "Önceki ayýn yorumlarý | Toplu inceleme"
-    ws.Range("A2").Value2 = P(CloseYear, CloseMonth) & " | " & Signature() & ". A sütununa Evet yazýn. G sütununu doðrudan düzenleyin; seçileni topluca onaylayýn. Mevcut bu dönem yorumlarý korunur."
+    ws.Range("A2").Value2 = P(CloseYear, CloseMonth) & " | " & Signature() & vbLf & "A sütununa Evet yazýn. G sütununu doðrudan düzenleyin; seçileni topluca onaylayýn. Mevcut bu dönem yorumlarý korunur."
     ws.Range("B3:M4").Merge: ws.Range("B3:M4").NumberFormat = "@": ws.Range("B3").Value2 = "": ws.Range("B3:M4").Interior.Color = RGB(255, 246, 222)
     ws.Range("A3").Value2 = "Ortak metin:"
     AddWorkButton ws, "Önceki dosyalarý seç", "YorumDosyadanGetir", "A6"
@@ -283,8 +283,8 @@ Public Sub YorumListele()
             RowValues ws, out, Array("", meta(1), meta(0), CLng(code), names(code), store.Cells(r, 8).Value2, store.Cells(r, 9).Value2, store.Cells(r, 6).Value2, store.Cells(r, 7).Value2, store.Cells(r, 10).Value2, changedText, a, b, CStr(id), MemoToken(store, r, a, b), store.Cells(r, 9).Value2)
             ws.Cells(out, 6).NumberFormat = "@": ws.Cells(out, 7).NumberFormat = "@"
             ws.Cells(out, 6).Font.Color = RGB(113, 129, 142)
-            If store.Cells(r, 10).Value2 = "Bekliyor" Then ws.Cells(out, 7).Font.Color = RGB(190, 48, 58)
-            If store.Cells(r, 10).Value2 = "Bu dönem" Then ws.Range(ws.Cells(out, 1), ws.Cells(out, 13)).Interior.Color = RGB(239, 242, 243)
+            If Ayni(store.Cells(r, 10).Value2, "Bekliyor") Then ws.Cells(out, 7).Font.Color = RGB(190, 48, 58)
+            If Ayni(store.Cells(r, 10).Value2, "Bu dönem") Then ws.Range(ws.Cells(out, 1), ws.Cells(out, 13)).Interior.Color = RGB(239, 242, 243)
             out = out + 1
         End If
     Next id
@@ -297,6 +297,8 @@ Public Sub YorumListele()
     ws.Columns("J:K").ColumnWidth = 25: ws.Columns("L:M").ColumnWidth = 20
     ws.Range("L11:M" & Application.Max(11, out)).NumberFormat = MoneyFmt
     ws.Range("A10:M" & Application.Max(11, out)).WrapText = True: ws.Rows("10:" & Application.Max(11, out)).AutoFit
+    ' Yorum metni (F, G) ve gizli sütunlar (N:U) veridir, çevrilmez
+    EkraniCevir ws, "A:E,H:M"
     ws.Rows("6:8").RowHeight = 27
     ws.Range("A2:M2").WrapText = True: ws.Rows(2).RowHeight = 40
     buttonActions = Array("YorumDosyadanGetir", "YorumGorunurSec", "YorumOnayla", "YorumGecersiz", "YorumTaslakKaydet", "YorumOrtakMetin", "YorumBekleyenGoster", "YorumHepsiniGoster")
@@ -322,7 +324,7 @@ Public Sub YorumGorunurSec()
     If WorkRunning Then Exit Sub
     Set ws = WorkspaceSheet("Yorum Ýnceleme")
     For r = ReviewStart To ws.Cells(ws.Rows.Count, 4).End(xlUp).Row
-        If Not ws.Rows(r).Hidden And ws.Cells(r, 10).Value2 <> "Bu dönem" Then ws.Cells(r, 1).Value2 = "Evet"
+        If Not ws.Rows(r).Hidden And Not Ayni(ws.Cells(r, 10).Value2, "Bu dönem") Then ws.Cells(r, 1).Value2 = T("Evet")
     Next r
 End Sub
 
@@ -331,7 +333,7 @@ Public Sub YorumBekleyenGoster()
     If WorkRunning Then Exit Sub
     Set ws = WorkspaceSheet("Yorum Ýnceleme")
     For r = ReviewStart To ws.Cells(ws.Rows.Count, 4).End(xlUp).Row
-        ws.Rows(r).Hidden = (ws.Cells(r, 10).Value2 <> "Bekliyor")
+        ws.Rows(r).Hidden = (Not Ayni(ws.Cells(r, 10).Value2, "Bekliyor"))
         ws.Cells(r, 1).Value2 = ""
     Next r
 End Sub
@@ -347,7 +349,7 @@ Public Sub YorumOrtakMetin()
     Set ws = WorkspaceSheet("Yorum Ýnceleme"): text = CStr(ws.Range("B3").Value2)
     If Trim$(text) = "" Then MsgBox T("B3 alanýna ortak metni yazýn."), vbInformation: Exit Sub
     For r = ReviewStart To ws.Cells(ws.Rows.Count, 4).End(xlUp).Row
-        If Not ws.Rows(r).Hidden And K(ws.Cells(r, 1).Value2) = "evet" And ws.Cells(r, 10).Value2 <> "Bu dönem" Then
+        If Not ws.Rows(r).Hidden And EvetMi(ws.Cells(r, 1).Value2) And Not Ayni(ws.Cells(r, 10).Value2, "Bu dönem") Then
             ws.Cells(r, 7).NumberFormat = "@": ws.Cells(r, 7).Value2 = text
             ws.Cells(r, 7).Font.Color = RGB(190, 48, 58)
         End If
@@ -375,11 +377,11 @@ Private Sub ApplyMemos(ByVal action As String)
     Set ws = WorkspaceSheet("Yorum Ýnceleme"): Set store = MemoStore(): Set records = CurrentRows(store): Set staged = Dict()
     If ws.Range("U1").Value2 <> SettingsPath Or ws.Range("U2").Value2 <> SettingsSignature(SettingsPath) Or ws.Range("U3").Value2 <> P(CloseYear, CloseMonth) Or ws.Range("U4").Value2 <> Signature() Then Fail "Dönem, ay seçimi veya ayar deðiþti. Listeyi yenileyin; hiçbir yorum deðiþtirilmedi."
     For r = ReviewStart To ws.Cells(ws.Rows.Count, 4).End(xlUp).Row
-        If (action = "Bekliyor" And ws.Cells(r, 7).Value2 <> ws.Cells(r, 16).Value2) Or (action <> "Bekliyor" And Not ws.Rows(r).Hidden And K(ws.Cells(r, 1).Value2) = "evet") Then
+        If (action = "Bekliyor" And ws.Cells(r, 7).Value2 <> ws.Cells(r, 16).Value2) Or (action <> "Bekliyor" And Not ws.Rows(r).Hidden And EvetMi(ws.Cells(r, 1).Value2)) Then
             id = CStr(ws.Cells(r, 14).Value2)
             If Not records.Exists(id) Or staged.Exists(id) Then Fail "Yorum kimliði geçersiz; listeyi yenileyin."
             target = records(id)
-            If store.Cells(target, 10).Value2 = "Bu dönem" Then Fail "Mevcut bu dönem açýklamasý korunuyor."
+            If Ayni(store.Cells(target, 10).Value2, "Bu dönem") Then Fail "Mevcut bu dönem açýklamasý korunuyor."
             a = MemoAmount(CStr(store.Cells(target, 4).Value2), CStr(store.Cells(target, 5).Value2), "A")
             b = MemoAmount(CStr(store.Cells(target, 4).Value2), CStr(store.Cells(target, 5).Value2), "B")
             If MemoToken(store, target, a, b) <> CStr(ws.Cells(r, 15).Value2) Then Fail "Yorum veya tutarlar deðiþti. Listeyi yenileyin; hiçbir yorum deðiþtirilmedi."
@@ -387,7 +389,7 @@ Private Sub ApplyMemos(ByVal action As String)
             text = CStr(ws.Cells(r, 7).Value2)
             If Len(text) > 32000 Then Fail "Açýklama en çok 32.000 karakter olmalý."
             If action = "Onaylý" And (Trim$(text) = "" Or IsNull(a) Or IsNull(b)) Then Fail "Boþ açýklama veya eksik tutar onaylanamaz."
-            If action = "Bekliyor" And store.Cells(target, 10).Value2 = "Onaylý" Then Fail "Onaylý metni düzenleyip yeniden onaylayýn."
+            If action = "Bekliyor" And Ayni(store.Cells(target, 10).Value2, "Onaylý") Then Fail "Onaylý metni düzenleyip yeniden onaylayýn."
             staged.Add id, Array(target, text, a, b)
         End If
     Next r
@@ -411,7 +413,7 @@ Private Sub ApplyMemos(ByVal action As String)
     For r = ReviewStart To ws.Cells(ws.Rows.Count, 4).End(xlUp).Row
         id = CStr(ws.Cells(r, 14).Value2)
         If staged.Exists(id) Then
-            entry = staged(id): target = entry(0): ws.Cells(r, 10).Value2 = action
+            entry = staged(id): target = entry(0): ws.Cells(r, 10).Value2 = T(action)
             ws.Cells(r, 15).Value2 = MemoToken(store, target, entry(2), entry(3)): ws.Cells(r, 16).Value2 = entry(1): ws.Cells(r, 1).Value2 = ""
             If action = "Bekliyor" Then ws.Cells(r, 7).Font.Color = RGB(190, 48, 58) Else ws.Cells(r, 7).Font.Color = RGB(35, 55, 70)
         End If
@@ -443,7 +445,7 @@ Public Sub WriteMemoReport(ByVal wb As Workbook, ByVal scope As Object, ByVal ge
             id = MemoKey(CStr(dept), CStr(code))
             If records.Exists(id) Then
                 r = records(id)
-                If store.Cells(r, 10).Value2 <> "Geçersiz" And Trim$(CStr(store.Cells(r, 9).Value2)) <> "" Then hasComment = True
+                If Not Ayni(store.Cells(r, 10).Value2, "Geçersiz") And Trim$(CStr(store.Cells(r, 9).Value2)) <> "" Then hasComment = True
             End If
         Next code
     Next dept
@@ -509,7 +511,7 @@ End Sub
 Private Function MemoDirty() As Boolean
     Dim ws As Worksheet, r As Long
     On Error Resume Next
-    Set ws = ThisWorkbook.Worksheets("Yorum Ýnceleme")
+    Set ws = WorkspaceSheet("Yorum Ýnceleme")
     On Error GoTo 0
     If ws Is Nothing Then Exit Function
     For r = ReviewStart To ws.Cells(ws.Rows.Count, 4).End(xlUp).Row

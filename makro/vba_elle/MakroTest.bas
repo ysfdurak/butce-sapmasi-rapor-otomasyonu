@@ -115,6 +115,12 @@ Public Sub SentetikTest()
     CalculateUnits
     Expect "Eksik + deðer", Plus(Null, 10), Null
     Expect "Sýfýra bölme", Divide(10, 0), Null
+    Expect "Ýngilizce ay adý", FilenamePeriod("Costs 2026 February.xlsx"), "2026-02"
+    Expect "Ýngilizce kaynak baþlýðý", Etiket("Opex Total"), "opex toplami"
+    Expect "Ýngilizce ayar kodu", AyarTr("kod", "cost_folder"), "maliyet_klasoru"
+    AyarIngilizce = True
+    Expect "Ýngilizce yazýlmýþ tutar", TextNumber("(1,234.56)"), CDec(-1234.56)
+    AyarIngilizce = False
     Expect "Dosya adý Þubat", FilenamePeriod("2026 Þubat - bölüm x.xlsx"), "2026-02"
     Expect "Dosya adý ters", FilenamePeriod("Ekim 2026 - Dosya 1.xlsx"), "2026-10"
     Expect "Tekrarlý dosya dönemi", FilenamePeriod("2026 Þubat 2025 Mart.xlsx"), ""
@@ -202,9 +208,9 @@ Public Sub SentetikTest()
     If failures = "" Then
         text = T(CStr(passed) & " kontrol geçti. Rapor oluþtur ile dosya üretimini ve Excel görünümünü ayrýca kontrol edin.")
     Else
-        text = T(CStr(passed) & " kontrol geçti; baþarýsýz kontroller:") & failures
+        text = T(CStr(passed) & " kontrol geçti; baþarýsýz kontroller:") & T(failures)
     End If
-    Set ws = ThisWorkbook.Worksheets("Test Sonuçlarý")
+    Set ws = WorkspaceSheet("Test Sonuçlarý")
     ws.Range("A1").Value2 = T("Windows Excel sentetik hesap testi")
     ws.Range("A2").Value = Now: ws.Range("A2").NumberFormat = "dd.mm.yyyy hh:mm"
     ws.Range("A4").Value2 = text: ws.Range("A4").WrapText = True

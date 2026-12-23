@@ -616,7 +616,7 @@ def build_kalem(wb):
         ws[f"AQ{r}"] = f'=IF(OR(AM{r}="",AN{r}=""),"",SUMPRODUCT(ISNUMBER({gb})*ISNUMBER({pb})*(ABS({gb}-{pb})>{TOLERANS})))'
         ws[f"AR{r}"] = f'=IF(AND(ISNUMBER(AO{r}),ISNUMBER(AP{r})),AO{r}-AP{r},"")'
         ws[f"AS{r}"] = f'=IF(AND(I{r}=1,N(AQ{r})>0),COUNTIFS($I$2:I{r},1,$AQ$2:AQ{r},">0"),"")'
-        ws[f"AA{r}"] = (f'=IF(AE{r}<>"",AE{r},IF(OR(AB{r}="",LEFT(AD{r},6)<>"Güncel"),"",'
+        ws[f"AA{r}"] = (f'=IF(AE{r}<>"",AE{r},IF(OR(AB{r}="",LEFT(AD{r},LEN("Güncel"))<>"Güncel"),"",'
                         f'IF(AC{r}="Onaylandı",INDEX({ONAY}!$F:$F,AB{r})&"",IF(AC{r}="Bekliyor","[Onay bekliyor] "&INDEX({ONAY}!$F:$F,AB{r}),""))))')
     ws.sheet_state = "hidden"
 
@@ -919,7 +919,7 @@ def build_onemli(wb):
         for col, src in zip("ABCDEFGHIJ", ["D", "C", "E", "F", "G", "K", "L", "O", "P", "X"]):
             ws[f"{col}{r}"] = f'=IF({k}="","",INDEX({krng(src)},{k}))'
         ws[f"K{r}"] = (f'=IF({k}="","",IF(INDEX({krng("AA")},{k})="","Açıklama gerekli",'
-                       f'IF(LEFT(INDEX({krng("AA")},{k}),15)="[Onay bekliyor]","Onay bekliyor","Açıklandı")))')
+                       f'IF(LEFT(INDEX({krng("AA")},{k}),LEN("[Onay bekliyor]"))="[Onay bekliyor]","Onay bekliyor","Açıklandı")))')
     ws["N1"] = "Önemlilik eşiği"
     ws["N1"].font = BOLD
     ws["N2"] = f'="≥ "&FIXED({ESIK},0)&" TL ve ≥ %"&{ORAN}*100&" (tutar ve oran birlikte)"'
@@ -1271,7 +1271,7 @@ def build_onay(wb):
     A, C, D, I, J, K, Lc, O, Pc = (OC[n] for n in ("Anahtar", "Bölüm", "Gider kodu", "Kapanış", "Aylar",
                                                     "Gerçekleşen (dosyada)", "Bütçe (dosyada)", "Okuma notu", "Kaynakta"))
     for r in range(2, MAXO + 2):
-        ws[f"X{r}"] = (f'=IF(OR(${A}{r}="",LEFT(${A}{r},6)="Dosya|"),"",'
+        ws[f"X{r}"] = (f'=IF(OR(${A}{r}="",LEFT(${A}{r},LEN("Dosya|"))="Dosya|"),"",'
                        f'IFERROR(MATCH(${C}{r}&"|"&${D}{r},{krng("H")},0),""))')
         ws[f"Y{r}"] = f'=IF(X{r}="","",INDEX({krng("K")},X{r}))'
         ws[f"Z{r}"] = f'=IF(X{r}="","",INDEX({krng("L")},X{r}))'
@@ -1284,8 +1284,8 @@ def build_onay(wb):
                         f'IF({changed},"Tutar değişti","Güncel")))))))')
     fmt(ws, "YZ", 2, MAXO + 1, MONEY)
     last = MAXO + 1
-    ws.conditional_formatting.add(f"AA2:AA{last}", FormulaRule(formula=['LEFT(AA2,6)="Güncel"'], fill=PatternFill("solid", bgColor="C6EFCE")))
-    ws.conditional_formatting.add(f"AA2:AA{last}", FormulaRule(formula=['AND(AA2<>"",LEFT(AA2,6)<>"Güncel")'], fill=PatternFill("solid", bgColor="FFEB9C")))
+    ws.conditional_formatting.add(f"AA2:AA{last}", FormulaRule(formula=['LEFT(AA2,LEN("Güncel"))="Güncel"'], fill=PatternFill("solid", bgColor="C6EFCE")))
+    ws.conditional_formatting.add(f"AA2:AA{last}", FormulaRule(formula=['AND(AA2<>"",LEFT(AA2,LEN("Güncel"))<>"Güncel")'], fill=PatternFill("solid", bgColor="FFEB9C")))
     dv = DataValidation(type="list", formula1='"' + ",".join(DURUMLAR) + '"', allow_blank=True)
     ws.add_data_validation(dv)
     dv.add(f"{OC['Durum']}2:{OC['Durum']}{last}")
@@ -1903,7 +1903,13 @@ if __name__ == "__main__":
     if args.ornek:
         from pq_veri import build as veri
 
-        dil(build(veri(ROOT / "python" / "ornek" / "Ayarlar.xlsx"))).save(args.ornek)
+        if args.dil == "en":
+            from pq_sozluk import table_to_english
+
+            rows = table_to_english(COLUMNS, veri(ROOT / "python" / "ornek_en" / "Settings.xlsx"))[1]
+        else:
+            rows = veri(ROOT / "python" / "ornek" / "Ayarlar.xlsx")
+        dil(build(rows)).save(args.ornek)
         print("örnek:", args.ornek)
     else:
         name = "Butce_Rapor_Sablonu_EN.xlsx" if args.dil == "en" else "Butce_Rapor_Sablonu.xlsx"

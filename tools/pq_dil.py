@@ -3,12 +3,9 @@
 Şablon Türkçe üretilir, sonra burada çevrilir (python/rapor_dili.py ile aynı yol: sayfa adı değişince formül, veri
 doğrulama, koşullu biçim ve grafik başvuruları da yeni adla yazılır).
 
-Çevrilmeyenler, çünkü sorgular ve formüller bunları metniyle arar:
-* "Veri", "Açıklamalar" ve "Açıklama Onayı" sayfalarının adı ve tablo başlıkları: Butce_Veri ve Butce_Aciklama sorguları
-  bu adlarla yükler ve okur (müdürlükten dönen dosyadaki "Açıklamalar" sayfası dahil);
-* gizli yardımcı sayfalar (_H, _Liste, _Bolum…): anahtar ve eşleştirme sütunları;
-* onay durumları (Bekliyor, Onaylandı…) ve kapsam seçimi "Tümü": sorgu ve liste kaynakları Türkçedir;
-* formül içindeki sabit metinler, yalnız aşağıdaki LITERALS listesinde olanlar dışında (anahtarlar "Girdi|1" gibi).
+Hiçbir sayfa Türkçe kalmaz: sorgunun yüklediği tabloların sütunları, satır türleri, onay durumları ve gizli yardımcı
+sayfaların anahtarları da çevrilir. İngilizce şablon İngilizce sorgularla (Budget_Data.pq, Budget_Explanations.pq) çalışır;
+iki taraf da aynı sözlükten gelir (tools/pq_sozluk.py). Yalnız defter adları (Kullanici, Rapor_Donemi…) koddur, kalır.
 Doğrulama: örnek veriyle TR ve EN şablon LibreOffice'te yeniden hesaplanır, sonuçlar karşılaştırılır
 (tools/pq_dil.py --dogrula).
 """
@@ -23,15 +20,20 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 import rapor_dili  # noqa: E402
 
+sys.path.insert(0, str(ROOT / "tools"))
+import pq_sozluk  # noqa: E402
+
 try:
     import openpyxl  # noqa: F401
 except ImportError:  # tek başına çalıştırıldığında paketteki wheels'ten yükle (CI'da pip kurulumu yok)
     from bootstrap import dependencies
     dependencies()
 
-KEEP_SHEETS = {"Veri", "Açıklamalar", "Açıklama Onayı"}
 SHEETS = {
-    **{k: v for k, v in rapor_dili.SHEETS.items() if k not in KEEP_SHEETS},
+    **rapor_dili.SHEETS,
+    "Veri": "Data",
+    "Açıklamalar": "Explanations",
+    "Açıklama Onayı": "Explanation Approval",
     "Kontrol Paneli": "Control Panel",
     "Kalem Ayrıntısı": "Line Detail",
     "Veri Kontrolü": "Data Check",
@@ -39,7 +41,6 @@ SHEETS = {
     "Uyarılar": "Warnings",
     "Dağıtım": "Distribution",
 }
-PROTECT = {"Tümü", "Bekliyor", "Onaylandı", "Reddedildi", "Bu döneme aktar"}
 
 LABELS = {
     "Bütçe sapması raporu · Kontrol Paneli": "Budget variance report · Control Panel",
@@ -61,7 +62,7 @@ LABELS = {
     "Empty = closing year. If an earlier year is chosen, there is no budget comparison.",
     "Kapsam": "Scope",
     "Tümü = direktörlük raporu; bir müdürlük seçilirse o müdürlüğün raporu.":
-    "Tümü (all) = directorate report; choosing a division gives that division's report.",
+    "All = directorate report; choosing a division gives that division's report.",
     "Karşılaştırma bütçesi": "Comparison budget",
     "Güncel: kapanış dosyasındaki bütçe. İlk: yılın ilk kapanış dosyasındaki bütçe (revizyonlardan önce).":
     "Current: the budget in the closing file. Original: the budget in the year's first closing file (before revisions).",
@@ -75,15 +76,15 @@ LABELS = {
     "Elle seçim ({n})": "Manual selection ({n})",
     "Uygulanan": "Applied",
     "Önemlilik tutarı (TL)": "Materiality amount (TL)",
-    "Boş = Ayarlar.xlsx (Rapor › onemlilik_tutari) veya {n}.": "Empty = Ayarlar.xlsx (Rapor › onemlilik_tutari) or {n}.",
+    "Boş = Ayarlar.xlsx (Rapor › onemlilik_tutari) veya {n}.": "Empty = Settings.xlsx (Report › materiality_amount) or {n}.",
     "Önemlilik oranı": "Materiality rate",
     "Boş = Ayarlar.xlsx veya %{n}. Tutar VE oran birlikte aşılmalı.":
-    "Empty = Ayarlar.xlsx or {n}%. Amount AND rate must both be exceeded.",
+    "Empty = Settings.xlsx or {n}%. Amount AND rate must both be exceeded.",
     "Özet kalem sayısı": "Summary line count",
     "Yönetici Özeti'nde gösterilecek en büyük aleyhte/lehte kalem sayısı (en çok {n}).":
     "Number of largest unfavourable/favourable lines shown on the Executive Summary (at most {n}).",
     "Onaylayan (adınız)": "Approver (your name)",
-    "Açıklama Onayı'nda yaptığınız işlemler bu adla kaydedilir.": "Your actions on Açıklama Onayı are recorded with this name.",
+    "Açıklama Onayı'nda yaptığınız işlemler bu adla kaydedilir.": "Your actions on Explanation Approval are recorded with this name.",
     "Veri satırı": "Data rows",
     "Açıklaması eksik önemli sapma": "Material variances without explanation",
     "Doğrulanamayan kontrol": "Unverified checks",
@@ -99,7 +100,7 @@ LABELS = {
     "Department, division and directorate totals; previous year, budget, OPEX / revenue",
     "Giderler": "Expenses",
     "Gider grupları ve kalemleri × bölümler; açıklamalar Açıklamalar sayfasından":
-    "Cost groups and lines × departments; explanations from the Açıklamalar sheet",
+    "Cost groups and lines × departments; explanations from the Explanations sheet",
     "Birim Maliyet": "Unit Cost",
     "İşlem başına maliyet, endekslenmiş önceki yıl, reel iyileşme ve ağırlıklar":
     "Cost per transaction, indexed previous year, real improvement and weights",
@@ -115,7 +116,7 @@ LABELS = {
     "Açıklama girişi: müdürlük dosyasında müdürlük, ana raporda finans yazar":
     "Explanation entry: the division writes in the division file, finance in the main report",
     "Müdürlüklerden dönen açıklamalar (Butce_Aciklama sorgusu), onay ve işlem geçmişi":
-    "Explanations returned by divisions (Butce_Aciklama query), approval and action history",
+    "Explanations returned by divisions (Budget_Explanations query), approval and action history",
     "Dağıtım": "Distribution",
     "Müdürlük dosyalarını hazırlama listesi": "Checklist for preparing division files",
     "Girdi Kaydı": "Input Log",
@@ -128,14 +129,14 @@ LABELS = {
     "Rows and lines whose budget changed since the previous month's closing file",
     "Aylık sapma trendi ve üst üste aleyhte giden kalemler": "Monthly variance trend and lines unfavourable in a row",
     "Butce_Veri sorgusunun yükleme yeri (A{n}). Elle bir şey yazmayın: tablonun yanındaki hücre formülleri kaydırır":
-    "Load destination of the Butce_Veri query (A{n}). Do not type here: cells next to the table shift the formulas",
+    "Load destination of the Budget_Data query (A{n}). Do not type here: cells next to the table shift the formulas",
     "Filtreleri B{n}:B{n} açılır listelerinden seçin. Kapsam ve aylar Kontrol Paneli'nden gelir. Eksik aylık tutarlar {n} "
     "sayılır; kesin toplamlar Genel Özet'tedir.":
     "Choose the filters from the drop-down lists in B{n}:B{n}. Scope and months come from the Control Panel. Missing "
     "monthly amounts count as {n}; exact totals are on the General Summary.",
     "Seçili ayların şirket cirosu": "Company revenue for the selected months",
     "Kırmızı: bütçe aşıldı · Yeşil: bütçe altında. Açıklamalar 'Açıklamalar' sayfasından gelir.":
-    "Red: over budget · Green: under budget. Explanations come from the 'Açıklamalar' sheet.",
+    "Red: over budget · Green: under budget. Explanations come from the 'Explanations' sheet.",
     "Önceki yıl toplam gider (TL)": "Previous year total cost (TL)",
     "Önceki yıl işlem adedi": "Previous year transactions",
     "Önceki yıl birim maliyet (TL/işlem)": "Previous year unit cost (TL/transaction)",
@@ -153,7 +154,7 @@ LABELS = {
     "Choose a cost line and, if you like, a department. Scope, report year and months come from the Control Panel. "
     "Volume effect = (actual count − budget count) × line budget unit cost; unit cost effect = actual − line budget unit "
     "cost × actual count. The two add up to the variance.",
-    '"Tümü" ya da kapsamdaki bir bölüm': '"Tümü" (all) or a department in scope',
+    '"Tümü" ya da kapsamdaki bir bölüm': '"All" or a department in scope',
     "Güncel: kapanış dosyasındaki bütçe. İlk: bölümün yıl içindeki ilk kapanış dosyasındaki bütçe. Gerçekleşenin kaynağı "
     "bölüm tablosundaki dosyadır (kapanış dosyası).":
     "Current: the budget in the closing file. Original: the budget in the department's first closing file of the year. "
@@ -170,7 +171,7 @@ LABELS = {
     "Kaynak dosyadaki hücre adresi Python sürümünde gösterilir; Power Query çıktısı dosya adını ve aylık değerleri taşır. "
     "Açıklama: Açıklamalar sayfası, aynı bölüm ve gider kodu.":
     "The cell address in the source file is shown in the Python version; the Power Query output carries the file name and "
-    "monthly values. Explanation: Açıklamalar sheet, same department and cost code.",
+    "monthly values. Explanation: Explanations sheet, same department and cost code.",
     "Ay boşsa bütçe verisi eksiktir; yıl toplamı yalnız {n} ay doluysa hesaplanır. Kapsam: Kontrol Paneli.":
     "An empty month means budget data is missing; the year total is calculated only when all {n} months are filled. "
     "Scope: Control Panel.",
@@ -187,13 +188,13 @@ LABELS = {
     "{n}. Bu raporu Dosya › Farklı Kaydet ile aşağıdaki önerilen adla kaydedin.":
     "{n}. Save this report with File › Save As under the suggested name below.",
     "{n}. Yeni dosyada Veri › Sorgular ve Bağlantılar › Butce_Veri › sağ tık › Düzenle › Gelişmiş Düzenleyici.":
-    "{n}. In the new file: Data › Queries & Connections › Butce_Veri › right-click › Edit › Advanced Editor.",
+    "{n}. In the new file: Data › Queries & Connections › Budget_Data › right-click › Edit › Advanced Editor.",
     "{n}. MudurlukDosyasi satırına aşağıdaki değeri yazın › Bitti › Kapat ve Yükle. Kaydedip müdürlüğe gönderin.":
-    "{n}. Type the value below in the MudurlukDosyasi line › Done › Close & Load. Save it and send it to the division.",
+    "{n}. Type the value below in the DivisionFile line › Done › Close & Load. Save it and send it to the division.",
     "{n}. Müdürlük açıklamaları dosyadaki Açıklamalar sayfasına yazar ve dosyayı geri gönderir.":
-    "{n}. The division writes the explanations on the file's Açıklamalar sheet and sends the file back.",
+    "{n}. The division writes the explanations on the file's Explanations sheet and sends the file back.",
     "{n}. Dönen dosyaları açıklama klasörüne koyun; ana raporda Tümünü Yenile › Açıklama Onayı sayfasında onaylayın.":
-    "{n}. Put the returned files in the explanation folder; in the main report, Refresh All › approve on the Açıklama Onayı sheet.",
+    "{n}. Put the returned files in the explanation folder; in the main report, Refresh All › approve on the Explanation Approval sheet.",
     "Önerilen dosya adı": "Suggested file name",
     "Sorgudaki satır": "Line in the query",
     "Bölüm sayısı": "Departments",
@@ -289,8 +290,8 @@ LITERALS = {
     "Önceki ay kapanış dosyası okunamadı (Girdi Kaydı).": "The previous month's closing file could not be read (Input Log).",
     "Bütçe değişmedi": "Budget unchanged",
     "Değişen kalem yok": "No changed lines",
-    "Boş = Ayarlar (trend_aylik_esik) veya önemlilik tutarı / 12. Şu an: ": "Empty = Settings (trend_aylik_esik) or materiality amount / 12. Now: ",
-    "Boş = Ayarlar (trend_en_az_ay) veya 3. Şu an: ": "Empty = Settings (trend_en_az_ay) or 3. Now: ",
+    "Boş = Ayarlar (trend_aylik_esik) veya önemlilik tutarı / 12. Şu an: ": "Empty = Settings (trend_monthly_threshold) or materiality amount / 12. Now: ",
+    "Boş = Ayarlar (trend_en_az_ay) veya 3. Şu an: ": "Empty = Settings (trend_min_months) or 3. Now: ",
     " ay; kapanış ayında biten seri sayılır.": " months; runs ending in the closing month count.",
     "Seçili yıl bütçe yılı değil; trend hesaplanmadı.": "The selected year is not the budget year; the trend was not calculated.",
     "Seri yok": "No runs",
@@ -314,26 +315,56 @@ LITERALS = {
     ": Birleşik bölüm kontrolü direktörlük raporunda yer alır": ": The merged department check is in the directorate report",
     " bütçesi bu kapanış dosyasında yok. Bütçe karşılaştırması boş bırakıldı.": " budget is not in this closing file. The budget comparison was left empty.",
     "Seçilen dönem için şirket cirosu eksik": "Company revenue missing for the selected period",
+    "Tümü": "All",
+    " TL": " TL",
+    "Gider": "Cost",
+    "MudurlukDosyasi = ": "DivisionFile = ",
+    "Ardışık dosya eksik.*": "Consecutive file missing.*",
+    "Yalnız bütçesi değişen satırlar. Önceki ay dosyası olmayan bölüm karşılaştırılmaz.":
+        "Only rows whose budget changed. A department without a previous-month file is not compared.",
+    "İlk bütçe: bölümün bu yıl okunan ilk kapanış dosyasındaki bütçe. Klasörde Ocak dosyası yoksa ilk bulunan ay alınır "
+    "(Girdi Kaydı).":
+        "Original budget: the budget in the department's first closing file read this year. If there is no January file in the "
+        "folder, the first month found is used (Input Log).",
+    "Onaylandı": pq_sozluk.STATUS["Onaylandı"],
+    "Bekliyor": pq_sozluk.STATUS["Bekliyor"],
+    "Hızlı": "Fast",
+    **{k: v for (block, _), values in pq_sozluk.VALUES.items() if block in ("Duzen", "Satir") for k, v in values.items()},
 }
 
 
 NOTES = [
-    ("Açıklamalar", "O1", "Type the department and cost code, then the explanation in column D. The Expenses and Material Variances "
-     "sheets of this file read it from here. Explanations written in a division file are collected by the Butce_Aciklama query of "
-     "the main report when the file is sent back. The hidden columns I–M fill in by themselves. Column headings stay in Turkish "
-     "because the query reads them: Bölüm = department, Gider kodu = cost code, Gider kalemi = cost line, Açıklama = explanation, "
-     "Yazan = written by, Tarih = date, Durum = status."),
-    ("Açıklamalar", "O3", "Material variances awaiting explanation"),
-    ("Açıklama Onayı", "AC1", "The Butce_Aciklama query loads into cell A1 of this sheet. You fill in the Durum (status, yellow) and Onay "
-     "notu (approval note) columns; Refresh All keeps them and adds each action to the history with your name from the Control Panel. "
-     "The report shows only explanations whose Durum is Onaylandı (approved) and Kontrol is Güncel (current). Bekliyor = waiting, "
-     "Reddedildi = rejected, Bu döneme aktar = carry the previous close's explanation to this close as approved. Do not change the "
-     "saved status column."),
+    ("Explanations", "O1", "Type the department and cost code, then the explanation in column D. The Expenses and Material Variances "
+     "sheets of this file read it from here. Explanations written in a division file are collected by the Budget_Explanations "
+     "query of the main report when the file is sent back. The hidden columns I–M fill in by themselves."),
+    ("Explanations", "O3", "Material variances awaiting explanation"),
+    ("Explanation Approval", "AC1", "The Budget_Explanations query loads into cell A1 of this sheet. You fill in the Status (yellow) and "
+     "Approval note columns; Refresh All keeps them and adds each action to the history with your name from the Control Panel. The "
+     "report shows only Approved explanations whose Check is Current (Waiting: [Awaiting approval]). Carry to this period: takes the "
+     "previous close's explanation to this close as approved. Do not change the Saved status column."),
 ]
+
+# Formülün metin olarak aradığı anahtarlar: "Gider|", "Ayar|tolerans", "Girdi|12", "Kapanis"
+_KEY = re.compile(r"(\w+)(\|.*)?")
+
+
+def _literal(text):
+    if text in LITERALS:
+        return LITERALS[text]
+    if text in ("Dosya|",):
+        return pq_sozluk.A_VALUES[text]
+    m = _KEY.fullmatch(text)
+    if m and m[1] in pq_sozluk.TABLES and (m[2] or m[1] in ("Kapanis", "Kimlik", "OncekiToplam")):
+        return pq_sozluk.key(text)
+    return pq_sozluk.COLUMNS.get(text, text) if text in ("Müdürlük", "Direktörlük", "Bölüm") else text
+
+
+# Sayfa listesindeki adlar ve gizli sütun başlığı
+EXACT = {**SHEETS, "kalem satırı": "line row"}
 
 
 def _label(text):
-    if not isinstance(text, str) or text in PROTECT:
+    if not isinstance(text, str):
         return text
     if text in LABELS:
         return LABELS[text]
@@ -341,21 +372,25 @@ def _label(text):
     if key in LABELS:
         nums = iter(re.findall(r"\d{4}-\d{2}(?:-\d{2})?|[-+−]?\d(?:[\d.,]*\d)?", text))
         return re.sub(r"\{n\}", lambda m: next(nums), LABELS[key])
+    if text in EXACT:
+        return EXACT[text]
+    if text in pq_sozluk.STATUS:
+        return pq_sozluk.STATUS[text]
     return rapor_dili.tr(text)
 
 
 def to_english(wb):
     renames = {ws.title: SHEETS[ws.title] for ws in wb.worksheets if ws.title in SHEETS}
-    keep = set(KEEP_SHEETS)
+    data = "Data"
 
     def cell_ok(ws):
-        return not ws.title.startswith("_") and ws.title not in keep
+        return ws.title != data  # sorgu tablosu: satırları pq_sozluk.table_to_english çevirir
 
     rapor_dili.apply(
         wb,
         renames,
         convert=_label,
-        literal=lambda s: LITERALS.get(s, s),
+        literal=_literal,
         cells=cell_ok,
     )
     rapor_dili.english_formats(wb)
@@ -363,7 +398,18 @@ def to_english(wb):
         for cell in row:
             if isinstance(cell.value, str) and cell.value.startswith("=") and '"%"&FIXED(' in cell.value:
                 cell.value = re.sub(r'"%"&(FIXED\(ABS\(.+?\)\*100,\d\))', r'\1&"%"', cell.value)
-    # Türkçe kalan sayfalardaki açıklama notları (sorgu bunları okumaz) ve ekranda görünen ay adları
+    for sheet, columns in ((data, pq_sozluk.COLUMNS), ("Explanation Approval", pq_sozluk.A_COLUMNS)):
+        for cell in wb[sheet][1]:
+            if cell.value in columns:
+                cell.value = columns[cell.value]
+    # Tanımlı adların formülleri de sabit metin ve sayfa adı taşır (ButceAraligi: ilk/güncel bütçe seçimi).
+    for name in wb.defined_names.values():
+        name.attr_text = rapor_dili._literals(rapor_dili._rename_refs(name.attr_text, renames), _literal)
+    # Ayarlar'daki varsayılan bütçe: sorgu "Original budget" / "Current budget" yazar (Türkçede "İlk" ile başlar).
+    choice = wb["Control Panel"]["C7"]
+    assert '="i"' in choice.value and '="İ"' in choice.value, choice.value
+    choice.value = choice.value.replace('="i"', '="O"').replace('="İ"', '="O"')
+    # Uzun açıklama notları ve ekranda görünen ay adları
     for sheet, address, text in NOTES:
         wb[sheet][address] = text
     for cell in wb["_H"][19]:
@@ -372,59 +418,76 @@ def to_english(wb):
     return wb
 
 
+SCENARIOS = [
+    # (Türkçe seçimler, İngilizce seçimler): Kontrol Paneli hücresi → değer
+    ("varsayılan", {}, {}),
+    ("ilk bütçe · bir müdürlük · kapanış ayı",
+     {"C7": "İlk bütçe (yıl başı)", "C6": "Depolama", "C8": "Yalnız kapanış ayı"},
+     {"C7": "Original budget (start of year)", "C6": "Storage", "C8": "Closing month only"}),
+]
+
+
+# Dile göre doğal olarak değişenler: endeks satırlarının Data'daki sırası (ada göre sıralı) ve girdi dosyalarının boyutu.
+LANGUAGE_DEPENDENT = re.compile(r"(?:_Bolum![UV]|Girdi Kaydı!D)\d+$")
+
+
 def verify(tr_path, en_path):
-    """LibreOffice'te iki şablonu yeniden hesaplar; formül sonuçlarını karşılaştırır. Fark sayısını döndürür."""
-    import shutil
+    """Aynı örnek verinin Türkçe ve İngilizce şablonunu LibreOffice'te hesaplar; her formülün sonucunu karşılaştırır.
+
+    Sayılar aynı olmalı, metin olan yerde metin, boş olan yerde boş çıkmalı ve İngilizce kitapta Türkçe metin kalmamalı.
+    Seçimler de denenir: listedeki bir seçenek çevrilip formüldeki karşılığı çevrilmezse seçim etkisiz kalır (23 Aralık 2026:
+    İngilizce şablonda "Original budget" seçimi tanımlı ad çevrilmediği için güncel bütçeyi gösteriyordu).
+    """
     import subprocess
     import tempfile
 
     from openpyxl import load_workbook
 
+    sys.path.insert(0, str(ROOT / "python" / "tests"))
+    from test_ingilizce import leftovers
+
+    differences, checked, totals = [], 0, []
+    source = load_workbook(tr_path)
+    formulas = [(ws.title, c.coordinate) for ws in source.worksheets for row in ws.iter_rows() for c in row
+                if isinstance(c.value, str) and c.value.startswith("=")]
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
-        for name, src in (("TR.xlsx", tr_path), ("EN.xlsx", en_path)):
-            shutil.copy(src, tmp / name)
+        for i, (_, tr, en) in enumerate(SCENARIOS):
+            for name, path, panel, picks in (("TR", tr_path, "Kontrol Paneli", tr), ("EN", en_path, "Control Panel", en)):
+                book = load_workbook(path)
+                for address, value in picks.items():
+                    book[panel][address] = value
+                book.save(tmp / f"{name}{i}.xlsx")
         subprocess.run(
-            ["soffice", "--headless", "--calc", "--convert-to", "xlsx:Calc MS Excel 2007 XML", "--outdir",
-             str(tmp / "out"), str(tmp / "TR.xlsx"), str(tmp / "EN.xlsx")],
+            ["soffice", "--headless", "--calc", "--convert-to", "xlsx:Calc MS Excel 2007 XML", "--outdir", str(tmp / "out"),
+             *map(str, sorted(tmp.glob("*.xlsx")))],
             check=True, capture_output=True, timeout=900,
         )
-        source = load_workbook(tr_path)
-        tr_vals = load_workbook(tmp / "out" / "TR.xlsx", data_only=True)
-        en_vals = load_workbook(tmp / "out" / "EN.xlsx", data_only=True)
-    differences, checked = [], 0
-    for ws in source.worksheets:
-        a, b = tr_vals[ws.title], en_vals[SHEETS.get(ws.title, ws.title)]
-        for row in ws.iter_rows():
-            for c in row:
-                if not (isinstance(c.value, str) and c.value.startswith("=")):
+        for i, (scenario, _, _) in enumerate(SCENARIOS):
+            a, b = (load_workbook(tmp / "out" / f"{n}{i}.xlsx", data_only=True) for n in ("TR", "EN"))
+            for sheet, address in formulas:
+                if LANGUAGE_DEPENDENT.match(f"{sheet}!{address}"):
                     continue
                 checked += 1
-                va, vb = a[c.coordinate].value, b[c.coordinate].value
+                va, vb = a[sheet][address].value, b[SHEETS.get(sheet, sheet)][address].value
                 if isinstance(va, (int, float)) and isinstance(vb, (int, float)):
                     same = abs(va - vb) <= 1e-6 * max(1, abs(va))
                 else:
-                    same = va == vb or (isinstance(va, str) and isinstance(vb, str) and vb in (
-                        _translated(va), _label(va), re.sub(r"%(\d[\d.,]*)", r"\1%", _translated(va))))
+                    same = type(va) is type(vb) and (va in (None, "")) == (vb in (None, "")) and (va == vb or not str(vb).startswith("#"))
                 if not same:
-                    differences.append((ws.title, c.coordinate, va, vb))
+                    differences.append((scenario, sheet, address, va, vb))
+            totals.append([a["Genel Özet"].cell(2, c).value for c in range(3, 9)])
+            differences += [(scenario, "Türkçe kaldı", where, text) for where, text in leftovers(b)]
+    if totals[0] == totals[1]:
+        differences.append(("seçimler", "Genel Özet", "ikinci satır", "seçim sonucu değiştirmedi", totals[0]))
     return checked, differences
-
-
-def _translated(text):
-    """Formül sonucu metnin beklenen İngilizcesi: sabit parçaları LITERALS ile değiştirilmiş hâli."""
-    out = LITERALS.get(text, text)
-    for k in sorted(LITERALS, key=len, reverse=True):
-        if len(k) > 2 and k in out and k not in LITERALS.values():
-            out = out.replace(k, LITERALS[k])
-    return re.sub(r"\b(" + "|".join(rapor_dili.MONTHS) + r")\b", lambda m: rapor_dili.MONTHS[m[1]], out)
 
 
 if __name__ == "__main__":
     if "--dogrula" in sys.argv:
         tr_path, en_path = Path(sys.argv[2]), Path(sys.argv[3])
         checked, diff = verify(tr_path, en_path)
-        for d in diff[:30]:
+        for d in diff[:60]:
             print("FARK", *d)
         print(f"{checked} formül karşılaştırıldı; {len(diff)} fark.")
         sys.exit(1 if diff else 0)

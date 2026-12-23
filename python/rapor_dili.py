@@ -541,6 +541,9 @@ def apply(book, renames, convert, literal=None, cells=None):
         for row in ws.iter_rows():
             for cell in row:
                 v = cell.value
+                if hasattr(v, "ref") and isinstance(getattr(v, "text", None), str):
+                    v.text = formula(v.text)  # dizi formülü openpyxl'de nesnedir
+                    continue
                 if not isinstance(v, str):
                     continue
                 if cell.data_type == "f" or v.startswith("="):

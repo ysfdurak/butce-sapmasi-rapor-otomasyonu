@@ -1,6 +1,6 @@
 """PQTest çıktısındaki Power Query tablosunu Python benzetimiyle (tools/pq_veri.py) karşılaştırır.
 
-Kullanım: python tools/pqtest/karsilastir.py <pqtest çıktısı.json> <Ayarlar.xlsx> [--kapanis yyyy-mm] [--mudurluk ad] [--hizli]
+Kullanım: python tools/pqtest/karsilastir.py <pqtest çıktısı.json> <Ayarlar.xlsx> [--kapanis yyyy-mm] [--mudurluk ad] [--hizli] [--ingilizce]
 """
 
 import json
@@ -9,6 +9,7 @@ from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import pq_sozluk  # noqa: E402
 import pq_veri  # noqa: E402
 
 
@@ -36,13 +37,15 @@ def esit(a, b):
 
 def main():
     ham = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8-sig"))
-    metin = bul(ham)
+    ingilizce = "--ingilizce" in sys.argv
+    metin = bul(ham, '[["Key"' if ingilizce else '[["Anahtar"')
     if metin is None:
         print(json.dumps(ham, ensure_ascii=False, indent=1)[:6000])
         raise SystemExit("Sorgu sonucu bulunamadı (hata yukarıda)")
     tablo = json.loads(metin)
     basliklar, pq = tablo[0], tablo[1:]
-    if basliklar != pq_veri.COLUMNS:
+    beklenen_basliklar = [pq_sozluk.COLUMNS.get(c, c) for c in pq_veri.COLUMNS] if ingilizce else pq_veri.COLUMNS
+    if basliklar != beklenen_basliklar:
         raise SystemExit(f"Sütunlar farklı: {basliklar}")
     import argparse
 
@@ -52,9 +55,12 @@ def main():
     ap.add_argument("--kapanis", default="")
     ap.add_argument("--mudurluk", default="")
     ap.add_argument("--hizli", action="store_true")
+    ap.add_argument("--ingilizce", action="store_true")
     a = ap.parse_args()
     kapanis = tuple(map(int, a.kapanis.split("-"))) if a.kapanis else None
     beklenen = pq_veri.build(a.ayar, kapanis, a.mudurluk or None, a.hizli)
+    if ingilizce:
+        beklenen = pq_sozluk.table_to_english(pq_veri.COLUMNS, beklenen)[1]
     print("PQ   :", len(pq), dict(Counter(r[1] for r in pq)))
     print("Beklenen:", len(beklenen), dict(Counter(r[1] for r in beklenen)))
     pq_k = {r[0]: r for r in pq}
@@ -68,7 +74,7 @@ def main():
     for k in set(pq_k) & set(bek_k):
         a, b = pq_k[k], bek_k[k]
         # Kimlik satırındaki yenileme zamanı (DateTime.LocalNow) karşılaştırılmaz
-        alanlar = [basliklar[i] for i in range(len(a)) if not esit(a[i], b[i]) and not (k == "Kimlik" and basliklar[i] == "Metin")]
+        alanlar = [basliklar[i] for i in range(len(a)) if not esit(a[i], b[i]) and not (k in ("Kimlik", "Identity") and basliklar[i] in ("Metin", "Text"))]
         if alanlar:
             farkli += 1
             if farkli <= 15:
