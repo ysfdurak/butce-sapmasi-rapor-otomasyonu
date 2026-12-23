@@ -2,6 +2,8 @@
 
 import re
 import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 import zipfile
@@ -9,7 +11,7 @@ from decimal import Decimal as D
 from pathlib import Path
 from types import SimpleNamespace
 
-from openpyxl import load_workbook
+from openpyxl import Workbook, load_workbook
 
 import analiz
 import butce
@@ -307,6 +309,31 @@ class SourceRobustnessTests(unittest.TestCase):
         self.assertTrue(any("boş sayıldı" in m and "BG65" in m for m in messages), messages)
         name = next(n for (p, n) in snaps if p == (2026, 10) and snaps[(p, n)][3] == path.name)
         self.assertIsNotNone(snaps[(2026, 10), name])
+
+    def test_ambiguous_comma_is_reported(self):
+        for text, unsure in {"1,234": True, "(12,500)": True, "1,234 TL": True, "1.234,560": False, "0,125": False, "1234,567": False, "12,5": False}.items():
+            for english in (False, True):
+                issues = butce.SourceIssues(english)
+                sheet = Workbook().active
+                sheet["A1"] = text
+                issues.value(sheet, 1, 1)
+                found = any("bin kat küçük" in m for m in issues.warnings("S"))
+                self.assertEqual(found, unsure and not english, (text, english))
+
+    def test_command_line_does_not_erase_explanations(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "Genel"
+            command = [sys.executable, str(BASE / "butce.py"), "--ayar", str(BASE / "ornek/Ayarlar.xlsx"), "--donem", "2026-10", "--cikti", str(out)]
+            first = subprocess.run(command, capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(first.returncode, 0, first.stderr)
+            self.assertTrue(out.with_suffix(".xlsx").is_file())
+            manager = next(Path(folder).glob("Mudurluk_01*.xlsx"))
+            before = manager.read_bytes()
+            second = subprocess.run(command, capture_output=True, text=True, encoding="utf-8")
+            self.assertNotEqual(second.returncode, 0)
+            self.assertIn("--uzerine-yaz", second.stderr)
+            self.assertEqual(manager.read_bytes(), before)
+            self.assertEqual(subprocess.run([*command, "--uzerine-yaz"], capture_output=True).returncode, 0)
 
     def test_uncached_formula_is_reported(self):
         root = self.copy_sources()

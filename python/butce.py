@@ -58,6 +58,8 @@ def number(value):
 TR_NUMBER = re.compile(r"[-+]?\d{1,3}(?:\.\d{3})+(?:,\d+)?|[-+]?\d+(?:,\d+)?")
 EN_NUMBER = re.compile(r"[-+]?\d{1,3}(?:,\d{3})+(?:\.\d+)?|[-+]?\d+(?:\.\d+)?")
 DOT_DECIMAL = re.compile(r"[-+]?\d+\.\d+")
+# "1,234": Türkçede 1 tam 234 binde, İngilizcede bin iki yüz otuz dört. VBA: MakroVeri.SourceNum.
+UNSURE_COMMA = re.compile(r"[-+(]*[1-9]\d{0,2},\d{3}\)?(?:TL)?", re.IGNORECASE)
 
 
 def text_number(value, english=False):
@@ -96,7 +98,7 @@ class SourceIssues:
 
     def __init__(self, english=False):
         self.english = english
-        self.converted, self.unreadable, self.empty, self.notes = [], [], [], []
+        self.converted, self.unreadable, self.empty, self.notes, self.unsure = [], [], [], [], []
 
     def value(self, sheet, row, col):
         raw = sheet.cell(row, col).value
@@ -107,6 +109,8 @@ class SourceIssues:
         if isinstance(raw, str) and raw.strip():
             amount = text_number(raw, self.english)
             (self.converted if amount is not None else self.unreadable).append(address)
+            if not self.english and UNSURE_COMMA.fullmatch(re.sub(r"[\s\u00a0₺]", "", raw)):
+                self.unsure.append(address)
             return amount
         if raw is None:
             self.empty.append(address)
@@ -119,6 +123,11 @@ class SourceIssues:
             result.append(
                 f"Metin olarak girilmiş {len(self.converted)} tutar sayıya çevrildi ({sheet_name}: "
                 f"{sample(self.converted)}). Kaynakta sayı biçimine çevirin."
+            )
+        if self.unsure:
+            result.append(
+                f"Virgülden sonra üç hanesi olan {len(self.unsure)} metin tutar ondalık okundu; virgül binlik ayırıcıysa "
+                f"tutar bin kat küçük kalır ({sheet_name}: {sample(self.unsure)}). Kaynakta sayı biçimine çevirin."
             )
         if self.unreadable:
             result.append(
@@ -416,7 +425,7 @@ def read_cost(sheet, cfg, closing, issues=None):
             local = {**cfg, **found}
             if issues is None:
                 issues = SourceIssues()
-            for collected in (issues.converted, issues.unreadable, issues.empty):
+            for collected in (issues.converted, issues.unreadable, issues.empty, issues.unsure):
                 collected.clear()
             try:
                 result = positioned_cost(sheet, local, closing, issues)
@@ -1785,6 +1794,15 @@ def run(args):
             raise ValueError(f"Çıktı bir kaynak dosyanın üzerine yazılamaz: {path}")
     if len({path.resolve() for path, *_ in reports}) != len(reports):
         raise ValueError("Genel ve müdürlük dosya adları çakışıyor")
+    # Müdürler açıklamayı bu dosyalara yazar: aynı komut ikinci kez çalışınca yazdıkları uyarısız siliniyordu
+    # (portföy denetimi BUT-01). Uygulama her seferinde yeni klasöre yazar; denetim yalnız komut satırı içindir.
+    existing = [path.name for path, *_ in reports if path.exists()]
+    if existing and getattr(args, "uzerine_yaz", True) is False:
+        names = ", ".join(existing[:3]) + (" …" if len(existing) > 3 else "")
+        raise ValueError(
+            f"Hedef klasörde aynı adlı rapor var: {names}. İçindeki açıklamalar silinmesin diye durduruldu. "
+            "Başka bir klasör verin; silinmesini istiyorsanız --uzerine-yaz ekleyin."
+        )
     budget_year = year == closing[0]
     for file_index, (path, scope, report_layout, unit_rows) in enumerate(reports):
         names = set(scope)
@@ -2457,10 +2475,15 @@ if __name__ == "__main__":
     parser.add_argument("--aylar", help="Hesaplanacak aylar. Örnek: 2,4,6. Varsayılan: --donem ayı.")
     parser.add_argument("--butce", choices=["guncel", "ilk"], help="Karşılaştırma bütçesi (varsayılan: Ayarlar).")
     parser.add_argument("--cikti", type=Path, required=True)
+    parser.add_argument(
+        "--uzerine-yaz", action="store_true", help="Hedefteki aynı adlı raporların üzerine yaz; açıklamalar silinir."
+    )
     parser.add_argument("--dil", choices=["tr", "en"], default="tr", help="Rapor dili (varsayılan: tr).")
     try:
         args = parser.parse_args()
         args.taslak = args.dil == "en"
+        if args.cikti.suffix.lower() != ".xlsx":  # uzantısız dosyayı Excel açmaz
+            args.cikti = args.cikti.with_name(args.cikti.name + ".xlsx")
         paths = run(args)
         translate_reports(paths, args.dil)
         if args.dil == "en":  # --cikti adı kullanıcınındır; yalnız yanındaki müdürlük dosyaları adlandırılır
