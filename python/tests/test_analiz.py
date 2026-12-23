@@ -1,5 +1,6 @@
 """Önemli sapma, yıl sonu tahmini, hacim/birim maliyet, yönetici özeti ve kaynak sağlamlığı testleri."""
 
+import os
 import re
 import shutil
 import subprocess
@@ -324,16 +325,18 @@ class SourceRobustnessTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             out = Path(folder) / "Genel"
             command = [sys.executable, str(BASE / "butce.py"), "--ayar", str(BASE / "ornek/Ayarlar.xlsx"), "--donem", "2026-10", "--cikti", str(out)]
-            first = subprocess.run(command, capture_output=True, text=True, encoding="utf-8")
+            # Paketteki kütüphaneler (bootstrap) alt süreçte de bulunsun
+            env = {**os.environ, "PYTHONPATH": os.pathsep.join(p for p in sys.path if p), "PYTHONIOENCODING": "utf-8"}
+            first = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", env=env)
             self.assertEqual(first.returncode, 0, first.stderr)
             self.assertTrue(out.with_suffix(".xlsx").is_file())
             manager = next(Path(folder).glob("Mudurluk_01*.xlsx"))
             before = manager.read_bytes()
-            second = subprocess.run(command, capture_output=True, text=True, encoding="utf-8")
+            second = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", env=env)
             self.assertNotEqual(second.returncode, 0)
             self.assertIn("--uzerine-yaz", second.stderr)
             self.assertEqual(manager.read_bytes(), before)
-            self.assertEqual(subprocess.run([*command, "--uzerine-yaz"], capture_output=True).returncode, 0)
+            self.assertEqual(subprocess.run([*command, "--uzerine-yaz"], capture_output=True, env=env).returncode, 0)
 
     def test_uncached_formula_is_reported(self):
         root = self.copy_sources()
