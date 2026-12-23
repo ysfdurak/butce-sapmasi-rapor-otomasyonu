@@ -33,6 +33,8 @@ def report(data, year, months, output, notes=None, checkpoint=None, lang="tr"):
         stage.mkdir()
         checkpoint("Raporlar yazılıyor; bu adım sonunda durdurulabilir")
         with_notes = bool(notes) and year == data.budget_year
+        # Ardından seviye adları değişecekse formül sonuçları yalnız son kayıtta hesaplanır (büyük raporda dakikalar tutar).
+        renaming = tanimlar.renames_report(data.config, lang)
         actual = butce.run(
             SimpleNamespace(
                 ayar=data.settings,
@@ -40,16 +42,16 @@ def report(data, year, months, output, notes=None, checkpoint=None, lang="tr"):
                 kapanis=butce.label(data.closing),
                 aylar=",".join(str(m) for m in months),
                 bulgular=data.finding_warnings(),
-                taslak=with_notes or lang == "en",
+                taslak=with_notes or lang == "en" or renaming,
                 cikti=stage / f'Direktorluk_Genel_{year}_Aylar_{"-".join(f"{m:02}" for m in months)}.xlsx',
             )
         )
         checkpoint("Rapor dosyaları doğrulandı")
         if with_notes:
-            write_notes(actual, notes, draft=lang == "en")
+            write_notes(actual, notes, draft=lang == "en" or renaming)
         if lang == "en":
             # Uygulamanın kontrolleri Türkçe adlarla bitti; yayından hemen önce rapor İngilizceye çevrilir.
-            butce.translate_reports(actual, lang)
+            butce.translate_reports(actual, lang, draft=renaming)
         for path in actual:
             tanimlar.rename_report(path, data.config, lang)
         actual = tanimlar.rename_files(actual, data.config, lang)
