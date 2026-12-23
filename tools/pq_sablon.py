@@ -28,6 +28,7 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter as L
 from openpyxl.workbook.defined_name import DefinedName
 from openpyxl.worksheet.datavalidation import DataValidation
+from openpyxl.worksheet.formula import ArrayFormula
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
@@ -596,7 +597,9 @@ def build_kalem(wb):
         # Trend: kapanış ayında biten üst üste aleyhte ay serisi (aylık fark ≥ aylık eşik)
         tg, tb, mm, lm, te = f"INDEX({VG},J{r},0)", f"INDEX({VB},J{r},0)", f"{H}!$C$13:$N$13", f"{H}!$B$22", f"{H}!$B$23"
         bad = f"ISNUMBER({tg})*ISNUMBER({tb})*(({tg}-{tb})>={te})"
-        ws[f"AF{r}"] = f'=IF(OR(J{r}="",I{r}<>1,{lm}=""),"",{lm}-SUMPRODUCT(MAX((1-{bad})*({mm}<={lm})*{mm})))'
+        # Dizi formülü (Ctrl+Shift+Enter) olarak yazılır: dosyadaki SUMPRODUCT(MAX(dizi)) gerçek Excel'de dizi sayılmıyor,
+        # seri hep 0 çıkıyordu; LibreOffice doğru hesapladığı için görünmemişti (23 Aralık 2026 Windows denemesi)
+        ws[f"AF{r}"] = ArrayFormula(f"AF{r}", f'=IF(OR(J{r}="",I{r}<>1,{lm}=""),"",{lm}-MAX((1-{bad})*({mm}<={lm})*{mm}))')
         ws[f"AG{r}"] = f'=IF(AF{r}="","",SUMPRODUCT({bad}*({mm}<={lm})))'
         ws[f"AH{r}"] = f'=IF(OR(AF{r}="",N(AF{r})=0),"",SUMPRODUCT(({mm}>{lm}-AF{r})*({mm}<={lm})*({tg}-{tb})))'
         ws[f"AI{r}"] = (f'=IF(AF{r}="","",IF(AND(ISNUMBER(INDEX({VG},J{r},{lm})),ISNUMBER(INDEX({VB},J{r},{lm}))),'
@@ -1827,11 +1830,12 @@ def build_pano(wb):
     groups = BarChart()
     groups.type = "bar"
     groups.title = "Gider grubu: bütçe farkı (TL)"
-    groups.add_data(Reference(ws, min_col=4, min_row=25, max_row=45), titles_from_data=True)
-    groups.set_categories(Reference(ws, min_col=1, min_row=26, max_row=45))
+    # Tabloda 20 satır var; boş grup satırları grafiği sıkıştırıp "0" etiketi basmasın diye ilk 10'u çizilir ve sıfır yazılmaz
+    groups.add_data(Reference(ws, min_col=4, min_row=25, max_row=35), titles_from_data=True)
+    groups.set_categories(Reference(ws, min_col=1, min_row=26, max_row=35))
     groups.legend = None
     groups.x_axis.scaling.orientation = "maxMin"  # ilk grup üstte, tablodaki sırayla
-    ws.add_chart(ozet_gorunum.labelled(groups, 18, 8), "H21")
+    ws.add_chart(ozet_gorunum.labelled(groups, 18, 8, number_format="#,##0;-#,##0;;"), "H21")
     ws.sheet_view.showGridLines = False
 
 

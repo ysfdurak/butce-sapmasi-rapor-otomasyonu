@@ -5,6 +5,7 @@ Gerçek M motoruyla karşılaştırma ve LibreOffice ile formül hesabı ayrı C
 
 import sys
 import unittest
+import zipfile
 from collections import Counter
 from pathlib import Path
 
@@ -57,6 +58,14 @@ class PowerQueryDataTests(unittest.TestCase):
         self.assertEqual(sum(r[1] == "KGrup" for r in rows), 3)
         with self.assertRaises(ValueError):
             pq_veri.build(SETTINGS, mudurluk="Yok Böyle")
+
+    def test_array_results_are_written_as_array_formulas(self):
+        """SUMPRODUCT(MAX(dizi)) gerçek Excel'de dizi hesaplanmaz (üst üste aleyhte ay hep 0 çıkıyordu); LibreOffice hesaplar."""
+        for name in ("Butce_Rapor_Sablonu.xlsx", "Butce_Rapor_Sablonu_EN.xlsx"):
+            with zipfile.ZipFile(ROOT / "powerquery" / name) as z:
+                xml = "".join(z.read(n).decode("utf-8") for n in z.namelist() if n.startswith("xl/worksheets/sheet"))
+            self.assertNotRegex(xml, r"SUMPRODUCT\((?:MAX|MIN|IF)\(", name)
+            self.assertEqual(xml.count('t="array"'), 2000, name)
 
     def test_template_builds_empty_and_filled(self):
         empty = pq_sablon.build()
