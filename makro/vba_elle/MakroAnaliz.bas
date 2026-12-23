@@ -505,6 +505,7 @@ Public Sub GrafikGorunumu(ByVal cht As Object, ByVal title As String, ByVal fmt 
     Dim i As Long, s As Object
     cht.PlotVisibleOnly = False
     cht.HasTitle = True: cht.ChartTitle.Text = title
+    cht.ChartTitle.Left = 4: cht.ChartTitle.Top = 2
     cht.ChartTitle.Font.Size = 12: cht.ChartTitle.Font.Bold = True: cht.ChartTitle.Font.Color = RGB(31, 45, 58)
     cht.ChartArea.Format.Line.Visible = 0
     For i = 1 To cht.SeriesCollection.Count
@@ -633,7 +634,9 @@ Public Sub WriteExecutive(ByVal wb As Workbook, ByVal scope As Object, ByVal gen
         End If
     Next check
     For Each w In Warnings
-        If w(1) = "" Or scope.Exists(K(w(1))) Or Not Depts.Exists(K(w(1))) Then warningCount = warningCount + 1
+        If UyariMi(w) Then
+            If w(1) = "" Or scope.Exists(K(w(1))) Or Not Depts.Exists(K(w(1))) Then warningCount = warningCount + 1
+        End If
     Next w
     Set rows = MaterialRows(scope)
     For Each row In rows

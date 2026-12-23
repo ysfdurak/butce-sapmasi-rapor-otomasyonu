@@ -180,7 +180,7 @@ Public Sub RaporOlustur()
     ValidateArchive ArchivePath
     SaveReports
     ws.Range("D36").Value2 = RunPath
-    PanelDurum "Tamamlandı. " & Managers(DeptScope()).Count + 1 & " dosya; " & Warnings.Count & " uyarı."
+    PanelDurum "Tamamlandı. " & Managers(DeptScope()).Count + 1 & " dosya; " & UyariSayisi() & " uyarı."
     success = True
     ArchiveEnd True, ""
     If Not SaveController() Then PanelDurum CStr(ws.Range("B34").Value2) & " Kontrol dosyasını Ctrl+S ile kaydedin."
@@ -193,7 +193,7 @@ Done:
     Application.DisplayAlerts = display: Application.ScreenUpdating = screen: Application.AutomationSecurity = security
     ThisWorkbook.Activate
     If success Then
-        MsgBox T("Raporlar kaydedildi:" & vbCrLf & RunPath & vbCrLf & vbCrLf & "Uyarı sayısı: " & Warnings.Count & ". Kontrol ve Revizyon sayfasını inceleyin."), vbInformation
+        MsgBox T("Raporlar kaydedildi:" & vbCrLf & RunPath & vbCrLf & vbCrLf & "Uyarı sayısı: " & UyariSayisi() & ". Kontrol ve Revizyon sayfasını inceleyin."), vbInformation
     Else
         MsgBox T("Rapor oluşturulamadı:" & vbCrLf & errText), vbExclamation
     End If
