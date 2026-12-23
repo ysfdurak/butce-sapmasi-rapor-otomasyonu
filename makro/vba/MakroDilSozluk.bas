@@ -100,6 +100,8 @@ Private Sub Parca1(ByVal d As Object)
     d("Gider gruplarının bütçe farkı (mn TL)") = "Cost groups: difference from budget (TL m)"
     d("Gider gruplarının bütçe farkı (TL)") = "Cost groups: difference from budget (TL)"
     d("Ad") = "Name"
+    d("Yazan") = "Written by"
+    d("Tarih") = "Date"
     d("Bütçenin üstünde") = "Over budget"
     d("Bütçenin altında") = "Under budget"
     d("Geçen yıl") = "Last year"
@@ -130,11 +132,11 @@ Private Sub Parca1(ByVal d As Object)
     d("Önemlilik eşiği") = "Materiality threshold"
     d(ChrW(8805) & " {n} TL ve " & ChrW(8805) & " %{n}") = ChrW(8805) & " TL {n} and " & ChrW(8805) & " {n}%"
     d("Bütçe değişimi (önceki aya göre)") = "Budget change (vs previous month)"
-    d("{n} kalemde değişti, yıllık toplam etki {n} TL") = "changed in {n} lines, total annual effect TL {n}"
-    d("Üst üste aleyhte giden kalem") = "Lines unfavourable in a row"
 End Sub
 
 Private Sub Parca2(ByVal d As Object)
+    d("{n} kalemde değişti, yıllık toplam etki {n} TL") = "changed in {n} lines, total annual effect TL {n}"
+    d("Üst üste aleyhte giden kalem") = "Lines unfavourable in a row"
     d("{n} kalem (" & ChrW(8805) & " {n} ay, aylık " & ChrW(8805) & " {n} TL)") = "{n} lines (" & ChrW(8805) & " {n} months, " & ChrW(8805) & " TL {n} per month)"
     d("En büyük aleyhte önemli sapmalar") = "Largest unfavourable material variances"
     d("En büyük lehte önemli sapmalar") = "Largest favourable material variances"
@@ -213,11 +215,11 @@ Private Sub Parca2(ByVal d As Object)
     d("Aylar {n} Bütçe TL") = "Months {n} Budget TL"
     d("Aylar {n} Gerçekleşen TL") = "Months {n} Actual TL"
     d("Kaynak kapanış: {n}") = "Source close: {n}"
-    d("Gösterge sırası") = "Driver no"
-    d("Kaynak Excel başlığı") = "Source heading"
 End Sub
 
 Private Sub Parca3(ByVal d As Object)
+    d("Gösterge sırası") = "Driver no"
+    d("Kaynak Excel başlığı") = "Source heading"
     d("Önce TL") = "Before TL"
     d("Sonra TL") = "After TL"
     d("Yeni kaynak") = "New source"
@@ -296,11 +298,11 @@ Private Sub Parca3(ByVal d As Object)
     d("Değişen kalem yok") = "No changed lines"
     d("Aylık sapma trendi (gerçekleşen " & ChrW(8722) & " karşılaştırma bütçesi)") = "Monthly variance trend (actual " & ChrW(8722) & " comparison budget)"
     d("Aylık eşik (TL)") = "Monthly threshold (TL)"
-    d("En az üst üste ay") = "Minimum months in a row"
-    d("Kapsam toplamı") = "Scope total"
 End Sub
 
 Private Sub Parca4(ByVal d As Object)
+    d("En az üst üste ay") = "Minimum months in a row"
+    d("Kapsam toplamı") = "Scope total"
     d("Üst üste aleyhte giden kalemler") = "Lines unfavourable in a row"
     d("Üst üste aleyhte ay") = "Unfavourable months in a row"
     d("Toplam aleyhte ay") = "Total unfavourable months"
@@ -379,11 +381,11 @@ Private Sub Parca4(ByVal d As Object)
     d("Kalan aylar bütçede kalırsa yıl {n} mn TL ile kapanır; yıllık bütçenin {n} TL üstünde.") = "If the remaining months stay on budget the year closes at {n} mn TL, {n} TL over the annual budget."
     d("Yıllık bütçenin {n} mn TL altında") = "{n} mn TL under the annual budget"
     d("Gider {n} mn TL, bütçenin {n} mn TL (%{n}) altında.") = "Cost was {n} mn TL, {n} mn TL ({n}%) under budget."
-    d("Gider {n} mn TL, bütçenin {n} mn TL altında.") = "Cost was {n} mn TL, {n} mn TL under budget."
-    d("Kalan aylar bütçede kalırsa yıl {n} mn TL ile kapanır; yıllık bütçenin {n} mn TL altında.") = "If the remaining months stay on budget the year closes at {n} mn TL, {n} mn TL under the annual budget."
 End Sub
 
 Private Sub Parca5(ByVal d As Object)
+    d("Gider {n} mn TL, bütçenin {n} mn TL altında.") = "Cost was {n} mn TL, {n} mn TL under budget."
+    d("Kalan aylar bütçede kalırsa yıl {n} mn TL ile kapanır; yıllık bütçenin {n} mn TL altında.") = "If the remaining months stay on budget the year closes at {n} mn TL, {n} mn TL under the annual budget."
     d("Gider {n} mn TL, bütçenin {n} TL (%{n}) altında.") = "Cost was {n} mn TL, {n} TL ({n}%) under budget."
     d("Gider {n} mn TL, bütçenin {n} TL altında.") = "Cost was {n} mn TL, {n} TL under budget."
     d("Kalan aylar bütçede kalırsa yıl {n} mn TL ile kapanır; yıllık bütçenin {n} TL altında.") = "If the remaining months stay on budget the year closes at {n} mn TL, {n} TL under the annual budget."
@@ -462,11 +464,11 @@ Private Sub Parca5(ByVal d As Object)
     d("Maliyet Excel dosyalarının klasörünü seçin") = "Choose the folder of the cost Excel files"
     d("Ciro ve tutar kontrol dosyasını seçin") = "Choose the revenue and amount control file"
     d("Endeks dosyasını seçin") = "Choose the index file"
-    d("Ayar yolu, çıktı yolu ve ay seçimleri kaydedildi.") = "Settings path, output path and month selections saved."
-    d("Kontrol dosyası kaydedilemedi. Yazılabilir bir .xlsm kopyası kaydedin; sonra Ctrl+S kullanın.") = "The control file could not be saved. Save a writable .xlsm copy, then use Ctrl+S."
 End Sub
 
 Private Sub Parca6(ByVal d As Object)
+    d("Ayar yolu, çıktı yolu ve ay seçimleri kaydedildi.") = "Settings path, output path and month selections saved."
+    d("Kontrol dosyası kaydedilemedi. Yazılabilir bir .xlsm kopyası kaydedin; sonra Ctrl+S kullanın.") = "The control file could not be saved. Save a writable .xlsm copy, then use Ctrl+S."
     d("Ayar dosyası değişti. Önce Ayarları oku düğmesine basın.") = "The settings file changed. Press Read settings first."
     d("Ayar Excel'i son okumadan sonra değişti. Ayarları yeniden okuyun.") = "The settings Excel changed after the last read. Read the settings again."
     d("Üç kaynak konumunu birlikte seçin.") = "Select all three source locations together."
@@ -545,11 +547,11 @@ Private Sub Parca6(ByVal d As Object)
     d("Tablo düzeni doğrulandı") = "Table layout verified"
     d("Ayar işlem sırasında değişti.") = "Settings changed during the operation."
     d("Tablo düzeni kaydedildi. Yedek") = "Table layout saved. Backup"
-    d("Kaydedilemedi") = "Could not be saved"
-    d("Arşiv karşılaştırılamadı") = "The archive could not be compared"
 End Sub
 
 Private Sub Parca7(ByVal d As Object)
+    d("Kaydedilemedi") = "Could not be saved"
+    d("Arşiv karşılaştırılamadı") = "The archive could not be compared"
     d("Geçmişten bir çalışma satırı seçin.") = "Select a run row from the history."
     d("Tablo Düzeni sayfasında bir parametre satırı seçin.") = "Select a parameter row on the Table Layout sheet."
     d("Bir düzen parametresi satırı seçin.") = "Select a layout parameter row."
@@ -628,11 +630,11 @@ Private Sub Parca7(ByVal d As Object)
     d("Mevcut bu dönem açıklaması korunuyor.") = "The existing explanation for this period is kept."
     d("Yorum veya tutarlar değişti. Listeyi yenileyin; hiçbir yorum değiştirilmedi.") = "Comments or amounts changed. Refresh the list; no comment was changed."
     d("Boş açıklama veya eksik tutar onaylanamaz.") = "An empty explanation or a missing amount cannot be approved."
-    d("Onaylı metni düzenleyip yeniden onaylayın.") = "Edit the approved text and approve it again."
-    d("İşlem yapılacak satır seçin veya taslak düzenleyin.") = "Select a row to act on or edit a draft."
 End Sub
 
 Private Sub Parca8(ByVal d As Object)
+    d("Onaylı metni düzenleyip yeniden onaylayın.") = "Edit the approved text and approve it again."
+    d("İşlem yapılacak satır seçin veya taslak düzenleyin.") = "Select a row to act on or edit a draft."
     d("{n} yorum işlendi. Diğer taslaklar korundu.") = "{n} comments processed. Other drafts were kept."
     d("Açıklama hücre sınırını aşıyor.") = "The explanation exceeds the cell limit."
     d("Birleşik açıklama hücre sınırını aşıyor.") = "The combined explanation exceeds the cell limit."
@@ -711,11 +713,11 @@ Private Sub Parca8(ByVal d As Object)
     d("Seçili dönem işlem adedi") = "Selected period transactions"
     d("Seçilen aylar için karşılaştırılabilir eşleştirilmiş bölüm yok.") = "No comparable matched departments for the selected months."
     d("Doğrulama ve geriye dönük değişiklikler") = "Checks and retroactive changes"
-    d("Kaynak toplamı TL") = "Source total TL"
-    d("Kontrol tutarı TL") = "Control amount TL"
 End Sub
 
 Private Sub Parca9(ByVal d As Object)
+    d("Kaynak toplamı TL") = "Source total TL"
+    d("Kontrol tutarı TL") = "Control amount TL"
     d("Sonuç") = "Result"
     d("Birleşen bölümler") = "Merged departments"
     d("Yakalanan kapanış") = "Captured close"
@@ -794,11 +796,11 @@ Private Sub Parca9(ByVal d As Object)
     d("İşlem Adedi") = "Transactions"
     d("BÜTÇE RAPORU  /  MAKRO V5") = "BUDGET REPORT  /  MACRO V5"
     d("Kurulum.vbs ile Butce_Kontrol_Makro_V5.xlsm oluşturulur; dosya varsa modülleri güncellenir. Kaynak yollarını ve eşleştirmeleri Kaynaklar sayfasından yönetin.") = "Kurulum.vbs creates Butce_Kontrol_Makro_V5.xlsm; if the file exists, its modules are updated. Manage source paths and mappings on the Source Preview sheet."
-    d("AY SEÇİMİ  /  ÇOKLU") = "MONTHS  /  MULTIPLE"
-    d("Ayar dosyası") = "Settings file"
 End Sub
 
 Private Sub Parca10(ByVal d As Object)
+    d("AY SEÇİMİ  /  ÇOKLU") = "MONTHS  /  MULTIPLE"
+    d("Ayar dosyası") = "Settings file"
     d("Kurulumdan sonra burada Ocak–Aralık listbox açılır. Tıklayarak ayları seçin veya kaldırın. Seçilen aylar önceki yılda da aynen kullanılır.") = "After setup a January–December list appears here. Click to select or clear months. The same months are used for the previous year."
     d("Kaynak kapanış yılı") = "Source closing year"
     d("Kaynak kapanış ayı") = "Source closing month"
@@ -877,11 +879,11 @@ Private Sub Parca10(ByVal d As Object)
     d("Müdürlük ağırlığı") = "Division weight"
     d("Direktörlük ağırlığı") = "Directorate weight"
     d("Bu yıl endeks") = "Index this year"
-    d("Önceki yıl endeks") = "Index previous year"
-    d("Oran") = "Rate"
 End Sub
 
 Private Sub Parca11(ByVal d As Object)
+    d("Önceki yıl endeks") = "Index previous year"
+    d("Oran") = "Rate"
     d("Parametrik kaynak düzeni") = "Source layout settings"
     d("D sütununda yeni değerleri girin. Kaydetmeden önce tüm kaynaklar okunur; ayar yedeği alınır.") = "Type new values in column D. Every source is read before saving, and the settings are backed up."
     d("Alan") = "Area"
