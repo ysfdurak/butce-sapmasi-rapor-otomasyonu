@@ -25,6 +25,7 @@ from bootstrap import dependencies  # noqa: E402
 
 dependencies()
 from openpyxl import load_workbook  # noqa: E402
+from openpyxl.worksheet.formula import ArrayFormula  # noqa: E402
 
 import butce  # noqa: E402
 import pq_sablon  # noqa: E402
@@ -208,6 +209,12 @@ def uyari_metin_formulu():
     return len(kotu)
 
 
+def hucre_icerigi(c):
+    """Dizi formülü openpyxl'de nesne olarak gelir; iki nesne içerik aynıyken de eşit sayılmaz."""
+    v = c.value
+    return (v.ref, v.text) if isinstance(v, ArrayFormula) else v
+
+
 def guncel_mi():
     """Depodaki Butce_Rapor_Sablonu.xlsx, pq_sablon.py'nin ürettiğiyle hücre hücre aynı mı?"""
     with tempfile.TemporaryDirectory() as d:
@@ -222,7 +229,7 @@ def guncel_mi():
         for row in ws.iter_rows(min_row=1, max_row=max(ws.max_row, wb2.max_row),
                                 max_col=max(ws.max_column, wb2.max_column)):
             for c in row:
-                if c.value != wb2[c.coordinate].value:
+                if hucre_icerigi(c) != hucre_icerigi(wb2[c.coordinate]):
                     print(f"Şablon güncel değil: {ws.title}!{c.coordinate}. python tools/pq_sablon.py ile yeniden üretin.")
                     return 1
     print("Depodaki şablon güncel")
