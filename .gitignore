@@ -3,6 +3,9 @@
 **/Raporlar_*/
 **/Ayar_Yedekleri/
 **/Calisma_Arsivi/
+**/Reports_*/
+**/Settings_Backups/
+**/Run_Archive/
 **/Baslatma_Hatasi.txt
 *.xlsm
 *.sqlite3
@@ -29,6 +32,8 @@ Thumbs.db
 !/makro/Sentetik_Beklenen_Sonuclar.xlsx
 !/makro/ornek/**/*.xlsx
 !/python/ornek/**/*.xlsx
+!/makro/ornek_en/**/*.xlsx
+!/python/ornek_en/**/*.xlsx
 !/powerquery/Butce_Rapor_Sablonu.xlsx
 !/powerquery/Butce_Rapor_Sablonu_EN.xlsx
 

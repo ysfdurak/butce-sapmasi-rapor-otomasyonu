@@ -13,7 +13,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font
 from openpyxl.utils import get_column_letter
 
-import butce, configuration, konum, tanimlar
+import ayar_dili, butce, configuration, konum, tanimlar
 
 ROLES = ("cost", "control", "index", "ignore")
 TITLE_HINTS = {"control": ("ciro", "kontrol", "gelir", "satış", "satis", "hasılat"), "index": ("endeks", "enflasyon", "tüfe", "üfe")}
@@ -280,7 +280,7 @@ def _normalize(payload):
             values[code] = _text(row.get(ui), f"{name} › {level['ad']}") if level["acik"] else tanimlar.FILL[code]
         rows.append([name, values["mudurluk"], values["direktorluk"], _text(row.get("index"), "Endeks adı", False) or None,
                      values["lokasyon"], _text(row.get("control"), "Kontrol adı", False) or name, values["mudurluk_alti"]])
-    return {"closing": tuple(closing), "folder": folder, "tanimlar": definitions, "roles": roles, "departments": rows,
+    return {"ingilizce": payload.get("lang") == "en", "closing": tuple(closing), "folder": folder, "tanimlar": definitions, "roles": roles, "departments": rows,
             "items": _expenses(payload["items"])}
 
 
@@ -367,11 +367,21 @@ TEMPLATE = {
     "Gider Eşleştirme": ("Aynı rapor indeksine bağlanan kaynak giderler toplanır.", ("Kaynak sıra indeksi", "Rapor indeksi", "Rapor gider adı")),
 }
 
+TEMPLATE_EN = {
+    "Bölüm Eşleştirme": "One row for each cost sheet.",
+    "Gider Grupları": "The first and last index are included.",
+    "Ortak Sayfalar": "Sheets left out of the report.",
+    "Dosya ve Konum Ayarları": "Without a location row, the position is found in the file.",
+    "Gider Eşleştirme": "Source costs with the same report index are added together.",
+}
 
-def _new_book():
+
+def _new_book(english=False):
     book = Workbook()
     book.remove(book.active)
     for title, (note, headers) in TEMPLATE.items():
+        if english:
+            note, title, headers = TEMPLATE_EN[title], ayar_dili.to_english(title), [ayar_dili.to_english(h) for h in headers]
         sheet = book.create_sheet(title)
         sheet["A1"], sheet["A2"] = title, note
         sheet["A1"].font = Font(bold=True, size=15)
@@ -385,15 +395,18 @@ def _new_book():
 def _build(value, found, original, base):
     """Tanımları kitaba yazar; var olan ayar dosyasında yalnız ilgili satırlar değişir."""
     places = _locate(value, found)
-    book = load_workbook(original) if original else _new_book()
-    _fill(book["Bölüm Eşleştirme"], value["departments"], 7)
-    _fill(book["Gider Grupları"], value["items"]["groups"], 3)
-    _fill(book["Ortak Sayfalar"], [[t] for t, r in value["roles"].items() if r != "cost"], 1)
-    if "Gider Eşleştirme" not in book:
-        book.create_sheet("Gider Eşleştirme")
-    _fill(book["Gider Eşleştirme"], value["items"]["mapping"], 3)
-    sheet = book["Dosya ve Konum Ayarları"]
+    book = load_workbook(original) if original else _new_book(value.get("ingilizce"))
+    _fill(ayar_dili.sheet(book, "Bölüm Eşleştirme"), value["departments"], 7)
+    _fill(ayar_dili.sheet(book, "Gider Grupları"), value["items"]["groups"], 3)
+    _fill(ayar_dili.sheet(book, "Ortak Sayfalar"), [[t] for t, r in value["roles"].items() if r != "cost"], 1)
+    say = ayar_dili.to_english if ayar_dili.is_english(book) else (lambda text: text)
+    if not ayar_dili.sheet_name(book, "Gider Eşleştirme"):
+        book.create_sheet(say("Gider Eşleştirme"))
+    _fill(ayar_dili.sheet(book, "Gider Eşleştirme"), value["items"]["mapping"], 3)
+    sheet = ayar_dili.sheet(book, "Dosya ve Konum Ayarları")
     old = [list(r) for r in sheet.iter_rows(min_row=5, max_col=4, values_only=True) if r[1] not in (None, "")]
+    for r in old:
+        r[0], r[1] = ayar_dili.area(r[0]), ayar_dili.code(r[1])
     current = {(r[0], r[1]): r[2] for r in old}
     root = Path(original).parent if original else None
 
@@ -427,7 +440,7 @@ def _build(value, found, original, base):
             row[2] = v
         else:
             rows.append([section, code, v, None])
-    _fill(sheet, rows, 4)
+    _fill(sheet, [[say(r[0]), say(r[1]), say(r[2]) if r[2] in tuple(ayar_dili.VALUES) else r[2], *r[3:]] for r in rows], 4)
     tanimlar.write(book, value["tanimlar"])
     return book
 
@@ -445,8 +458,8 @@ def check(payload, factory):
         book = _build(value, found, original, None)
         path = Path(folder) / "Ayarlar.xlsx"
         if original:  # göreli kaynak yolları geçici klasörde de aynı dosyayı göstersin
-            for row in book["Dosya ve Konum Ayarları"].iter_rows(min_row=5, max_col=3):
-                if row[0].value == "Dosyalar" and row[2].value and row[2].value != tanimlar.NONE:
+            for row in ayar_dili.sheet(book, "Dosya ve Konum Ayarları").iter_rows(min_row=5, max_col=3):
+                if ayar_dili.area(row[0].value) == "Dosyalar" and row[2].value and ayar_dili.option(row[2].value) != tanimlar.NONE:
                     p = Path(str(row[2].value))
                     row[2].value = str(p if p.is_absolute() else (original.parent / p).resolve())
         book.save(path)

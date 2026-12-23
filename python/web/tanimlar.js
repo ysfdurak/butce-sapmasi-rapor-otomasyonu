@@ -37,7 +37,8 @@ async function scanCompany(sample) {
     ? { sample: true }
     : { folder: $("#defFolder").value, extra: [$("#defControl").value, $("#defIndex").value].filter(Boolean) };
   $("#defMessage").innerHTML = `<p class="control-note">Dosyalar taranıyor…</p>`;
-  def = { ...(await api("define-scan", args)), extra: args.extra || [] };
+  args.lang = window.BUTCE_LANG;
+  def = { ...(await api("define-scan", args)), extra: args.extra || [], lang: args.lang };
   if (!$("#defMessage")) return;
   syncDepartments();
   defStep = 0;

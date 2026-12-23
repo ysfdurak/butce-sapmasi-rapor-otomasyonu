@@ -45,16 +45,16 @@ Public Sub AyarKaynakOku()
     security = Application.AutomationSecurity
     On Error GoTo Failed
     Application.AutomationSecurity = 3
-    Set source = ThisWorkbook.Worksheets("Kaynak Önizleme")
-    SettingsPath = AbsPath(CStr(ThisWorkbook.Worksheets("Kontrol Paneli").Range("D7").Value2), ThisWorkbook.Path)
+    Set source = WorkspaceSheet("Kaynak Önizleme")
+    SettingsPath = AbsPath(CStr(WorkspaceSheet("Kontrol Paneli").Range("D7").Value2), ThisWorkbook.Path)
     Set Warnings = New Collection: Set Snaps = Dict()
     LoadSettings
-    With ThisWorkbook.Worksheets("Kontrol Paneli")
+    With WorkspaceSheet("Kontrol Paneli")
         If IsNumeric(.Range("D8").Value2) Then CloseYear = CLng(.Range("D8").Value2)
         If IsNumeric(.Range("D9").Value2) Then CloseMonth = CLng(.Range("D9").Value2)
     End With
     PaintSources False
-    ThisWorkbook.Worksheets("Kontrol Paneli").Range("D7").Value2 = SettingsPath
+    WorkspaceSheet("Kontrol Paneli").Range("D7").Value2 = SettingsPath
     source.Activate
 Done:
     Application.AutomationSecurity = security
@@ -68,7 +68,7 @@ Public Sub PaintSources(ByVal loaded As Boolean)
     Dim ws As Worksheet, n As Variant, meta As Variant, g As Variant, code As Variant, mapping As Variant
     Dim r As Long, name As String, id As String, state As String, d As Object, i As Long, row As Variant, button As Object
     Dim actions As Variant, labels As Variant, cells As Variant, path As String
-    Set ws = ThisWorkbook.Worksheets("Kaynak Önizleme")
+    Set ws = WorkspaceSheet("Kaynak Önizleme")
     ws.Range("A15:L" & Application.Max(16, ws.UsedRange.Row + ws.UsedRange.Rows.Count)).Clear
     ws.Range("D4").Value2 = SettingsPath
     ws.Range("D6").Value2 = AbsPath(CStr(Opt("Dosyalar", "maliyet_klasoru")))
@@ -152,6 +152,7 @@ Public Sub PaintSources(ByVal loaded As Boolean)
             RowValues ws, r, row: r = r + 1
         Next row
     End If
+    EkraniCevir ws
     ws.Range("A15:L" & r).Font.Name = "Calibri": ws.Range("A15:L" & r).Font.Size = 11
     ws.Range("A15:L" & r).WrapText = True: ws.Rows("15:" & r).AutoFit
     ws.Activate: ActiveWindow.DisplayGridlines = False
@@ -160,8 +161,8 @@ End Sub
 Public Sub MaliyetKlasoruSec()
     If WorkRunning Then Exit Sub
     With Application.FileDialog(4)
-        .Title = "Maliyet Excel dosyalarýnýn klasörünü seçin"
-        If .Show = -1 Then ThisWorkbook.Worksheets("Kaynak Önizleme").Range("D6").Value2 = .SelectedItems(1)
+        .Title = T("Maliyet Excel dosyalarýnýn klasörünü seçin")
+        If .Show = -1 Then WorkspaceSheet("Kaynak Önizleme").Range("D6").Value2 = .SelectedItems(1)
     End With
 End Sub
 
@@ -177,8 +178,8 @@ End Sub
 
 Private Sub PickSourceFile(ByVal cell As String, ByVal title As String)
     Dim path As Variant
-    path = Application.GetOpenFilename("Excel (*.xlsx),*.xlsx", , title)
-    If VarType(path) <> vbBoolean Then ThisWorkbook.Worksheets("Kaynak Önizleme").Range(cell).Value2 = CStr(path)
+    path = Application.GetOpenFilename("Excel (*.xlsx),*.xlsx", , T(title))
+    If VarType(path) <> vbBoolean Then WorkspaceSheet("Kaynak Önizleme").Range(cell).Value2 = CStr(path)
 End Sub
 
 Public Function SaveController() As Boolean
@@ -208,8 +209,8 @@ Public Sub KonumlariKaydet()
     display = Application.DisplayAlerts: events = Application.EnableEvents: security = Application.AutomationSecurity
     On Error GoTo Failed
     Application.DisplayAlerts = False: Application.EnableEvents = False: Application.AutomationSecurity = 3
-    Set ws = ThisWorkbook.Worksheets("Kaynak Önizleme")
-    target = AbsPath(CStr(ThisWorkbook.Worksheets("Kontrol Paneli").Range("D7").Value2), ThisWorkbook.Path)
+    Set ws = WorkspaceSheet("Kaynak Önizleme")
+    target = AbsPath(CStr(WorkspaceSheet("Kontrol Paneli").Range("D7").Value2), ThisWorkbook.Path)
     If target <> CStr(ws.Range("N4").Value2) Then Fail "Ayar dosyasý deðiþti. Önce Ayarlarý oku düðmesine basýn."
     signature = CStr(ws.Range("N5").Value2)
     If signature = "" Or SettingsSignature(target) <> signature Then Fail "Ayar Excel'i son okumadan sonra deðiþti. Ayarlarý yeniden okuyun."
@@ -228,10 +229,10 @@ Public Sub KonumlariKaydet()
     fso.CopyFile target, temporary, False
     Set wb = Application.Workbooks.Open(Filename:=temporary, UpdateLinks:=0, ReadOnly:=False, AddToMru:=False)
     If wb.ReadOnly Then Fail "Geçici ayar dosyasý yazýlabilir açýlamadý."
-    Set sheet = wb.Worksheets("Dosya ve Konum Ayarlarý"): Set seen = Dict()
+    Set sheet = AyarSayfasi(wb, "Dosya ve Konum Ayarlarý"): Set seen = Dict()
     For row = 5 To sheet.Cells(sheet.Rows.Count, 1).End(xlUp).Row
-        If CStr(sheet.Cells(row, 1).Value2) = "Dosyalar" Then
-            code = CStr(sheet.Cells(row, 2).Value2)
+        If AyarTr("alan", sheet.Cells(row, 1).Value2) = "Dosyalar" Then
+            code = AyarTr("kod", sheet.Cells(row, 2).Value2)
             Select Case code
                 Case "maliyet_klasoru": sheet.Cells(row, 3).Value2 = folder
                 Case "kontrol_dosyasi": sheet.Cells(row, 3).Value2 = control
@@ -250,7 +251,7 @@ Public Sub KonumlariKaydet()
     Set names = ItemNames()
     If names.Count = 0 Then Fail "Yeni konumlarda kapanýþ giderleri okunamadý."
     If SettingsSignature(target) <> signature Then Fail "Ayar dosyasý iþlem sýrasýnda deðiþti; üzerine yazýlmadý."
-    folder = fso.BuildPath(RootPath, "Ayar_Yedekleri")
+    folder = fso.BuildPath(RootPath, DosyaAdi("Ayar_Yedekleri"))
     If Not fso.FolderExists(folder) Then fso.CreateFolder folder
     backup = fso.BuildPath(folder, fso.GetBaseName(target) & "_" & stamp & ".xlsx")
     fso.CopyFile target, backup, False
@@ -259,10 +260,10 @@ Public Sub KonumlariKaydet()
     SettingsPath = target
     On Error Resume Next
     fso.DeleteFile rollback, True: movedOriginal = False
-    ThisWorkbook.Worksheets("Kontrol Paneli").Range("D7").Value2 = target
+    WorkspaceSheet("Kontrol Paneli").Range("D7").Value2 = target
     PaintSources True
-    ws.Range("A12").Value2 = "Konumlar kaydedildi. Ayar yedeði: " & backup
-    If Not SaveController() Then ws.Range("A12").Value2 = "Konumlar ayar Excel'ine kaydedildi. Kontrol dosyasýný ayrýca Ctrl+S ile kaydedin. Yedek: " & backup
+    ws.Range("A12").Value2 = T("Konumlar kaydedildi. Ayar yedeði: " & backup)
+    If Not SaveController() Then ws.Range("A12").Value2 = T("Konumlar ayar Excel'ine kaydedildi. Kontrol dosyasýný ayrýca Ctrl+S ile kaydedin. Yedek: " & backup)
     On Error GoTo 0
 Done:
     Application.DisplayAlerts = display: Application.EnableEvents = events: Application.AutomationSecurity = security

@@ -9,24 +9,25 @@ Public Sub LoadSettings()
     Set Cfg = Dict(): Set Depts = Dict(): Set Groups = New Collection
     Set ExpenseMap = Dict(): Set Excluded = Dict()
     Set wb = ReadBook(SettingsPath)
-    Set ws = wb.Worksheets("Dosya ve Konum Ayarlarý")
+    AyarIngilizce = AyarKitabiIngilizce(wb)
+    Set ws = AyarSayfasi(wb, "Dosya ve Konum Ayarlarý")
     last = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
     For r = 5 To last
         If Application.CountA(ws.Range(ws.Cells(r, 1), ws.Cells(r, 3))) > 0 Then
             For i = 1 To 3
                 If ws.Cells(r, i).HasFormula Or IsError(ws.Cells(r, i).Value) Or IsEmpty(ws.Cells(r, i).Value) Then Fail "Ayar satýrý eksik veya formüllü: " & r
             Next i
-            id = CStr(ws.Cells(r, 1).Value2) & Sep & CStr(ws.Cells(r, 2).Value2)
+            id = AyarTr("alan", ws.Cells(r, 1).Value2) & Sep & AyarTr("kod", ws.Cells(r, 2).Value2)
             If Cfg.Exists(id) Then Fail "Mükerrer ayar: " & id
-            Cfg.Add id, ws.Cells(r, 3).Value2
+            If id = "Rapor|karsilastirma_butcesi" Then Cfg.Add id, AyarTr("secenek", ws.Cells(r, 3).Value2) Else Cfg.Add id, ws.Cells(r, 3).Value2
         End If
     Next r
-    Set ws = wb.Worksheets("Ortak Sayfalar")
+    Set ws = AyarSayfasi(wb, "Ortak Sayfalar")
     For r = 5 To ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
         n = Trim$(CStr(ws.Cells(r, 1).Value2))
         If n <> "" Then Excluded(K(n)) = True
     Next r
-    Set ws = wb.Worksheets("Bölüm Eþleþtirme")
+    Set ws = AyarSayfasi(wb, "Bölüm Eþleþtirme")
     For r = 5 To ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
         If Application.CountA(ws.Range(ws.Cells(r, 1), ws.Cells(r, 7))) > 0 Then
             For i = 1 To 7
@@ -41,7 +42,7 @@ Public Sub LoadSettings()
         End If
     Next r
     If Depts.Count = 0 Then Fail "En az bir bölüm eþleþtirmesi gerekiyor."
-    Set ws = wb.Worksheets("Gider Gruplarý")
+    Set ws = AyarSayfasi(wb, "Gider Gruplarý")
     For r = 5 To ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
         If Application.CountA(ws.Range(ws.Cells(r, 1), ws.Cells(r, 3))) > 0 Then
             For i = 1 To 3
@@ -56,10 +57,7 @@ Public Sub LoadSettings()
             Groups.Add Array(lo, hi, CStr(ws.Cells(r, 3).Value2))
         End If
     Next r
-    Set ws = Nothing
-    On Error Resume Next
-    Set ws = wb.Worksheets("Gider Eþleþtirme")
-    On Error GoTo Bad
+    Set ws = AyarSayfasi(wb, "Gider Eþleþtirme", False)
     If Not ws Is Nothing Then
     For r = 5 To ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
         If Application.CountA(ws.Range(ws.Cells(r, 1), ws.Cells(r, 3))) > 0 Then
@@ -79,7 +77,7 @@ Public Sub LoadSettings()
     RootPath = CreateObject("Scripting.FileSystemObject").GetParentFolderName(SettingsPath)
     KonumTamamla
     For Each meta In Array("Dosyalar|maliyet_klasoru", "Dosyalar|kontrol_dosyasi", "Dosyalar|endeks_dosyasi", "Maliyet|ilk_gider_satiri", "Maliyet|gider_sutunu", "Maliyet|islem_adedi_satiri", "Kontrol|sayfa", "Endeks|sayfa")
-        If Not Cfg.Exists(CStr(meta)) Then Fail "Eksik ayar: " & CStr(meta)
+        If Not Cfg.Exists(CStr(meta)) Then Fail "Eksik ayar: " & AyarYaz(CStr(meta))
     Next meta
     ValidateReportSettings
     For Each meta In Cfg.Keys
@@ -87,8 +85,8 @@ Public Sub LoadSettings()
         If Left$(n, 8) = "Maliyet|" Or Left$(n, 8) = "Kontrol|" Or Left$(n, 7) = "Endeks|" Then
             id = Split(n, Sep)(1)
             If InStr(id, "satiri") > 0 Or InStr(id, "sutunu") > 0 Or id = "gider_kalem_sayisi" Then
-                If Not IsNumeric(Cfg(n)) Then Fail "Konum pozitif tam sayý olmalý: " & n
-                If CDbl(Cfg(n)) < 1 Or CDbl(Cfg(n)) <> Fix(CDbl(Cfg(n))) Then Fail "Konum pozitif tam sayý olmalý: " & n
+                If Not IsNumeric(Cfg(n)) Then Fail "Konum pozitif tam sayý olmalý: " & AyarYaz(n)
+                If CDbl(Cfg(n)) < 1 Or CDbl(Cfg(n)) <> Fix(CDbl(Cfg(n))) Then Fail "Konum pozitif tam sayý olmalý: " & AyarYaz(n)
             End If
         End If
     Next meta
@@ -113,7 +111,7 @@ Public Sub CostColumns(ByVal ws As Worksheet, ByVal closing As String, ByRef act
         Set marker = ws.Range(CStr(Opt("Maliyet", "butce_etiketi")))
         endCol = ws.Cells(marker.Row, ws.Columns.Count).End(xlToLeft).Column
         For c = marker.Column To endCol
-            If K(ws.Cells(marker.Row, c).Value2) = "butce" Then
+            If Etiket(ws.Cells(marker.Row, c).Value2) = "butce" Then
                 If firstMarker = 0 Then firstMarker = c
                 Set b = ReadCols(ws, ws.Cells(marker.Row + 1, c).Address, c + 11, fileYear)
                 If FullBudget(b, fileYear) Then valid = valid + 1: Set budget = b
@@ -262,13 +260,13 @@ Public Function LayoutHint(ByVal ws As Worksheet) As String
     If CStr(Opt("Maliyet", "tarih_baslangici")) = "" Or CStr(Opt("Maliyet", "butce_etiketi")) = "" Then Exit Function
     Set start = ws.Range(CStr(Opt("Maliyet", "tarih_baslangici"))).Cells(1, 1)
     Set marker = ws.Range(CStr(Opt("Maliyet", "butce_etiketi"))).Cells(1, 1)
-    If PeriodOf(start.Value2) <> "" And K(marker.Value2) = "butce" Then Exit Function
+    If PeriodOf(start.Value2) <> "" And Etiket(marker.Value2) = "butce" Then Exit Function
     For dist = 1 To 12
         For dr = -6 To 6
             For dc = -6 To 6
                 If Abs(dr) + Abs(dc) = dist Then
                     If start.Row + dr >= 1 And marker.Row + dr >= 1 And start.Column + dc >= 1 And marker.Column + dc >= 1 Then
-                        If PeriodOf(ws.Cells(start.Row + dr, start.Column + dc).Value2) <> "" And K(ws.Cells(marker.Row + dr, marker.Column + dc).Value2) = "butce" Then
+                        If PeriodOf(ws.Cells(start.Row + dr, start.Column + dc).Value2) <> "" And Etiket(ws.Cells(marker.Row + dr, marker.Column + dc).Value2) = "butce" Then
                             LayoutHint = "Kaynak düzeni kaymýþ görünüyor (" & ws.Name & "): tarih_baslangici " & Opt("Maliyet", "tarih_baslangici") & " yerine " & ws.Cells(start.Row + dr, start.Column + dc).Address(False, False) & _
                                 ", butce_etiketi " & Opt("Maliyet", "butce_etiketi") & " yerine " & ws.Cells(marker.Row + dr, marker.Column + dc).Address(False, False) & " olabilir; satýr ayarlarý da " & Format$(dr, "+0;-0;+0") & " kaymýþ olabilir. Tablo düzeni ekranýndan kontrol edip güncelleyin."
                             Exit Function
@@ -452,7 +450,7 @@ Public Sub LoadControl()
     titleCol = CLng(Opt("Kontrol", "etiket_sutunu", 3))
     For r = header + 2 To ws.Cells(ws.Rows.Count, titleCol).End(xlUp).Row
         director = K(ws.Cells(r, titleCol).Value2)
-        If directors.Exists(director) And K(ws.Cells(r + 2, titleCol).Value2) = "opex toplami" Then
+        If directors.Exists(director) And Etiket(ws.Cells(r + 2, titleCol).Value2) = "opex toplami" Then
             krow = r + 3
             Do While krow <= ws.Cells(ws.Rows.Count, titleCol).End(xlUp).Row
                 name = K(ws.Cells(krow, titleCol).Value2)
@@ -488,7 +486,7 @@ Public Sub LoadIndices()
     Set wb = ReadBook(AbsPath(CStr(Opt("Dosyalar", "endeks_dosyasi"))))
     Set ws = wb.Worksheets(CStr(Opt("Endeks", "sayfa")))
     Set top = ws.Range(CStr(Opt("Endeks", "endeks_araligi", "C" & CStr(Opt("Endeks", "baslik_satiri", 17))))).Cells(1, 1)
-    If K(top.Value2) <> "bolum gider endeksi" And K(top.Value2) <> "bolum adi" Then Fail "Ýkinci endeks tablosunun baþlýðý bulunamadý: " & top.Address
+    If Etiket(top.Value2) <> "bolum gider endeksi" And Etiket(top.Value2) <> "bolum adi" Then Fail "Ýkinci endeks tablosunun baþlýðý bulunamadý: " & top.Address
     Set cols = ReadCols(ws, top.Offset(0, 1).Address)
     If cols.Count = 0 Then Fail "Endeks tarihleri yok."
     For Each id In cols.Keys

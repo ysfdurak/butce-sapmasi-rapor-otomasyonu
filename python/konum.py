@@ -23,6 +23,8 @@ import re
 
 from openpyxl.utils import get_column_letter
 
+import ayar_dili
+
 MAX_ROWS, MAX_COLS = 400, 1500
 BUDGET = {"bütçe", "butce"}
 INDEX_TITLES = {"bölüm adı", "bölüm gider endeksi"}
@@ -55,7 +57,7 @@ def is_month(value):
     if isinstance(value, int) and not isinstance(value, bool):
         return 1 <= value <= 12
     k = key(value)
-    return any(k in (m, m[:3]) for m in MONTHS)
+    return any(k in (m, m[:3]) for m in MONTHS) or bool(ayar_dili.month(value))
 
 
 def is_text(value):
@@ -89,7 +91,7 @@ def cell(col, row):
 def cost_layout(sheet, cells=None):
     """Maliyet sayfası konumları; bulunamayan anahtar sonuçta yer almaz. Belirsizse {}."""
     cells = grid(sheet) if cells is None else cells
-    markers = sorted((r, c) for (r, c), v in cells.items() if key(v) in BUDGET and is_month(cells.get((r + 1, c))))
+    markers = sorted((r, c) for (r, c), v in cells.items() if ayar_dili.label(v) in BUDGET and is_month(cells.get((r + 1, c))))
     if not markers or len({r for r, _ in markers}) != 1:
         return {}
     marker_row, marker_col = markers[0]
@@ -105,7 +107,7 @@ def cost_layout(sheet, cells=None):
         return found
     found["gider_sutunu"] = name_col
     count_row = next((r for r in range(header + 1, header + 60)
-                      if "işlem aded" in key(cells.get((r, name_col))) or "islem aded" in key(cells.get((r, name_col)))),
+                      if "işlem aded" in ayar_dili.label(cells.get((r, name_col))) or "islem aded" in key(cells.get((r, name_col)))),
                      None)
     if count_row is None:
         # İşlem adedi tutmayan şirket: giderler, başlığın altında adı ve tutarı olan ilk satırdan başlar.
@@ -141,7 +143,7 @@ def control_layout(sheet, cells=None):
     gap = next((b for a, b in zip(cols, cols[1:]) if b != a + 1), None)
     if gap is not None:
         found["butce_ciro_baslangici"] = cell(gap, header)
-    labels = {c for (r, c), v in cells.items() if r > header + 1 and key(v) == "opex toplamı"}
+    labels = {c for (r, c), v in cells.items() if r > header + 1 and ayar_dili.label(v) == "opex toplamı"}
     if len(labels) == 1:
         found["etiket_sutunu"] = labels.pop()
     return found
@@ -149,7 +151,7 @@ def control_layout(sheet, cells=None):
 
 def index_layout(sheet, cells=None):
     cells = grid(sheet) if cells is None else cells
-    corners = sorted((r, c) for (r, c), v in cells.items() if key(v) in INDEX_TITLES and is_date(cells.get((r, c + 1))))
+    corners = sorted((r, c) for (r, c), v in cells.items() if ayar_dili.label(v) in INDEX_TITLES and is_date(cells.get((r, c + 1))))
     return {"endeks_araligi": cell(corners[0][1], corners[0][0])} if len(corners) == 1 else {}
 
 

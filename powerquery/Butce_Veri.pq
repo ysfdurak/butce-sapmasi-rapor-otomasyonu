@@ -29,14 +29,30 @@ let
 
     // ---------------------------------------------------------------- Ortak yardımcılar
     Kucuk = (v) => if v = null then "" else Text.Lower(Text.Trim(Text.From(v)), "tr-TR"),
+    // İngilizce ayar dosyası ve kaynaklar da okunur: ad, Türkçe karşılığına döner (python/ayar_dili.py ile aynı liste;
+    // python/tests/test_ingilizce.py denetler). Bölüm ve gider adları veridir, çevrilmez.
+    SayfaIng = {{"Department Mapping", "Bölüm Eşleştirme"}, {"Cost Groups", "Gider Grupları"}, {"Shared Sheets", "Ortak Sayfalar"}, {"File and Location Settings", "Dosya ve Konum Ayarları"}, {"Cost Line Mapping", "Gider Eşleştirme"}, {"Definitions", "Tanımlar"}},
+    AlanIng = {{"Files", "Dosyalar"}, {"Cost", "Maliyet"}, {"Control", "Kontrol"}, {"Index", "Endeks"}, {"Report", "Rapor"}, {"Level", "Seviye"}, {"Source", "Kaynak"}},
+    KodIng = {{"cost_folder", "maliyet_klasoru"}, {"control_file", "kontrol_dosyasi"}, {"index_file", "endeks_dosyasi"}, {"sheet", "sayfa"}, {"tolerance", "tolerans"}, {"year_row", "yil_satiri"}, {"month_row", "ay_satiri"}, {"first_cost_row", "ilk_gider_satiri"}, {"total_row", "dip_toplam_satiri"}, {"code_column", "indeks_sutunu"}, {"cost_name_column", "gider_sutunu"}, {"first_period_column", "ilk_donem_sutunu"}, {"transaction_count_row", "islem_adedi_satiri"}, {"actual_range", "gerceklesen_araligi"}, {"budget_range", "butce_araligi"}, {"actual_start", "tarih_baslangici"}, {"budget_label", "butce_etiketi"}, {"cost_line_count", "gider_kalem_sayisi"}, {"driver_name_column", "gosterge_adi_sutunu"}, {"revenue_row", "ciro_satiri"}, {"first_block_row", "ilk_blok_satiri"}, {"label_column", "etiket_sutunu"}, {"first_month_column", "ilk_ay_sutunu"}, {"revenue_range", "ciro_araligi"}, {"revenue_start", "ciro_baslangici"}, {"budget_revenue_start", "butce_ciro_baslangici"}, {"first_data_row", "ilk_veri_satiri"}, {"header_row", "baslik_satiri"}, {"index_range", "endeks_araligi"}, {"materiality_amount", "onemlilik_tutari"}, {"materiality_rate", "onemlilik_orani"}, {"summary_line_count", "ozet_kalem_sayisi"}, {"archive_keep_count", "arsiv_saklama_adedi"}, {"comparison_budget", "karsilastirma_butcesi"}, {"trend_monthly_threshold", "trend_aylik_esik"}, {"trend_min_months", "trend_en_az_ay"}, {"directorate", "direktorluk"}, {"division", "mudurluk"}, {"subdivision", "mudurluk_alti"}, {"location", "lokasyon"}, {"control", "kontrol"}, {"index", "endeks"}, {"file_without_month", "adinda_ay_olmayan_dosya"}},
+    BaslikIng = {{"Cost sheet / department", "Maliyet sayfası / bölüm"}, {"Division", "Müdürlük"}, {"Control directorate", "Kontrol direktörlüğü"}, {"Department in the index file", "Endeks dosyasındaki bölüm"}, {"Location", "Lokasyon"}, {"Control department", "Kontrol bölümü"}, {"Sub-division", "Müdürlük altı"}, {"First index", "İlk indeks"}, {"Last index", "Son indeks"}, {"Cost group", "Gider grubu"}, {"Sheet name", "Sayfa adı"}, {"Area", "Alan"}, {"Setting code", "Ayar kodu"}, {"Code", "Kod"}, {"Value", "Değer"}, {"Description", "Açıklama"}, {"Source line index", "Kaynak sıra indeksi"}, {"Report index", "Rapor indeksi"}, {"Report cost name", "Rapor gider adı"}},
+    DegerIng = {{"Current budget", "Güncel bütçe"}, {"Original budget", "İlk bütçe"}, {"Not used", "Kullanılmıyor"}, {"Separate file", "Ayrı dosya"}, {"Closing month's file", "Kapanış ayının dosyası"}, {"None", "Yok"}, {"Do not use", "Kullanma"}},
+    IsaretIng = {{"Budget", "bütçe"}, {"Opex Total", "opex toplamı"}, {"Total Opex", "opex toplamı"}, {"Department Cost Index", "bölüm gider endeksi"}, {"Department Name", "bölüm adı"}, {"Department", "bölüm"}, {"Transactions", "işlem adedi"}, {"Transaction Count", "işlem adedi"}, {"Number of Transactions", "işlem adedi"}},
+    AyIng = {"january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"},
+    Sade = (v) => Text.Replace(Kucuk(v), "ı", "i"),
+    Turkce = (liste as list, v) => let i = List.PositionOf(List.Transform(liste, each Sade(_{0})), Sade(v)) in if i < 0 then v else liste{i}{1},
+    // Kaynaktaki işaret yazısı ("Budget", "Opex Total"): Kucuk ile aynı, İngilizcesi Türkçesine döner.
+    IsaretKaydi = Record.FromList(List.Transform(IsaretIng, each _{1}), List.Transform(IsaretIng, each Sade(_{0}))),
+    Isaret = (v) => if v <> null and Value.Is(v, type text) then Record.FieldOrDefault(IsaretKaydi, Sade(v), Kucuk(v)) else Kucuk(v),
     Bos = (v) => v = null or (Value.Is(v, type text) and Text.Trim(v) = ""),
     AyNo = (t) =>
         let
             k = Kucuk(t),
             tam = List.PositionOf(AyAdlari, k),
-            kisa = List.PositionOf(List.Transform(AyAdlari, each Text.Start(_, 3)), k)
+            kisa = List.PositionOf(List.Transform(AyAdlari, each Text.Start(_, 3)), k),
+            ing = List.PositionOf(AyIng, Sade(t)),
+            ingKisa = List.PositionOf(List.Transform(AyIng, each Text.Start(_, 3)), Sade(t))
         in
-            if tam >= 0 then tam + 1 else if kisa >= 0 then kisa + 1 else null,
+            if tam >= 0 then tam + 1 else if kisa >= 0 then kisa + 1 else if ing >= 0 then ing + 1 else if ingKisa >= 0 then ingKisa + 1 else null,
     PYil = (p) => Number.IntegerDivide(p, 100),
     PAy = (p) => Number.Mod(p, 100),
     Sonraki = (p) => if PAy(p) = 12 then p + 89 else p + 1,
@@ -53,7 +69,23 @@ let
     KatiToplam = (vs as list) => if List.IsEmpty(vs) or List.Contains(vs, null) then null else List.Sum(vs),
     Sayi = (v) => if v <> null and Value.Is(v, type number) then v else null,
     // Metin olarak girilmiş tutar: "1.234,56", "1234,56", "(1.234)", "1234.56", "1.234 TL". Değilse null.
-    MetinSayi = (v as text) =>
+    // İngilizce ayar dosyasında kaynak da İngilizce yazımla okunur: "1,234.56", "1,234" = 1234.
+    MetinSayi = (v as text) => if AyarIngilizce then MetinSayiIng(v) else MetinSayiTr(v),
+    MetinSayiIng = (v as text) =>
+        let
+            t0 = Text.Remove(Text.Trim(v), {" ", "#(00A0)", "₺"}),
+            t1 = if Text.EndsWith(Text.Upper(t0), "TL") then Text.Start(t0, Text.Length(t0) - 2) else t0,
+            negatif = Text.Length(t1) > 2 and Text.StartsWith(t1, "(") and Text.EndsWith(t1, ")"),
+            t = if negatif then Text.Middle(t1, 1, Text.Length(t1) - 2) else t1,
+            isaretsiz = if Text.StartsWith(t, "-") or Text.StartsWith(t, "+") then Text.Middle(t, 1) else t,
+            tam = Text.Split(Text.BeforeDelimiter(isaretsiz, "."), ","),
+            gecerli = isaretsiz <> "" and Text.Select(isaretsiz, {"0" .. "9", ".", ","}) = isaretsiz
+                and List.Count(Text.Split(isaretsiz, ".")) <= 2 and not Text.Contains(Text.AfterDelimiter(isaretsiz, "."), ",")
+                and List.AllTrue(List.Transform(List.Skip(tam), each Text.Length(_) = 3)),
+            n = if gecerli then (try Number.FromText(Text.Remove(t, ","), "en-US") otherwise null) else null
+        in
+            if n = null then null else if negatif then -n else n,
+    MetinSayiTr = (v as text) =>
         let
             t0 = Text.Remove(Text.Trim(v), {" ", "#(00A0)", "₺"}),
             t1 = if Text.EndsWith(Text.Upper(t0), "TL") then Text.Start(t0, Text.Length(t0) - 2) else t0,
@@ -105,15 +137,17 @@ let
     Ayarlar = Excel.Workbook(File.Contents(AyarDosyasi), null, true),
     AyarKlasoru = Text.BeforeDelimiter(AyarDosyasi, "\", {0, RelativePosition.FromEnd}),
     Yol = (ad as text) => if Text.Contains(ad, ":") or Text.StartsWith(ad, "\\") then ad else AyarKlasoru & "\" & ad,
-    Sayfa = (ad as text) as table => Ayarlar{[Item = ad, Kind = "Sheet"]}[Data],
+    AyarIngilizce = List.ContainsAny(List.Transform(Ayarlar[Name], Sade), List.Transform(SayfaIng, each Sade(_{0}))),
+    Sayfa = (ad as text) as table => Table.SelectRows(Ayarlar, each [Kind] = "Sheet" and ([Item] = ad or Turkce(SayfaIng, [Item]) = ad)){0}[Data],
     // Başlık satırını ilk sütundaki metne göre bulur, üstündeki açıklama satırlarını atlar.
     BaslikIle = (t as table, ilkBaslik as text) as table =>
         let
-            atla = Table.Skip(t, each Kucuk([Column1]) <> Kucuk(ilkBaslik)),
-            tablo = Table.PromoteHeaders(atla, [PromoteAllScalars = true])
+            atla = Table.Skip(t, each Kucuk([Column1]) <> Kucuk(ilkBaslik) and Turkce(BaslikIng, [Column1]) <> ilkBaslik),
+            tablo = Table.TransformColumnNames(Table.PromoteHeaders(atla, [PromoteAllScalars = true]), each Text.From(Turkce(BaslikIng, _)))
         in
             Table.SelectRows(tablo, each not Bos(List.First(Record.FieldValues(_)))),
-    Konum = Table.Buffer(BaslikIle(Sayfa("Dosya ve Konum Ayarları"), "Alan")),
+    Konum = Table.Buffer(Table.TransformColumns(BaslikIle(Sayfa("Dosya ve Konum Ayarları"), "Alan"),
+        {{"Alan", each Turkce(AlanIng, _)}, {"Ayar kodu", each Turkce(KodIng, _)}})),
     Ayar = (alan as text, kod as text, varsayilan) =>
         let
             r = Table.SelectRows(Konum, each [Alan] = alan and [#"Ayar kodu"] = kod)
@@ -177,7 +211,7 @@ let
             h = (r, c) => if r < 0 or r >= nR or c < 0 or c >= List.Count(s{r}) then null else s{r}{c},
             isaretler = List.Combine(List.Transform({0 .. nR - 2}, (r) =>
                 List.Transform(List.Select(List.Positions(s{r}), (c) =>
-                    List.Contains({"bütçe", "butce"}, Kucuk(s{r}{c})) and AyMi(h(r + 1, c))), (c) => [R = r, C = c]))),
+                    List.Contains({"bütçe", "butce"}, Isaret(s{r}{c})) and AyMi(h(r + 1, c))), (c) => [R = r, C = c]))),
             tekSatir = List.Count(List.Distinct(List.Transform(isaretler, each [R]))) = 1,
             isaret = isaretler{0},
             baslik = isaret[R] + 1,
@@ -185,7 +219,7 @@ let
             adSutunu = List.First(List.Select(List.Reverse({0 .. bas - 1}), (c) =>
                 List.Count(List.Select({baslik + 1 .. baslik + 59}, (r) => MetinMi(h(r, c)))) >= 3), null),
             adetSatiri = List.First(List.Select({baslik + 1 .. baslik + 59}, (r) =>
-                let k = Kucuk(h(r, adSutunu)) in Text.Contains(k, "işlem aded") or Text.Contains(k, "islem aded")), null),
+                let k = Isaret(h(r, adSutunu)) in Text.Contains(k, "işlem aded") or Text.Contains(k, "islem aded")), null),
             kalem = List.Count(List.Generate(() => adetSatiri + 1, (r) => MetinMi(h(r, adSutunu)), (r) => r + 1))
         in
             if not tekSatir or bas = null then []
@@ -286,7 +320,7 @@ let
         let
             yil = PYil(donem),
             satirlar = Matris(veri),
-            butceMi = (v) => List.Contains({"bütçe", "butce"}, Kucuk(v)),
+            butceMi = (v) => List.Contains({"bütçe", "butce"}, Isaret(v)),
             isaretSatiri = List.First(List.Select(List.Positions(satirlar), (i) => List.AnyTrue(List.Transform(satirlar{i}, butceMi))), null),
             satir = if isaretSatiri = null then error Error.Record("Kaynak", "Bütçe başlığı bulunamadı") else isaretSatiri,
             isaretler = List.Select(List.Positions(satirlar{satir}), (c) => butceMi(satirlar{satir}{c})),
@@ -495,7 +529,7 @@ let
         & List.Transform({"trend_aylik_esik", "trend_en_az_ay"}, (c) =>
             [Anahtar = "Ayar|" & c, Tablo = "Ayar", Ad = c, #"Sayı" = let v = Ayar("Rapor", c, null) in if v = null then null else Number.From(v)])
         & {[Anahtar = "Ayar|karsilastirma_butcesi", Tablo = "Ayar", Ad = "karsilastirma_butcesi",
-            Metin = let v = Ayar("Rapor", "karsilastirma_butcesi", null) in if v = null then null else Text.From(v)]},
+            Metin = let v = Ayar("Rapor", "karsilastirma_butcesi", null) in if v = null then null else Text.From(Turkce(DegerIng, v))]},
     BolumBlok = List.Transform(BolumKayit, (b) =>
         [Anahtar = "Bolum|" & Text.From(b[Sira]), Tablo = "Bolum", #"Bölüm" = b[Bolum], #"Müdürlük" = b[Mudurluk],
          #"Direktörlük" = b[Direktorluk], Ad = if b[Endeks] = null then null else Kucuk(b[Endeks]),
@@ -573,7 +607,7 @@ let
             kayma = if ciroAyari = null then 0 else Hucre(Text.From(ciroAyari))[Sutun] - 1 - capa[C],
             // Etiket sütunu Ayarlar'da (ve ciro başlangıcı) yoksa "Opex Toplamı" yazan tek sütundur.
             opex = List.Distinct(List.Combine(List.Transform({capa[R] + 2 .. nR - 1}, (r) =>
-                List.Select({0 .. nC - 1}, (c) => Kucuk(h(r, c)) = "opex toplamı")))),
+                List.Select({0 .. nC - 1}, (c) => Isaret(h(r, c)) = "opex toplamı")))),
             etiketAyari = Ayar("Kontrol", "etiket_sutunu", null),
             etiketSutunu = if etiketAyari <> null and ciroAyari <> null then Number.From(etiketAyari) - 1 - kayma
                 else if List.Count(opex) = 1 then opex{0}
@@ -605,7 +639,7 @@ let
                 in
                     [Anahtar = "Ciro|" & Text.From(y), Tablo = "Ciro", #"Yıl" = y]
                     & Aylar(if List.IsEmpty(g) then BosAy else g{0}[Ay], if List.IsEmpty(b) then BosAy else b{0}[Ay])),
-            baslik = (r) => Kucuk(h(r, etiketSutunu)),
+            baslik = (r) => Isaret(h(r, etiketSutunu)),
             // Direktörlük satırı: başlığı ayardaki bir direktörlük, iki alt satırı "Opex Toplamı".
             dirSatirlari = List.Select({capa[R] + 2 .. nR - 1}, (r) => List.Contains(Direktorlukler, baslik(r)) and baslik(r + 2) = "opex toplamı"),
             eslesmeler = List.Combine(List.Transform(dirSatirlari, (r) =>
@@ -644,7 +678,7 @@ let
             h = (r, c) => if r < 0 or r >= nR or c < 0 or c >= nC then null else s{r}{c},
             basliklar = {"bölüm adı", "bölüm gider endeksi"},
             adaylar = List.Transform(List.Positions(s), (r) =>
-                let cs = List.Select({0 .. nC - 1}, (c) => List.Contains(basliklar, Kucuk(h(r, c))))
+                let cs = List.Select({0 .. nC - 1}, (c) => List.Contains(basliklar, Isaret(h(r, c))))
                 in if List.IsEmpty(cs) then null else [R = r, C = cs{0}]),
             capa0 = List.First(List.RemoveNulls(adaylar), null),
             capa = if capa0 = null then error Error.Record("Endeks", "Bölüm Adı veya Bölüm Gider Endeksi başlığı bulunamadı") else capa0,

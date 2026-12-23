@@ -7,10 +7,11 @@ Public Excluded As Object, Snaps As Object, Indices As Object, Revenue As Object
 Public RevenueBudget As Object, Controls As Object, Warnings As Collection
 Public Revisions As Collection, Checks As Collection, Units As Object, Results As Object
 Public CloseYear As Long, CloseMonth As Long, ReportYear As Long, Picked As Object
+Public AyarIngilizce As Boolean   ' okunan ayar dosyası İngilizce mi (AyarKitabiIngilizce)
 Public SettingsPath As String, RootPath As String, OutputPath As String, RunPath As String
 ' Paket sürümü: Kurulum.vbs eski bir paketin daha yeni bir dosyanın üstüne sessizce kurulmasını önlemek için
 ' bunu karşılaştırır. makro/vba altında bir modül değişince artırın; CI (vba_araclari.py kontrol) unutulursa düşer.
-Public Const MAKRO_SURUM As String = "5.10.6"
+Public Const MAKRO_SURUM As String = "5.11.2"
 Public Const Sep As String = "|"
 Public Const MoneyFmt As String = "#,##0.00;-#,##0.00;0.00"
 Public Const PctFmt As String = "0.00%;-0.00%;0.00%"
@@ -62,6 +63,11 @@ Public Function TextNumber(ByVal v As Variant) As Variant
     If UCase$(Right$(s, 2)) = "TL" Then s = Left$(s, Len(s) - 2)
     If Len(s) > 2 And Left$(s, 1) = "(" And Right$(s, 1) = ")" Then negative = True: s = Mid$(s, 2, Len(s) - 2)
     Set re = CreateObject("VBScript.RegExp")
+    If AyarIngilizce Then  ' İngilizce ayar dosyasında kaynak da İngilizce yazımla okunur: "1,234.56", "1,234" = 1234
+        re.Pattern = "^[-+]?([0-9]{1,3}(,[0-9]{3})+|[0-9]+)(\.[0-9]+)?$"
+        If Not re.Test(s) Then Exit Function
+        s = Replace(Replace(Replace(s, ",", ""), ".", ","), "+", "")
+    End If
     re.Pattern = "^[-+]?([0-9]{1,3}(\.[0-9]{3})+|[0-9]+)(,[0-9]+)?$"
     If re.Test(s) Then
         s = Replace(s, ".", "")
@@ -223,13 +229,14 @@ Invalid:
 End Function
 
 Public Function MonthNum(ByVal value As Variant) As Long
-    Dim names As Variant, i As Long, s As String
+    Dim names As Variant, english As Variant, i As Long, s As String
     s = K(value): names = Split("ocak subat mart nisan mayis haziran temmuz agustos eylul ekim kasim aralik", " ")
+    english = Split("january february march april may june july august september october november december", " ")
     If IsNumeric(s) Then
         If Val(s) >= 1 And Val(s) <= 12 And Val(s) = Fix(Val(s)) Then MonthNum = CLng(s)
     Else
         For i = 0 To 11
-            If s = names(i) Or s = Left$(names(i), 3) Then MonthNum = i + 1: Exit Function
+            If s = names(i) Or s = Left$(names(i), 3) Or s = english(i) Or s = Left$(english(i), 3) Then MonthNum = i + 1: Exit Function
         Next i
     End If
 End Function

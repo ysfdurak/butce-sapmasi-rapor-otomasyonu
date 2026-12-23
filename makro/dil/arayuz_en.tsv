@@ -329,7 +329,6 @@ Karşılaştırma yok (Ocak kapanışı veya önceki ay dosyası yok)	No compari
 Gerçekleşen gider, güncel bütçeyi {n} TL aştı	Actual cost exceeded the current budget by TL {n}
 Ay boşsa bütçe verisi eksiktir; yıl toplamı yalnız 12 ay doluysa hesaplanır.	An empty month means budget data is missing; the year total is calculated only when all 12 months are filled.
 Excel raporu (*.xlsx),*.xlsx	Excel report (*.xlsx),*.xlsx
-Dil değiştirildi. İletiler, düğmeler ve raporlar bu dilde olur; çalışma sayfalarındaki etiketler Türkçe kalır. Seçimi saklamak için kontrol dosyasını Ctrl+S ile kaydedin.	Language changed. Messages, buttons and reports use this language; labels on the work sheets stay in Turkish. Save the control file with Ctrl+S to keep the choice.
 Raporlar kaydedildi:	Reports saved:
 Ayar yolu seçildi. Kontrol dosyasını Ctrl+S ile kaydedin.	Settings path chosen. Save the control file with Ctrl+S.
 Tablo düzeni kaydedildi.	Table layout saved.
@@ -392,11 +391,11 @@ Kaynakları ve eşleştirmeleri kontrol edin.	Check the sources and mappings.
 Gider kalem sayısı sıfır olamaz.	The number of cost lines cannot be zero.
 Personel/işlem adetleri gider aralığında olamaz.	Headcount/transaction rows cannot be inside the cost range.
 sıfır veya pozitif TL olmalı.	must be zero or a positive TL amount.
-Rapor|onemlilik_orani: {n} ile {n} arasında olmalı (örnek: {n} = %{n}).	Rapor|onemlilik_orani: must be between {n} and {n} (example: {n} = {n}%).
-Rapor|ozet_kalem_sayisi: {n} ile {n} arasında tam sayı girin.	Rapor|ozet_kalem_sayisi: enter a whole number between {n} and {n}.
-Rapor|arsiv_saklama_adedi: {n} ile {n} arasında tam sayı girin.	Rapor|arsiv_saklama_adedi: enter a whole number between {n} and {n}.
-Rapor|trend_en_az_ay: {n} ile {n} arasında tam sayı girin.	Rapor|trend_en_az_ay: enter a whole number between {n} and {n}.
-"Güncel bütçe" veya "İlk bütçe" yazın.	type "Güncel bütçe" (current budget) or "İlk bütçe" (initial budget).
+Rapor|onemlilik_orani: {n} ile {n} arasında olmalı (örnek: {n} = %{n}).	Report|materiality_rate: must be between {n} and {n} (example: {n} = {n}%).
+Rapor|ozet_kalem_sayisi: {n} ile {n} arasında tam sayı girin.	Report|summary_line_count: enter a whole number between {n} and {n}.
+Rapor|arsiv_saklama_adedi: {n} ile {n} arasında tam sayı girin.	Report|archive_keep_count: enter a whole number between {n} and {n}.
+Rapor|trend_en_az_ay: {n} ile {n} arasında tam sayı girin.	Report|trend_min_months: enter a whole number between {n} and {n}.
+"Güncel bütçe" veya "İlk bütçe" yazın.	type "Current budget" or "Original budget".
 En az bir bölüm eşleştirmesi gerekiyor.	At least one department mapping is required.
 Ciro dönemleri bulunamadı.	Revenue periods were not found.
 Ciroda tek {n} aylık kapanış yılı bütçe bloğu bulunamadı.	A single {n}-month close-year budget block was not found in revenue.
@@ -435,3 +434,167 @@ Bütçe Sapması geri bildirimi	Budget Variance feedback
 3. İşinizde kullanır mıydınız, kullanmazsanız neden?	3. Would you use it in your work? If not, why not?
 E-posta programı açılamadı. Adres:	The email program could not be opened. Address:
 İşlem Adedi	Transactions
+# Panel sayfalarının hücre metinleri (MakroDil.EkraniCevir). Denetim: vba_araclari.py › screen_text_checks, template_text_checks
+BÜTÇE RAPORU  /  MAKRO V5	BUDGET REPORT  /  MACRO V5
+Kurulum.vbs ile Butce_Kontrol_Makro_V5.xlsm oluşturulur; dosya varsa modülleri güncellenir. Kaynak yollarını ve eşleştirmeleri Kaynaklar sayfasından yönetin.	Kurulum.vbs creates Butce_Kontrol_Makro_V5.xlsm; if the file exists, its modules are updated. Manage source paths and mappings on the Source Preview sheet.
+AY SEÇİMİ  /  ÇOKLU	MONTHS  /  MULTIPLE
+Ayar dosyası	Settings file
+Kurulumdan sonra burada Ocak–Aralık listbox açılır. Tıklayarak ayları seçin veya kaldırın. Seçilen aylar önceki yılda da aynen kullanılır.	After setup a January–December list appears here. Click to select or clear months. The same months are used for the previous year.
+Kaynak kapanış yılı	Source closing year
+Kaynak kapanış ayı	Source closing month
+Kapanış yılı	Closing year
+Kapanış ayı	Closing month
+Rapor yılı	Report year
+Çıktı klasörü	Output folder
+Bütçe yılı kaynak kapanış yılından belirlenir. Eski yıl seçilirse bütçe alanları boş kalır. Rapor başına seçili ayların toplamı alınır.	The budget year comes from the source closing year. If an earlier year is chosen, budget fields stay empty. Each report totals the selected months.
+Maliyet klasörü	Cost folder
+Ciro / kontrol Excel’i	Revenue / control workbook
+Endeks Excel’i	Index workbook
+Tüm eşleştirme kayıtları yenilenir.	All mapping records are refreshed.
+Düğmeler ve çoklu ay listesi kurulumla eklenir.	Buttons and the month list are added during setup.
+Kurulum bekleniyor. Kullanım adımları: KULLANIM.md	Waiting for setup. Steps: KULLANIM.md
+Son çıktı yolu	Last output path
+Ayar Excel dosyası	Settings workbook
+Ciro / kontrol dosyası	Revenue / control file
+Kurulumdan sonra tüm bölüm eşleştirmeleri, ana gider grupları, gider birleştirmeleri ve ortak sayfa adları aşağıya doldurulur. Konum kaydından önce ayar Excel’inin yedeği alınır.	After setup, all department mappings, cost groups, merged costs and shared sheet names are listed below. The settings workbook is backed up before locations are saved.
+Müdürlük altı	Sub-division
+Endeks adı	Index name
+Kaynak durumu	Source status
+Kayıtlar Ayarları oku düğmesiyle kaynak Excel’den doldurulur.	Records are filled from the source workbook with the Read settings button.
+Test Sonuçları	Test Results
+Kurulumdan sonra ilgili düğmeyi kullanın.	Use the matching button after setup.
+Bütçe Sapması | Çalışma merkezi	Budget Variance | Work center
+Kaynakları kontrol et > sorunları incele > rapor oluştur. Rapor kapsamı ayar Excel'indeki tüm bölümlerdir.	Check sources > review problems > create report. The report covers every department in the settings workbook.
+Görünüm adı	View name
+Çıktı konumu	Output location
+Seçili aylar	Selected months
+Başlangıç	Started
+Girdi arşivi	Input archive
+Çıktı / hata	Output / error
+Ayar yolu	Settings path
+Kalıcı kimlik	Permanent ID
+Son onay	Last approved
+{n} eşleştirilmiş bölüm | {n} uyarı | {n} revizyon	{n} mapped departments | {n} warnings | {n} revisions
+{n} bölüm; {n} müdürlük. Tüm kayıtlar ayar Excel'inden okundu.	{n} departments; {n} divisions. All records were read from the settings workbook.
+Sorun	Problem
+Yapılacak işlem	What to do
+Kaynak Önizleme ve ayar Excel'indeki eşleştirmeyi inceleyin.	Review the mapping on Source Preview and in the settings workbook.
+Dip toplam	Total check
+Bölüm birleştirmelerini ve kaynak/kontrol tutarlarını karşılaştırın. Fark TL: {n}	Compare the merged departments and the source/control amounts. Difference TL: {n}
+Bölüm birleştirmelerini ve kaynak/kontrol tutarlarını karşılaştırın. Fark TL: Eksik	Compare the merged departments and the source/control amounts. Difference TL: Missing
+Hesap	Calculation
+Kapsama alınmama gerekçesi	Reason for exclusion
+Birim maliyet	Unit cost
+Endeks / önceki yıl / pozitif işlem adedi / kaynak eksik	Index / previous year / positive transaction count / source missing
+OPEX / ciro	OPEX / revenue
+Önceki yıl gideri veya pozitif şirket cirosu eksik	Previous-year cost or positive company revenue missing
+Yeni / kaldırılan / değişen eşleştirmeler	New / removed / changed mappings
+İsim değişikliği ise D sütununa eski bölüm adını yazın. Yalnız açıkça onaylanan adlar aynı kalıcı kimliğe bağlanır.	If a name changed, type the old department name in column D. Only names you approve are linked to the same permanent ID.
+Eski bölüm adı (isteğe bağlı)	Old department name (optional)
+Eklendi	Added
+Aynı	Same
+Değişti	Changed
+Eşleştirme değişti	Mapping changed
+Kaldırıldı	Removed
+Ayar Excel'indeki kayıt; kaynak ve organizasyonu kontrol edin.	Record in the settings workbook; check the source and the organisation.
+Eski kayıt geçmişte korunur.	The old record is kept in the history.
+Etkin	Active
+Geçmiş	Past
+Çalışıyor	Running
+Tamamlandı	Completed
+Hata / durduruldu	Error / stopped
+Arşiv silindi (saklama sınırı {n})	Archive deleted (keeping the last {n})
+Kaynak hücreleri	Source cells
+D4: bölüm adı (boş = tümü). D5: rapor gider kodu (boş = tümü). Değiştirip İncele'ye basın.	D4: department name (empty = all). D5: report cost code (empty = all). Change them and press Review.
+Sayfa	Sheet
+Hücre	Cell
+Değer TL	Value TL
+Gider toplamı yalnız gider satırlarından oluşur; ilk 4 personel ve 5. işlem adedi dahil edilmez.	The cost total contains cost rows only; the first 4 staff rows and the 5th transaction row are left out.
+BM = gider / işlem. Endeks = seçili aylardaki yıllık endeks oranlarının ortalaması. İyileşme = (endekslenmiş önceki BM - güncel BM) / endekslenmiş önceki BM.	UC = cost / transactions. Index = average of the yearly index ratios in the selected months. Improvement = (indexed previous UC - current UC) / indexed previous UC.
+Gider TL	Cost TL
+BM	UC
+Önceki BM	Previous UC
+Endeks faktörü	Index factor
+Endekslenmiş BM	Indexed UC
+Reel iyileşme	Real improvement
+Müdürlük ağırlığı	Division weight
+Direktörlük ağırlığı	Directorate weight
+Bu yıl endeks	Index this year
+Önceki yıl endeks	Index previous year
+Oran	Rate
+Parametrik kaynak düzeni	Source layout settings
+D sütununda yeni değerleri girin. Kaydetmeden önce tüm kaynaklar okunur; ayar yedeği alınır.	Type new values in column D. Every source is read before saving, and the settings are backed up.
+Alan	Area
+Parametre	Parameter
+Mevcut değer	Current value
+Yeni değer	New value
+Kaynak alanı örneği (hücre : değer)	Sample of the source area (cell : value)
+Girdi	Input
+Önceki imza	Previous signature
+Seçili çalışma imzası	Selected run signature
+İlk indeks	First code
+Son indeks	Last code
+Ana gider grubu	Main cost group
+Kaynak gider kodu	Source cost code
+Rapor gider kodu	Report cost code
+Birleştirilmiş gider adı	Merged cost name
+Okunmayacak ortak sayfalar	Shared sheets that are not read
+Dosya adındaki dönem	Period in the file name
+Seçim sonucu	Result
+Seçim dışında	Not selected
+Tek yıl/ay bulunamadı; okunmayacak	No single year/month found; not read
+Rapor kaynağı	Report source
+Revizyon karşılaştırması	Revision comparison
+Kaynak uyarısı	Source warning
+Kaynak önizlemesi bekleniyor	Waiting for source preview
+Kapanış kaynağı eksik/okunamadı	Closing source missing/unreadable
+Okundu	Read
+Gösterge sırası	Driver no
+Kaynak Excel başlığı	Source heading
+Konumlar kaydedildi. Ayar yedeği	Locations saved. Settings backup
+Konumlar ayar Excel'ine kaydedildi. Kontrol dosyasını ayrıca Ctrl+S ile kaydedin. Yedek	Locations saved in the settings workbook. Save the control workbook too with Ctrl+S. Backup
+Ay seçimi	Month selection
+Bölüm anahtarı	Department key
+Önceki yorum	Previous comment
+Taslak	Draft
+Önceki gerçekleşen	Previous actual
+Önceki bütçe	Previous budget
+Güncel gerçekleşen	Current actual
+İşlem	Action
+Zaman	Time
+Metin	Text
+Kaydedildi	Saved
+Önceki dönemden getirildi ({n})	Brought from the previous period ({n})
+Yerel yorum geçmişi	Local comment history
+Önceki ayın yorumları | Toplu inceleme	Last month's comments | Bulk review
+A sütununa Evet yazın. G sütununu doğrudan düzenleyin; seçileni topluca onaylayın. Mevcut bu dönem yorumları korunur.	Type Yes in column A. Edit column G directly; approve the selected rows together. This period's existing comments are kept.
+Ortak metin	Shared text
+Seç (Evet)	Select (Yes)
+Bu dönem taslağı	Draft for this period
+Önceki aylar	Previous months
+Kimlik	ID
+Kontrol imzası	Check signature
+Açılan taslak	Opened draft
+Tutarlar aynı	Amounts unchanged
+Tutar değişmiş	Amount changed
+Ay seçimi farklı; doğrudan kıyaslanamaz	Different month selection; not directly comparable
+Evet	Yes
+Bekliyor	Waiting
+Onaylı	Approved
+Geçersiz	Invalid
+Onaylandı	Approved
+Geçersiz sayıldı	Marked invalid
+Taslak kaydedildi	Draft saved
+Bu dönem	This period
+Konum otomatik bulundu (Cost)	Position found automatically (Cost)
+Konum otomatik bulundu (Control)	Position found automatically (Control)
+Konum otomatik bulundu (Index)	Position found automatically (Index)
+Konum otomatik bulundu ({n})	Position found automatically ({n})
+Ayar dosyasında sayfa yok	Sheet missing in the settings file
+[Kontrol bekliyor — önceki dönemden] {n}	[Awaiting review — from the previous period] {n}
+[Kontrol bekliyor — veri değişti] {n}	[Awaiting review — data changed] {n}
+Dil değiştirildi. İletiler, düğmeler, panel sayfaları ve raporlar bu dilde olur. Seçimi saklamak için kontrol dosyasını Ctrl+S ile kaydedin.	Language changed. Messages, buttons, panel sheets and reports now use this language. Save the control workbook with Ctrl+S to keep the choice.
+Ayardaki konum bu sayfada tutmadı; konum otomatik bulundu (	The position in the settings did not match this sheet; position found automatically (
+Kaynak düzeni değiştiyse Ayarlar'ı güncelleyin veya konum satırlarını silin.	If the source layout changed, update the settings or delete the position rows.
+Eksik	Missing
+Kaynak yollarını ve eşleştirmeleri Kaynaklar sayfasından yönetin.	Manage source paths and mappings on the Source Preview sheet.

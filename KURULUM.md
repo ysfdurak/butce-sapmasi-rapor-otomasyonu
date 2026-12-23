@@ -58,5 +58,6 @@ PolyForm Shield 1.0.0: kişisel, okul ve kurum içi kullanım ücretsizdir ve iz
 Runs on Windows; no server, database or internet needed; data stays in the user's folders. Three packages on
 [Releases](https://github.com/ysfdurak/butce-sapmasi-rapor-otomasyonu/releases): **Power Query** (Excel only, no macros;
 recommended for organisations), **Python** (local dashboard on 127.0.0.1; openpyxl bundled) and **Excel VBA** (maintenance
-mode). Verify with `SHA256SUMS.txt`, unblock the zip (Mark of the Web), try the synthetic data first. Nothing is sent
+mode). English users: open `Butce_Rapor_Sablonu_EN.xlsx` with the `Budget_*.pq` queries, or start from `ornek_en/Settings.xlsx`
+(Python and macro). Verify with `SHA256SUMS.txt`, unblock the zip (Mark of the Web), try the synthetic data first. Nothing is sent
 out. Licence: PolyForm Shield 1.0.0 (free for personal, school and internal use).

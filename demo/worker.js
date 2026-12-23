@@ -10,7 +10,10 @@ const APP_BASE = new URL("../python/", self.location.href).href;
 // Yalnız kullanıcının ürettikleri: kayıtlar (/state), yüklenen dosyalar ve konumu değişen örnek ayar dosyası.
 const sorgu = new URL(self.location.href).searchParams;
 const OTURUM = sorgu.get("oturum");
-const KOKLER = ["/state", "/yuklenen", "/app/ornek/Ayarlar.xlsx"];
+const DIL = sorgu.get("lang") === "en" ? "en" : "tr";
+// Yalnız seçili dilin örnek seti iner (python/app.py: SAMPLES).
+const ORNEK = DIL === "en" ? { ayar: "/app/ornek_en/Settings.xlsx", oteki: "ornek/" } : { ayar: "/app/ornek/Ayarlar.xlsx", oteki: "ornek_en/" };
+const KOKLER = ["/state", "/yuklenen", ORNEK.ayar];
 const OKUMA = /^\/api\/(query|trace|line-detail|workspace|layout-preview|settings-preview|comment-review|cancel)(\?|$)/;
 const imza = new Map();
 let depo = null;
@@ -97,7 +100,7 @@ const ready = (async () => {
   progress("Uygulama ve örnek veriler hazırlanıyor…");
   const manifest = await (await fetch("manifest.json", { cache: "no-cache" })).json();
   await Promise.all(
-    manifest.files.map(async (rel) => {
+    manifest.files.filter((rel) => !rel.startsWith(ORNEK.oteki)).map(async (rel) => {
       const r = await fetch(APP_BASE + rel.split("/").map(encodeURIComponent).join("/"));
       if (!r.ok) throw new Error(rel + " yüklenemedi (" + r.status + ")");
       const target = "/app/" + rel;
@@ -121,6 +124,7 @@ const ready = (async () => {
   }
 
   progress("Örnek kapanış okunuyor…");
+  pyodide.runPython(`import os; os.environ["BUTCE_DIL"] = "${DIL}"`);
   const adapter = await (await fetch("adapter.py", { cache: "no-cache" })).text();
   try {
     await pyodide.runPythonAsync(adapter);

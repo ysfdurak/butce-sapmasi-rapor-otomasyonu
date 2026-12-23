@@ -76,6 +76,7 @@
       q.set("oturum", o.id);
       q.set("acik", o.acik.join(","));
     }
+    q.set("lang", (document.documentElement.lang || "").startsWith("en") ? "en" : "tr");
     worker = new Worker("worker.js" + (q.size || String(q) ? "?" + q : ""), { type: "module" });
     worker.onerror = (e) => {
       const el = loader();

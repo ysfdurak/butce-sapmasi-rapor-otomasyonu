@@ -19,6 +19,9 @@ sys.path.insert(0, str(ROOT / "python"))
 
 AYAR = ROOT / "python" / "ornek" / "Ayarlar.xlsx"
 
+# Bu müdürlük İngilizce şablon kullanır: iki sorgu da iki dildeki dosyayı okumalı.
+ENGLISH = "Sevkiyat"
+
 # (dosya adı, müdürlük, kapanış, [(bölüm, gider kodu, açıklama, yazan, tarih)])
 DOSYALAR = [
     ("Mal Kabul_2026-10.xlsx", "Mal Kabul", (2026, 10), [
@@ -46,7 +49,9 @@ def main(out):
     dependencies()
     from openpyxl import Workbook
 
+    import pq_dil
     import pq_sablon
+    import pq_sozluk
     import pq_veri
 
     out = Path(out)
@@ -54,8 +59,12 @@ def main(out):
     with tempfile.TemporaryDirectory() as d:
         d = Path(d)
         for name, manager, closing, notes in DOSYALAR:
-            wb = pq_sablon.build(pq_veri.build(AYAR, closing, manager))
-            ws = wb["Açıklamalar"]
+            rows = pq_veri.build(AYAR, closing, manager)
+            if manager == ENGLISH:
+                wb = pq_dil.to_english(pq_sablon.build(pq_sozluk.table_to_english(pq_veri.COLUMNS, rows)[1]))
+            else:
+                wb = pq_sablon.build(rows)
+            ws = wb["Explanations" if manager == ENGLISH else "Açıklamalar"]
             for r, (dept, code, text, writer, when) in enumerate(notes, 2):
                 ws[f"A{r}"], ws[f"B{r}"], ws[f"D{r}"], ws[f"E{r}"], ws[f"F{r}"] = dept, code, text, writer, when
                 ws[f"F{r}"].number_format = "yyyy-mm-dd"

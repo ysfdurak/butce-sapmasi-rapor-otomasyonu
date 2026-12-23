@@ -6,7 +6,7 @@ from decimal import Decimal
 from difflib import SequenceMatcher
 import json, hashlib, shutil, uuid, os
 from openpyxl import load_workbook
-import butce, configuration
+import ayar_dili, butce, configuration
 
 
 def encode(v):
@@ -421,9 +421,9 @@ class Workspace:
                     raise ValueError("Kaynak kopyalanırken değişti: " + row["name"])
             book = load_workbook(inputs / "settings.xlsx")
             try:
-                for row in book["Dosya ve Konum Ayarları"].iter_rows(min_row=5, max_col=3):
-                    key = row[1].value
-                    if row[0].value == "Dosyalar" and key in configuration.KEYS.values():
+                for row in ayar_dili.sheet(book, "Dosya ve Konum Ayarları").iter_rows(min_row=5, max_col=3):
+                    key = ayar_dili.code(row[1].value)
+                    if ayar_dili.area(row[0].value) == "Dosyalar" and key in configuration.KEYS.values():
                         row[2].value = {
                             "maliyet_klasoru": "maliyet",
                             "kontrol_dosyasi": "control.xlsx",

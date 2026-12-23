@@ -154,6 +154,7 @@ jobs:
           python tools/pqtest/butce_degisim_ornek.py "$env:RUNNER_TEMP\bd"
           python tools/pqtest/konumsuz_ornek.py "$env:RUNNER_TEMP\ks"
           $ornek = "$env:GITHUB_WORKSPACE\python\ornek\Ayarlar.xlsx"
+          $en = "$env:GITHUB_WORKSPACE\python\ornek_en\Settings.xlsx"
           $bd = "$env:RUNNER_TEMP\bd\Ayarlar.xlsx"
           $ks = "$env:RUNNER_TEMP\ks\Ayarlar.xlsx"
           $durumlar = @(
@@ -164,7 +165,11 @@ jobs:
             @{ Ad = "bütçesi değişen kaynak (ilk / önceki / güncel bütçe)"; Ayar = $bd; Arg = @{} },
             @{ Ad = "bütçesi değişen kaynak · hızlı mod"; Ayar = $bd; Arg = @{ Hizli = $true } },
             @{ Ad = "konum satırları silinmiş Ayarlar (otomatik konum)"; Ayar = $ks; Arg = @{} },
-            @{ Ad = "otomatik konum · Depolama müdürlük dosyası"; Ayar = $ks; Arg = @{ Mudurluk = "Depolama" } }
+            @{ Ad = "otomatik konum · Depolama müdürlük dosyası"; Ayar = $ks; Arg = @{ Mudurluk = "Depolama" } },
+            @{ Ad = "İngilizce ayar dosyası ve kaynaklar · Türkçe sorgu"; Ayar = $en; Arg = @{} },
+            @{ Ad = "İngilizce sorgu · İngilizce ayar dosyası"; Ayar = $en; Arg = @{ Ingilizce = $true } },
+            @{ Ad = "İngilizce sorgu · Türkçe ayar dosyası, hızlı mod"; Ayar = $ornek; Arg = @{ Ingilizce = $true; Hizli = $true } },
+            @{ Ad = "İngilizce sorgu · Storage müdürlük dosyası"; Ayar = $en; Arg = @{ Ingilizce = $true; Mudurluk = "Storage" } }
           )
           foreach ($d in $durumlar) {
             Write-Host "== $($d.Ad)"
@@ -174,6 +179,7 @@ jobs:
             if ($a.Kapanis) { $p += @("--kapanis", $a.Kapanis) }
             if ($a.Mudurluk) { $p += @("--mudurluk", $a.Mudurluk) }
             if ($a.Hizli) { $p += "--hizli" }
+            if ($a.Ingilizce) { $p += "--ingilizce" }
             python tools/pqtest/karsilastir.py @p
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
@@ -185,12 +191,16 @@ jobs:
           $ayar = "$env:GITHUB_WORKSPACE\python\ornek\Ayarlar.xlsx"
           $klasor = "$env:GITHUB_WORKSPACE\python\ornek\pq_aciklama"
           $is = "$env:RUNNER_TEMP\aciklama"
-          python tools/pqtest/aciklama_test.py hazirla 1 $is
-          foreach ($adim in 1, 2, 3) {
-            Write-Host "== Açıklama adım $adim"
-            ./tools/pqtest/aciklama_calistir.ps1 -Ayar $ayar -Klasor $klasor -Kitap "$is\kitap$adim.pq" -Cikti "$is\pq$adim.json" -Ad "Aciklama$adim"
-            python tools/pqtest/aciklama_test.py karsilastir $adim "$is\pq$adim.json" $klasor $is
-            if ($LASTEXITCODE -ne 0) { exit 1 }
+          foreach ($en in $false, $true) {
+            # [string[]]: tek öğeli dizi if içinden metin olarak çıkıyor, @dil onu harf harf geçiriyordu
+            [string[]]$dil = if ($en) { "--ingilizce" } else { @() }
+            python tools/pqtest/aciklama_test.py hazirla 1 $is @dil
+            foreach ($adim in 1, 2, 3) {
+              Write-Host "== Açıklama adım $adim $dil"
+              ./tools/pqtest/aciklama_calistir.ps1 -Ayar $ayar -Klasor $klasor -Kitap "$is\kitap$adim.pq" -Cikti "$is\pq$adim.json" -Ad "Aciklama$adim$dil" -Ingilizce:$en
+              python tools/pqtest/aciklama_test.py karsilastir $adim "$is\pq$adim.json" $klasor $is @dil
+              if ($LASTEXITCODE -ne 0) { exit 1 }
+            }
           }
 
   powerquery-sablon:
@@ -206,7 +216,10 @@ jobs:
       - name: Örnek dönen açıklama dosyaları (M motoru testi için)
         env:
           PYTHONIOENCODING: utf-8
-        run: python tools/pqtest/aciklama_ornek.py python/ornek/pq_aciklama
+        run: |
+          python tools/ornek_en.py kontrol
+          python tools/pq_sozluk.py kontrol
+          python tools/pqtest/aciklama_ornek.py python/ornek/pq_aciklama
       - name: Şablon formülleri = Python motoru; Açıklama Onayı kontrolleri
         env:
           PYTHONIOENCODING: utf-8

@@ -91,7 +91,7 @@ Public Sub AciklamaBirlestir()
         manager.Close False: Set manager = Nothing
     Next file
     If accepted.Count <> gc.Count Then Fail "Tüm bölümleri kapsayan müdürlük raporlarýný seçin. Eksik bölüm sayýsý: " & gc.Count - accepted.Count
-    target = Application.GetSaveAsFilename(InitialFileName:=fso.BuildPath(fso.GetParentFolderName(CStr(generalPath)), fso.GetBaseName(CStr(generalPath)) & "_Aciklamali_" & Format$(Now, "yyyymmdd_hhnnss") & ".xlsx"), FileFilter:="Excel (*.xlsx),*.xlsx", Title:=T("Birleþtirilmiþ yeni raporu kaydedin"))
+    target = Application.GetSaveAsFilename(InitialFileName:=fso.BuildPath(fso.GetParentFolderName(CStr(generalPath)), fso.GetBaseName(CStr(generalPath)) & "_" & DosyaAdi("Aciklamali") & "_" & Format$(Now, "yyyymmdd_hhnnss") & ".xlsx"), FileFilter:="Excel (*.xlsx),*.xlsx", Title:=T("Birleþtirilmiþ yeni raporu kaydedin"))
     If VarType(target) = vbBoolean Then GoTo Done
     savePath = CStr(target)
     If LCase$(Right$(savePath, 5)) <> ".xlsx" Then savePath = savePath & ".xlsx"
@@ -120,7 +120,7 @@ Public Sub AciklamaBirlestir()
         Next dept
         If Len(text) > 32767 Then Fail "Açýklama Excel hücre sýnýrýný aþýyor: " & code
         RowValues ws, r, Array(gs.Cells(gr(code), 1).Value2, CLng(code), gs.Cells(gr(code), 3).Value2, text)
-        If InStr(text, "[Kontrol bekliyor") > 0 Then ws.Cells(r, 4).Font.Color = RGB(190, 48, 58)
+        If (InStr(text, "[Kontrol bekliyor") > 0 Or InStr(text, "[Awaiting review") > 0) Then ws.Cells(r, 4).Font.Color = RGB(190, 48, 58)
         r = r + 1
     Next code
     Header ws.Range("A1:D1"): ws.Columns("A:C").AutoFit: ws.Columns("D").ColumnWidth = 100

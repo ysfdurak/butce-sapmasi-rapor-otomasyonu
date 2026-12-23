@@ -10,6 +10,7 @@ Excel.CurrentWorkbook() Excel dışında olmadığından M tablosu olarak verili
 Kullanım:
   python tools/pqtest/aciklama_test.py hazirla ADIM ÇALIŞMA_KLASÖRÜ
   python tools/pqtest/aciklama_test.py karsilastir ADIM PQ_ÇIKTISI.json DÖNEN_KLASÖR ÇALIŞMA_KLASÖRÜ
+Sona --ingilizce eklenirse İngilizce sorgu (Budget_Explanations.pq) aynı adımlarla denenir.
 """
 
 import json
@@ -29,7 +30,11 @@ from karsilastir import bul, esit  # noqa: E402
 
 AYAR = ROOT / "python" / "ornek" / "Ayarlar.xlsx"
 DONEM, AYLAR, SIMDI = "2026-10", "2026:1,2,3,4,5,6,7,8,9,10", "2026-11-13 10:00"
+INGILIZCE = "--ingilizce" in sys.argv
 KULLANICI = {1: "Test Kişi", 2: "F. Onaylayan", 3: "F. Onaylayan"}
+
+
+SUTUNLAR = [pq_aciklama.pq_sozluk.A_COLUMNS[c] for c in pq_aciklama.COLUMNS] if INGILIZCE else pq_aciklama.COLUMNS
 
 
 def m(v):
@@ -53,7 +58,8 @@ def kitap(onceki, kullanici):
     adlar = [("Kullanici", kullanici), ("Rapor_Donemi", DONEM), ("Rapor_Aylari", AYLAR)]
     satirlar = [f'{{"{ad}", #table({{"Column1"}}, {{{{{m(v)}}}}})}}' for ad, v in adlar]
     if onceki is not None:
-        satirlar.insert(0, '{"Butce_Aciklama", ' + tablo(pq_aciklama.COLUMNS, onceki) + "}")
+        rows = pq_aciklama.to_english(onceki) if INGILIZCE else onceki
+        satirlar.insert(0, '{"Butce_Aciklama", ' + tablo(SUTUNLAR, rows) + "}")
     return '#table({"Name", "Content"}, {' + ", ".join(satirlar) + "})"
 
 
@@ -82,12 +88,15 @@ def kullanici_islemleri(rows):
 
 def oku_pq(path):
     ham = json.loads(Path(path).read_text(encoding="utf-8-sig"))
-    metin = bul(ham, '[["Anahtar"')
+    metin = bul(ham, '[["Key"' if INGILIZCE else '[["Anahtar"')
     if metin is None:
-        print(json.dumps(ham, ensure_ascii=False, indent=1)[:6000])
+        # Sorgu metni (Details) uzun ve bilinen; hatanın kendisi ondan sonra gelir ve kesiliyordu
+        for kayit in ham if isinstance(ham, list) else [ham]:
+            print(json.dumps({k: v for k, v in kayit.items() if k not in ("Details", "DataSourceAnalysis")}, ensure_ascii=False, indent=1)[:6000],
+                  flush=True)
         raise SystemExit("Sorgu sonucu bulunamadı (hata yukarıda)")
     t = json.loads(metin)
-    if t[0] != pq_aciklama.COLUMNS:
+    if t[0] != SUTUNLAR:
         raise SystemExit(f"Sütunlar farklı: {t[0]}")
     return [dict(zip(t[0], r)) for r in t[1:]]
 
@@ -104,6 +113,12 @@ def karsilastir(adim, pq_json, klasor, is_klasoru):
     onceki = json.loads((is_klasoru / f"onceki{adim}.json").read_text(encoding="utf-8"))
     pq = oku_pq(pq_json)
     beklenen = pq_aciklama.build(AYAR, klasor, onceki, KULLANICI[adim], DONEM, AYLAR, SIMDI)
+    if INGILIZCE:  # İngilizce metinler birebir karşılaştırılır, sonraki adım için Türkçesine dönülür
+        for a, b in zip(pq, pq_aciklama.to_english(beklenen)):
+            for c in SUTUNLAR:
+                if not esit(a[c], b[c]):
+                    raise SystemExit(f"İngilizce çıktı farklı: {a['Key']} {c}: {a[c]!r} ≠ {b[c]!r}")
+        pq = pq_aciklama.to_turkish(pq)
     hata = 0 if len(pq) == len(beklenen) else 1
     print(f"Adım {adim}: PQ {len(pq)} satır, beklenen {len(beklenen)}")
     for i, (a, b) in enumerate(zip(pq, beklenen)):

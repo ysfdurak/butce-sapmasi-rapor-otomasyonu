@@ -75,6 +75,10 @@
     if (SKIP.test(t) || depth > 4) return t;
     const tpl = template(t);
     if (tpl !== null) return tpl;
+    // "Storage Toplamı": müdürlük adı kullanıcının verisidir, yalnız ek çevrilir. Sözlükte yalnız örnek adların toplamı vardı;
+    // İngilizce örnekle "Inbound Toplamı" kalıyordu (23 Aralık 2026).
+    const toplam = t.match(/^(.+) Toplamı$/);
+    if (toplam) return core(toplam[1], depth + 1) + " total";
     if (/ ·$/.test(t)) return core(t.slice(0, -2), depth + 1) + " ·";
     if (t.includes(" · ")) return t.split(" · ").map((p) => (p.trim() ? core(p.trim(), depth + 1) : p)).join(" · ");
     const sentences = t.split(/(?<=\.)\s+(?=\p{Lu}|\d)/u);

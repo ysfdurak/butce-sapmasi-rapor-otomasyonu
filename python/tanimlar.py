@@ -11,6 +11,8 @@ eşleştirmesini yine okuyabilirler.
 from pathlib import Path
 import re
 
+import ayar_dili
+
 SHEET = "Tanımlar"
 CLOSED = "Kullanılmıyor"
 # iç ad: (arayüz anahtarı, varsayılan ad)
@@ -25,6 +27,14 @@ SEPARATE, CLOSING, NONE = "Ayrı dosya", "Kapanış ayının dosyası", "Yok"
 SOURCES = {"kontrol": "kontrol_dosyasi", "endeks": "endeks_dosyasi"}
 UNNAMED = "adinda_ay_olmayan_dosya"
 NAME_LIMIT = 20
+_LEVEL_EN = "Name shown on screen and in reports. If you do not have it: 'Not used'"
+_SOURCE_EN = "'Separate file', 'Closing month's file' or 'None'"
+NOTES_EN = {
+    **{("Seviye", c): _LEVEL_EN for c in LEVELS},
+    ("Kaynak", "kontrol"): "Revenue and totals: " + _SOURCE_EN,
+    ("Kaynak", "endeks"): "Index: " + _SOURCE_EN,
+    ("Kaynak", UNNAMED): "Cost file with no year and month in its name",
+}
 
 
 def key(value):
@@ -60,14 +70,15 @@ def validate(value):
 def read(book):
     """Açık Ayarlar kitabından tanımlar; sayfa yoksa varsayılan."""
     value = defaults()
-    if SHEET not in book.sheetnames:
+    if not ayar_dili.sheet_name(book, SHEET):
         return value
     value["ozel"] = True
     seen = set()
-    for i, row in enumerate(book[SHEET].iter_rows(min_row=5, max_col=3, values_only=True), 5):
+    for i, row in enumerate(ayar_dili.sheet(book, SHEET).iter_rows(min_row=5, max_col=3, values_only=True), 5):
         area, code, v = [x.strip() if isinstance(x, str) else x for x in (*row, None, None, None)[:3]]
         if area in (None, "") and code in (None, ""):
             continue
+        area, code, v = ayar_dili.area(area), ayar_dili.code(code), ayar_dili.option(v)
         where = f"{SHEET}, satır {i}"
         if (area, code) in seen:
             raise ValueError(f"{where}: Tekrarlanan tanım")
@@ -104,24 +115,26 @@ def rows(value):
 
 
 def write(book, value):
-    if SHEET in book.sheetnames:
-        sheet = book[SHEET]
+    english = ayar_dili.is_english(book)
+    say = ayar_dili.to_english if english else str
+    if ayar_dili.sheet_name(book, SHEET):
+        sheet = ayar_dili.sheet(book, SHEET)
         for row in sheet.iter_rows(min_row=5, max_col=4):
             for c in row:
                 c.value = None
     else:
         from openpyxl.styles import Font
 
-        sheet = book.create_sheet(SHEET)
-        sheet["A1"], sheet["A2"] = "Tanımlar", "Programın Tanımlar ekranı bu sayfayı yazar."
+        sheet = book.create_sheet(say(SHEET))
+        sheet["A1"], sheet["A2"] = say(SHEET), "Written by the Definitions screen." if english else "Programın Tanımlar ekranı bu sayfayı yazar."
         sheet["A1"].font = Font(bold=True, size=15)
         for c, title in enumerate(("Alan", "Kod", "Değer", "Açıklama"), 1):
-            sheet.cell(4, c, title).font = Font(bold=True)
+            sheet.cell(4, c, say(title)).font = Font(bold=True)
         for column, width in zip("ABCD", (12, 26, 26, 70)):
             sheet.column_dimensions[column].width = width
     for r, row in enumerate(rows(value), 5):
         for c, v in enumerate(row, 1):
-            sheet.cell(r, c, v)
+            sheet.cell(r, c, NOTES_EN.get((row[0], row[1])) if english and c == 4 else say(v))
 
 
 def resolve(config, root, closing):
@@ -227,7 +240,7 @@ def rename_text(text, names):
     return re.sub(rf"(?<!\w)(?:{pattern})(?!\w)", lambda m: words[m[0]], text)
 
 
-def rename_files(paths, config):
+def rename_files(paths, config, lang="tr"):
     """Rapor dosya adlarının başındaki seviye: Mudurluk_01_… → Bolge_01_…; kapalı seviyede Genel/Rapor."""
     levels = (config.get("tanimlar") or defaults())["seviyeler"]
     plain = str.maketrans("çğıöşüÇĞİÖŞÜâîû", "cgiosuCGIOSUaiu")
@@ -242,6 +255,13 @@ def rename_files(paths, config):
                     own = prefix
                 name = own + name[len(prefix):]
                 break
+        if lang == "en":
+            for a, b in (("Mudurluk_", "Division_"), ("Direktorluk_Genel_", "Directorate_General_"), ("Direktorluk_", "Directorate_"),
+                         ("Genel_", "General_"), ("Rapor_", "Report_")):
+                if name.startswith(a):
+                    name = b + name[len(a):]
+                    break
+            name = name.replace("_Aylar_", "_Months_")
         out.append(path.rename(path.with_name(name)) if name != path.name else path)
     return out
 

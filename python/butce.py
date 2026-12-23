@@ -18,6 +18,8 @@ from openpyxl.worksheet.properties import PageSetupProperties
 from openpyxl.utils import column_index_from_string, get_column_letter, range_boundaries
 from openpyxl.utils.exceptions import InvalidFileException
 
+import ayar_dili
+
 MONTHS = "Ocak Şubat Mart Nisan Mayıs Haziran Temmuz Ağustos Eylül Ekim Kasım Aralık".split()
 ZERO = Decimal(0)
 ONE = Decimal(1)
@@ -54,13 +56,15 @@ def number(value):
 
 
 TR_NUMBER = re.compile(r"[-+]?\d{1,3}(?:\.\d{3})+(?:,\d+)?|[-+]?\d+(?:,\d+)?")
+EN_NUMBER = re.compile(r"[-+]?\d{1,3}(?:,\d{3})+(?:\.\d+)?|[-+]?\d+(?:\.\d+)?")
 DOT_DECIMAL = re.compile(r"[-+]?\d+\.\d+")
 
 
-def text_number(value):
+def text_number(value, english=False):
     """Metin olarak girilmiş tutarı çevirir: '1.234,56', '1234,56', '(1.234)', '1234.56'. Değilse None.
 
     Nokta + üçlü basamak grubu Türkçe binlik ayırıcı sayılır ('1.234' = 1234). VBA: MakroOrtak.TextNumber.
+    Ayar dosyası İngilizceyse kaynak da İngilizce yazımla okunur: '1,234.56', '1,234' = 1234.
     """
     if not isinstance(value, str):
         return None
@@ -70,7 +74,11 @@ def text_number(value):
     negative = len(text) > 2 and text.startswith("(") and text.endswith(")")
     if negative:
         text = text[1:-1]
-    if TR_NUMBER.fullmatch(text):
+    if english:
+        if not EN_NUMBER.fullmatch(text):
+            return None
+        text = text.replace(",", "")
+    elif TR_NUMBER.fullmatch(text):
         text = text.replace(".", "").replace(",", ".")
     elif not DOT_DECIMAL.fullmatch(text):
         return None
@@ -86,7 +94,8 @@ def sample_cells(cells):
 class SourceIssues:
     """Kaynak okurken metin sayıları ve boş hücreleri hücre adresiyle toplar."""
 
-    def __init__(self):
+    def __init__(self, english=False):
+        self.english = english
         self.converted, self.unreadable, self.empty, self.notes = [], [], [], []
 
     def value(self, sheet, row, col):
@@ -96,7 +105,7 @@ class SourceIssues:
             return amount
         address = f"{get_column_letter(col)}{row}"
         if isinstance(raw, str) and raw.strip():
-            amount = text_number(raw)
+            amount = text_number(raw, self.english)
             (self.converted if amount is not None else self.unreadable).append(address)
             return amount
         if raw is None:
@@ -125,6 +134,8 @@ def month(value):
     for i, name in enumerate(MONTHS, 1):
         if key(value) in {key(name), key(name[:3])}:
             return i
+    if isinstance(value, str) and ayar_dili.month(value):
+        return ayar_dili.month(value)
     raise ValueError(f"Geçersiz ay başlığı: {value!r}")
 
 
@@ -250,7 +261,7 @@ def positioned_columns(sheet, cfg, closing):
     starts = [
         c
         for c in range(budget_col, sheet.max_column + 1)
-        if key(sheet.cell(marker_row, c).value) in {"bütçe", "butce"}
+        if ayar_dili.label(sheet.cell(marker_row, c).value) in {"bütçe", "butce"}
     ]
     if not starts:
         raise ValueError(f"Bütçe başlığı bulunamadı: {cfg['butce_etiketi']}")
@@ -314,7 +325,7 @@ def layout_hint(sheet, cfg):
     """Tarih ve Bütçe başlığı ayardaki hücrede değilse yakın bir kaymayı arar ve önerir."""
     left, top, _, _ = excel_bounds(cfg["tarih_baslangici"], "Gerçekleşen", allow_cell=True)
     b_left, b_top, _, _ = excel_bounds(cfg["butce_etiketi"], "Bütçe", allow_cell=True)
-    if is_period(sheet.cell(top, left).value) and key(sheet.cell(b_top, b_left).value) in {"bütçe", "butce"}:
+    if is_period(sheet.cell(top, left).value) and ayar_dili.label(sheet.cell(b_top, b_left).value) in {"bütçe", "butce"}:
         return ""  # Başlıklar ayardaki yerinde; hata düzen kaymasından değil.
     for dr, dc in sorted(
         ((r, c) for r in range(-6, 7) for c in range(-6, 7) if (r, c) != (0, 0)),
@@ -322,7 +333,7 @@ def layout_hint(sheet, cfg):
     ):
         if min(top + dr, b_top + dr, left + dc, b_left + dc) < 1:
             continue
-        if is_period(sheet.cell(top + dr, left + dc).value) and key(
+        if is_period(sheet.cell(top + dr, left + dc).value) and ayar_dili.label(
             sheet.cell(b_top + dr, b_left + dc).value
         ) in {"bütçe", "butce"}:
             start = f"{get_column_letter(left + dc)}{top + dr}"
@@ -564,7 +575,7 @@ def read_snapshots(root, config, closing, warnings, progress=None):
                     )
                     continue
                 seen.add(k)
-                issues = SourceIssues()
+                issues = SourceIssues(config.get("ingilizce", False))
                 try:
                     items, bottom, counts = read_cost(sheet, config["maliyet"], p, issues)
                     snapshots[k] = (
@@ -644,7 +655,7 @@ def control_cells(sheet, cfg, year, directors):
         from tanimlar import FILL
 
         for r in range(header + 2, sheet.max_row + 1):
-            if key(sheet.cell(r, title_col).value) != "opex toplamı":
+            if ayar_dili.label(sheet.cell(r, title_col).value) != "opex toplamı":
                 continue
             for k in range(r + 1, sheet.max_row + 1):
                 name = key(sheet.cell(k, title_col).value)
@@ -654,7 +665,7 @@ def control_cells(sheet, cfg, year, directors):
         return {"header": header, "actual": actual, "budget": planned, "rows": rows}
     for r in range(header + 2, sheet.max_row + 1) if title_col else ():
         director = key(sheet.cell(r, title_col).value)
-        if director not in directors or key(sheet.cell(r + 2, title_col).value) != "opex toplamı":
+        if director not in directors or ayar_dili.label(sheet.cell(r + 2, title_col).value) != "opex toplamı":
             continue
         rows.append((director, "opex toplamı", r + 2))
         for k in range(r + 3, sheet.max_row + 1):
@@ -739,7 +750,7 @@ def read_control(path, cfg, year, directors=(), cells=None):
                 director, columns = None, {}
             elif title and not cells:
                 director, columns = key(title), {}
-            elif key(title) in {"bölüm", "bolum"} and director:
+            elif ayar_dili.label(title) in {"bölüm", "bolum"} and director:
                 columns = {i: control_period(v, year) for i, v in cells.items()}
                 if len(set(columns.values())) != len(columns):
                     raise ValueError(f"Mükerrer kontrol dönemi: {director}")
@@ -815,7 +826,7 @@ def read_indices(path, cfg):
                     right, bottom = None, None
             rows = sheet.iter_rows(min_row=top, min_col=left, max_col=right, max_row=bottom, values_only=True)
             header = next(rows, ())
-            if not header or key(header[0]) not in {"bölüm adı", "bölüm gider endeksi"}:
+            if not header or ayar_dili.label(header[0]) not in {"bölüm adı", "bölüm gider endeksi"}:
                 raise ValueError(
                     "Endeks aralığının sol üstünde Bölüm Adı veya Bölüm Gider Endeksi başlığı bulunamadı"
                 )
@@ -1463,7 +1474,7 @@ def read_settings(path, closing=None):
 
     def rows(name, width, required=None):
         required = width if required is None else required
-        for i, cells in enumerate(book[name].iter_rows(min_row=5, max_col=width), 5):
+        for i, cells in enumerate(ayar_dili.sheet(book, name).iter_rows(min_row=5, max_col=width), 5):
             values = [cell.value.strip() if isinstance(cell.value, str) else cell.value for cell in cells]
             if all(value in (None, "") for value in values):
                 continue
@@ -1521,6 +1532,7 @@ def read_settings(path, closing=None):
             optional[section] |= codes
         settings = {section: {} for section in sections}
         for i, (section, code, value) in rows("Dosya ve Konum Ayarları", 3):
+            section, code = ayar_dili.area(section), ayar_dili.code(code)
             location = f"Dosya ve Konum Ayarları, satır {i}"
             if (
                 code not in (sections.get(section, set()) | optional.get(section, set()))
@@ -1548,6 +1560,7 @@ def read_settings(path, closing=None):
                         f"{location}: Önemlilik oranı 0 ile 1 arasında olmalı (örnek: 0,10 = %10)"
                     )
             elif code == "karsilastirma_butcesi":
+                value = ayar_dili.option(value)
                 if key(value) not in {"güncel", "güncel bütçe", "ilk", "ilk bütçe", "ilk bütçe (yıl başı)"}:
                     raise ValueError(f"{location}: Karşılaştırma bütçesi 'Güncel bütçe' veya 'İlk bütçe' olmalı")
             elif code == "trend_aylik_esik":
@@ -1625,7 +1638,7 @@ def read_settings(path, closing=None):
                 raise ValueError(f"{location}: Geçersiz veya çakışan gider aralığı")
             groups.append((low, high, name))
         expense_map = {}
-        if "Gider Eşleştirme" in book:
+        if ayar_dili.sheet_name(book, "Gider Eşleştirme"):
             for i, (source, target, name) in rows("Gider Eşleştirme", 3):
                 if source in expense_map or not isinstance(name, str):
                     raise ValueError(f"Gider Eşleştirme, satır {i}: Geçersiz veya mükerrer kaynak")
@@ -1644,6 +1657,7 @@ def read_settings(path, closing=None):
             "gider_gruplari": groups,
             "gider_eslestirme": expense_map,
             "tanimlar": definitions,
+            "ingilizce": ayar_dili.is_english(book),
         }
     finally:
         book.close()
@@ -2449,6 +2463,10 @@ if __name__ == "__main__":
         args.taslak = args.dil == "en"
         paths = run(args)
         translate_reports(paths, args.dil)
+        if args.dil == "en":  # --cikti adı kullanıcınındır; yalnız yanındaki müdürlük dosyaları adlandırılır
+            import tanimlar
+
+            paths = [paths[0], *tanimlar.rename_files(paths[1:], read_settings(args.ayar), "en")]
         print(f"{len(paths)} rapor kaydedildi: {paths[0].parent}")
     except (OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
         sys.exit(f"Rapor üretilemedi: {exc}")
