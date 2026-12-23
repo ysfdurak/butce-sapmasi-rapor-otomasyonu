@@ -1688,8 +1688,8 @@ def build_ozet(wb):
                 ws[f"{c}{r}"] = f'=IF(COUNT({s_key})<{i + 1},0,IF({value}{sign}0,{value}/${over}${unit},0))'
                 ws[f"{c}{r}"].number_format = g.LABEL
     g.monthly_chart(ws, ("Aylara göre gider (mn TL)", f"$K${unit}"), months)
-    g.variance_chart(ws, ("Bütçe farkı en büyük bölümler (mn TL)", f"$O${unit}"), 15, g.TOP_BARS, "A", 16.2)
-    g.variance_chart(ws, ("Gider gruplarının bütçe farkı (mn TL)", f"$S${unit}"), 19, g.GROUP_BARS, "E", 14.2)
+    g.variance_chart(ws, ("Bütçe farkı en büyük bölümler (mn TL)", f"$O${unit}"), 15, g.TOP_BARS, "A", "D")
+    g.variance_chart(ws, ("Gider gruplarının bütçe farkı (mn TL)", f"$S${unit}"), 19, g.GROUP_BARS, "E", "H")
 
     # --- cümleler: sonuç, en çok ayrılan bölümler, yıl sonu
     key, value, dept = f"$Y${d0}:$Y${dn}", f"$X${d0}:$X${dn}", f"$W${d0}:$W${dn}"

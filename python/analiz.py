@@ -564,15 +564,15 @@ def add_executive_sheet(book, facts, rules, analysis, extra=None):
                 [(name, *(None if v is None else v / scale for v in values)) for name, *values in by_month])
     if pano:
         g.monthly_chart(sheet, f"Aylara göre gider ({unit})", len(by_month))
-    for column, rows, title, anchor, width in ((15, departments, "Bütçe farkı en büyük bölümler", "A", 16.2),
-                                               (19, groups, "Gider gruplarının bütçe farkı", "E", 14.2)):
+    for column, rows, title, first, last in ((15, departments, "Bütçe farkı en büyük bölümler", "A", "D"),
+                                               (19, groups, "Gider gruplarının bütçe farkı", "E", "H")):
         if rows:
             small = max(abs(v) for _, v in rows) < 1e6
             div, name = (1, "TL") if small else (1e6, "mn TL")
             rows = rows[:g.TOP_BARS]
             _chart_data(sheet, column, ("Ad", "Bütçenin üstünde", "Bütçenin altında"),
                         [(n, v / div if v > 0 else 0, v / div if v < 0 else 0) for n, v in rows])
-            g.variance_chart(sheet, f"{title} ({name})", column, len(rows), anchor, width)
+            g.variance_chart(sheet, f"{title} ({name})", column, len(rows), first, last)
 
     # --- tablolar
     row = g.TABLES if departments else g.SPLIT

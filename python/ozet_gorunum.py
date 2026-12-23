@@ -171,6 +171,16 @@ def _finish(chart, width, height):
     return chart
 
 
+def _pinned(chart, first, top, last, bottom):
+    """Grafik hücrelere sabitlenir: santimetreyle verilen genişlik Excel'de yandaki grafiğin üstüne biniyordu."""
+    from openpyxl.drawing.spreadsheet_drawing import AnchorMarker, TwoCellAnchor
+    from openpyxl.utils import column_index_from_string as index
+
+    chart.anchor = TwoCellAnchor(editAs="oneCell", _from=AnchorMarker(col=index(first) - 1, row=top - 1),
+                                 to=AnchorMarker(col=index(last), row=bottom))
+    return chart
+
+
 def _series(chart, ref, color, label_color=INK):
     chart.add_data(ref, titles_from_data=True)
     series = chart.series[-1]
@@ -194,10 +204,10 @@ def monthly_chart(ws, title, count, second=True):
     chart.set_categories(Reference(ws, min_col=11, min_row=DATA + 1, max_row=last))
     _title(chart, title)
     chart.legend.position = "t"
-    ws.add_chart(_finish(chart, 30.6, 7.9), f"A{MONTHLY}")
+    ws.add_chart(_pinned(_finish(chart, 27.4, 7.9), "A", MONTHLY, "H", SPLIT - 2))
 
 
-def variance_chart(ws, title, column, count, anchor, width):
+def variance_chart(ws, title, column, count, first, last_column):
     """column: ad sütunu; sağındaki iki sütun bütçe üstü (kırmızı) ve altı (yeşil). Aynı satırda yalnız biri dolu."""
     from openpyxl.chart import BarChart, Reference
 
@@ -210,7 +220,7 @@ def variance_chart(ws, title, column, count, anchor, width):
     _title(chart, title)
     chart.legend.position = "b"
     chart.x_axis.scaling.orientation = "maxMin"
-    ws.add_chart(_finish(chart, width, 8.9), f"{anchor}{SPLIT}")
+    ws.add_chart(_pinned(_finish(chart, 14, 8.9), first, SPLIT, last_column, TABLES - 2))
 
 
 # Pano ve Trend: tutar hücrede tam durur, etikette kısalır. Filtre küçük bir bölüme inince tam lira yazılır.
