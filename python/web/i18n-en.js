@@ -684,7 +684,7 @@ window.BUTCE_EN = {
 "Şirket cirosu eksik": "Company revenue missing",
 "Gerçekleşen gideri eksik, toplamlar boş bırakıldı": "Actual cost missing, totals left empty",
 "Kıyas dışı (önceki yıl gideri veya ciro eksik)": "Not compared (previous-year cost or revenue missing)",
-"{n} için önceki yıl ({n}) gideri kaynakta yok; oran önceki yılla birlikte hesaplanır.": "The source has no previous-year ({n}) cost for {n}; the ratio is calculated together with the previous year.",
+"{n} için önceki yıl ({n}) gideri kaynakta yok; oran önceki yılla birlikte hesaplanır.": "For {n}, the previous-year ({n}) cost is not in the source; the ratio is calculated together with the previous year.",
 "{n}/{n} bölüm kıyasta; toplamlar yalnız bu bölümleri kapsar": "{n}/{n} departments compared; totals cover only these",
 "Gerçekleşen gider eksik": "Actual cost missing",
 "İşlem adedi eksik ya da {n}": "Transactions missing or {n}",

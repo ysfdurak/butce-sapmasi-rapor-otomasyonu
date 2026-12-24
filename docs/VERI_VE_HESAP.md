@@ -52,7 +52,7 @@ Hiçbir değer değiştirilmez; sorun dosya, sayfa ve hücre adresiyle **Çalı�
 | Şirket cirosu | Kapanış yılında boş ay; son iki yılın ortanca ayından 10 kattan fazla uzak değer (birim hatası). |
 | Personel 3. ve 4. satır bütçesi | Kaynakta boşsa 2. (o da boşsa 1.) satırın bütçesi çizilir; grafik bunu yazar ve çizgiyi kesikli çizer. |
 
-**Sürümler arası fark:** Pano'da eksik ayı boş bırakma, "Veri yok" metinleri, etiketli açıklamanın durumu ve "Uyarı sayısı"nın bilgi satırlarını saymaması Python raporundadır. Uyarı sayısı Power Query şablonunda da aynıdır. Bakım modundaki makro eski davranışı sürdürür: eksik ayı 0 sayar, bilgi satırlarını uyarı olarak sayar. Bütçe Değişimi sütun adları üç sürümde aynıdır.
+**Sürümler arası fark:** Pano'da eksik ayı boş bırakma, "Veri yok" metinleri ve etiketli açıklamanın durumu Python raporundadır; bakım modundaki makronun Pano sayfası eksik ayı 0 sayar. "Uyarı sayısı" üç sürümde de bilgi satırlarını saymaz (makroda 5.10.6'dan beri). Bütçe Değişimi sütun adları üç sürümde aynıdır.
 
 ## V5.4 bütçe sürümleri ve trend
 
