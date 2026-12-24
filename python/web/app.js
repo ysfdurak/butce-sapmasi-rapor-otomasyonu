@@ -83,7 +83,13 @@ const fmt = (v, d = 2) =>
         minimumFractionDigits: d,
         maximumFractionDigits: d,
       });
-const pct = (v) => (v === null || v === undefined ? "—" : fmt(v * 100) + "%");
+// Yüzde işareti dile göre: Türkçede "-%0,25", İngilizcede "-0.25%" (BUT-05: aynı ekranda "(%20,54)" ile "-0,25%" yan yanaydı).
+const pct = (v) => {
+  if (v === null || v === undefined) return "—";
+  const s = fmt(v * 100);
+  if (s === "—") return s;
+  return window.BUTCE_LANG === "en" ? s + "%" : s.replace(/^([-−]?)/, "$1%");
+};
 const esc = (s) =>
   String(s ?? "").replace(
     /[&<>"']/g,

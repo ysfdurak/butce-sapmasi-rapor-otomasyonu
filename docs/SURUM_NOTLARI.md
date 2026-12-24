@@ -2,6 +2,7 @@
 
 ## Yayımlanmamış
 
+- **Yüzde tek türlü, üst düğmeler sayfanın içinde (Python, tarayıcı demosu):** Aynı ekranda "(%20,54)" ile "-0,25%" yan yana yazıyordu; Türkçede işaret artık hep önde (-%0,25), İngilizcede sonda (-0.25%). 1280 pikselde "Rapor oluştur" düğmesi sayfa kenarını aşıyordu; sığmayan düğme sırası başlığın altına iner. **Koruma:** `python/tests/test_arayuz_grafik.py`. (Portföy denetimi BUT-05.)
 - **Belgeler koda uyduruldu, İngilizcede iki yıl yer değiştirmiyor:** README ve DOGRULAMA'daki eski test sayısı kalktı; VERI_VE_HESAP makronun uyarı sayımını doğru anlatıyor (5.10.6'dan beri üç sürüm aynı). İngilizce arayüzde önceki yılı olmayan kaynakta "no previous-year (2026) cost for 2025" yazıyordu. **Koruma:** `python/tests/test_belge.py`. (Portföy denetimi BUT-04.)
 
 Gerçek Excel'de iki dilde yapılan denemenin (23 Aralık 2026) düzeltmeleri. Hesaplar değişmedi: Power Query şablonunda 81.951 sayı iki dilde birebir aynı, toplamlar beklenenle eşit.
