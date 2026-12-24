@@ -30,7 +30,7 @@ Projenin merkez belgesi: ne yaptığı, neden böyle kurulduğu, nasıl doğrula
 | **Canlı demo** | https://butce.ysfdurak.com/demo/ (İngilizce: `?lang=en`) |
 | **Depo** | https://github.com/ysfdurak/butce-sapmasi-rapor-otomasyonu |
 | **Sürüm** | 5.11.0 yayında (23 Aralık 2026); makro kaynağı 5.11.3. Yayımlanmamış değişiklikler [SURUM_NOTLARI.md](SURUM_NOTLARI.md) başında |
-| **Boyut** | ~10.600 satır Python (testler ve araçlar hariç), ~7.400 satır VBA (15 modül), Türkçe ve İngilizce ikişer Power Query sorgusu, 29 Python test dosyası (24 Aralık 2026'da sayıldı) |
+| **Boyut** | ~10.600 satır Python (testler ve araçlar hariç), ~7.400 satır VBA (15 modül), Türkçe ve İngilizce ikişer Power Query sorgusu, `python/tests` altında 29 test dosyası (24 Aralık 2026'da sayıldı) |
 | **Durum** | Sentetik veriyle üç sürüm doğrulandı; gerçek kurum verisiyle pilot yok |
 
 ## 2. Sorun ve senin kararların
@@ -185,7 +185,7 @@ el.textContent = tl(yanit.toplam.gerceklesen);
 
 ### 5.7 Belge de test edilir
 
-README aylarca "121 otomatik test" yazdı; gerçek sayı iki katına yaklaşmıştı. Elle yazılan sayı her yeni testte eskir. Artık komut yazılır, sayı yazılmaz; `python/tests/test_belge.py` bunu ve makronun belgedeki davranışını denetler. Aynı test İngilizcede 2026 ile 2025'in yer değiştirmesini de yakalar: çeviri şablonu sayıları soldan sağa doldurur, cümle ters kurulursa yıllar da ters çıkar.
+README aylarca eski test sayısını yazdı; gerçek sayı iki katına yaklaşmıştı. Elle yazılan sayı her yeni testte eskir. Artık komut yazılır, sayı yazılmaz; `python/tests/test_belge.py` bunu ve makronun belgedeki davranışını denetler. Aynı test İngilizcede 2026 ile 2025'in yer değiştirmesini de yakalar: çeviri şablonu sayıları soldan sağa doldurur, cümle ters kurulursa yıllar da ters çıkar.
 
 ### 5a. "Şunu değiştirmek istersem" haritası
 
