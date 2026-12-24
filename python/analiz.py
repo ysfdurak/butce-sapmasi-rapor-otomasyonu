@@ -884,7 +884,7 @@ def add_pano_sheet(book, rows, months, year, budget_year, missing=()):
         Reference(sheet, min_col=4, min_row=month_row - 1, max_row=month_end), titles_from_data=True
     )
     trend += prior
-    sheet.add_chart(labelled(trend, 26, 8.2, number_format=SHORT), "H4")
+    sheet.add_chart(labelled(trend, 26, 8.2, number_format=SHORT), "H8")  # donmuş ilk 7 satırın altı: bölme çizgisi grafiği kesmesin
 
     if budget_year:
         groups = BarChart()
@@ -896,7 +896,7 @@ def add_pano_sheet(book, rows, months, year, budget_year, missing=()):
         groups.set_categories(Reference(sheet, min_col=1, min_row=group_row, max_row=group_end))
         groups.legend = None
         groups.x_axis.scaling.orientation = "maxMin"  # tablodaki sırayla
-        sheet.add_chart(labelled(groups, 18, 8), "H21")
+        sheet.add_chart(labelled(groups, 18, 8), "H25")
     sheet.sheet_view.showGridLines = False
     sheet.freeze_panes = "A8"
     book.calculation.fullCalcOnLoad = True
