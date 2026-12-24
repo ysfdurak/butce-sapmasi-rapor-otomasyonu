@@ -39,8 +39,9 @@ koyar: zip'e sağ tık → **Özellikler → Engellemeyi kaldır** (yoksa Excel 
 | Soru | Cevap |
 |---|---|
 | Veri nerede? | Kullanıcının seçtiği kaynak ve çıktı klasörlerinde (Excel dosyaları). Python sürümü yalnız açıklama kaydı için yerel bir SQLite dosyası tutar. |
-| Dışarıya ne gider? | Hiçbir şey. Python sürümü yalnız `127.0.0.1`'i dinler; ağdan erişilemez. |
-| Güncelleme? | Kendiliğinden güncellenmez; yeni sürüm aynı yolla dağıtılır. |
+| Dışarıya ne gider? | Hiçbir veri. Python sürümü yalnız `127.0.0.1`'i dinler; ağdan erişilemez. Yeni sürüm denetimi isteğe bağlıdır: kullanıcı ekrandaki soruya "Evet, bak" demeden (ya da **Yeni sürüm var mı?** düğmesine basmadan) ağ bağlantısı kurulmaz; izinle haftada bir `api.github.com`'dan yalnız son sürümün numarası okunur. |
+| Güncelleme? | Kendiliğinden güncellenmez; yeni sürüm aynı yolla dağıtılır. Python sürümü yenisi çıkınca ekranın üstünde haber verir; Excel makrosundaki **Yeni sürüm var mı?** yalnız indirme sayfasını açar. Power Query şablonunda haber yoktur. |
+| Sürüm haberini kapatmak | `Baslat.bat`'ın (makroda çalışma kitabının) yanına `guncelleme.json` koyun: `{"kapali": true}`. Soru, denetim ve düğme kalkar; makroda düğme, panel yeniden hazırlanınca kalkar. |
 
 ## 5. Kullanıyorsanız haber verin (isteğe bağlı)
 
@@ -59,5 +60,6 @@ Runs on Windows; no server, database or internet needed; data stays in the user'
 [Releases](https://github.com/ysfdurak/butce-sapmasi-rapor-otomasyonu/releases): **Power Query** (Excel only, no macros;
 recommended for organisations), **Python** (local dashboard on 127.0.0.1; openpyxl bundled) and **Excel VBA** (maintenance
 mode). English users: open `Butce_Rapor_Sablonu_EN.xlsx` with the `Budget_*.pq` queries, or start from `ornek_en/Settings.xlsx`
-(Python and macro). Verify with `SHA256SUMS.txt`, unblock the zip (Mark of the Web), try the synthetic data first. Nothing is sent
-out. Licence: PolyForm Shield 1.0.0 (free for personal, school and internal use).
+(Python and macro). Verify with `SHA256SUMS.txt`, unblock the zip (Mark of the Web), try the synthetic data first. No data is sent
+out; the Python version may read the latest version number from GitHub once a week, only if the user agrees (put `guncelleme.json` with
+`{"kapali": true}` next to `Baslat.bat` to remove it). Licence: PolyForm Shield 1.0.0 (free for personal, school and internal use).

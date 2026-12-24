@@ -33,5 +33,25 @@
       window.BUTCE_ACILIS.catch(bos);
     }
   }
+  // 3) Yeni sürüm haberi (guncelleme.js) ilk çizimden sonra iner; baştan inince telefonda ilk panel ~40 ms gecikiyordu
+  //    (24 Aralık 2026). Kullanıcı düğmeye daha önce basarsa beklemeden iner ve basış kaybolmaz. İzin verilmeden bağlantı
+  //    kurulmaz; kurum Baslat.bat yanındaki guncelleme.json ile kapatır.
+  var istendi = false;
+  function haber(tikla) {
+    if (istendi) return;
+    istendi = true;
+    var s = document.createElement("script");
+    s.src = "/guncelleme.js";
+    s.onload = function () {
+      if (tikla) document.getElementById("updateBtn").click();
+    };
+    document.head.appendChild(s);
+  }
+  document.addEventListener("click", function (e) {
+    if (e.target.id === "updateBtn") haber(true);
+  });
+  window.addEventListener("load", function () {
+    setTimeout(haber, 5000, false);
+  });
   if (en) document.write('<script src="/i18n-en.js"><\/script>');
 })();

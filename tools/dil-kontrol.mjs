@@ -64,6 +64,10 @@ const ornek = [
   ["'Özet Sayfa' sayfası birden fazla dosyada var: Ekim 2026.xlsx, Kasım 2026.xlsx", "Sheet 'Özet Sayfa' is in more than one file: Ekim 2026.xlsx, Kasım 2026.xlsx"],
   ["Rampa: 3. gider 'Yemek', Giriş Alanı sayfasında 'Servis'", "Rampa: cost 3 is 'Yemek'; on sheet Giriş Alanı it is 'Servis'"],
   ["Organizasyon adımında tanımsız bölüm: Rampa, Çatı", "Department not defined in the Organisation step: Rampa, Çatı"],
+  // Yeni sürüm şeridi (web/guncelleme.js)
+  ["Yeni sürüm var mı?", "Check for updates"],
+  ["Yeni sürüm var: 5.12.0 (sizdeki 5.11.0). Açıklamalarınız ve seçimleriniz için eski paketteki «kullanici» klasörünü yeni pakete kopyalayın.", "New version available: 5.12.0 (you have 5.11.0). To keep your explanations and selections, copy the «kullanici» folder from the old package into the new one."],
+  ["En güncel sürümü kullanıyorsunuz (5.11.0).", "You have the latest version (5.11.0)."],
   // Karşılığı olmayan kullanıcı metni olduğu gibi kalır
   ["Rampa 3 arızası nedeniyle fazla mesai", "Rampa 3 arızası nedeniyle fazla mesai"],
 ];

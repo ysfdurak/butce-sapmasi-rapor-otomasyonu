@@ -44,7 +44,7 @@ Ay seçiminde yalnız Ocak, Mart ve Mayıs açık olursa gerçekleşen **913,19 
 
 Üstteki altı listbox: **Müdürlük, Müdürlük altı, Lokasyon, Bölüm, Yıl ve Ay**. Kutulara tıklayarak çoklu seçim yapılır; Ctrl gerekmez. Sayfa değiştirdiğinde bütün ortak seçimler korunur. Liste başındaki Tümü/Temizle, ilgili listeyi değiştirir. **Sıfırla**, kaynak bütçe yılı ve kapanışa kadar aylarla tüm bölümleri getirir.
 
-**Seçimi kaydet**, ortak seçimleri ve BM/OPEX yerel kapsamlarını sonraki açılışa saklar. Kayıtlar yalnız `kullanici/kayitlar.sqlite3` dosyasındadır. Yeni sürüme geçerken açıklamaları ve seçimleri korumak için `kullanici` klasörünü yedekle. Bu dosya JSON ayar dosyası değildir; senin düzenlemen gerekmez. İş kuralları ve eşleştirmeler yine Excel'dedir.
+**Seçimi kaydet**, ortak seçimleri ve BM/OPEX yerel kapsamlarını sonraki açılışa saklar. Kayıtlar yalnız `kullanici/kayitlar.sqlite3` dosyasındadır. Yeni sürüme geçerken açıklamaları ve seçimleri korumak için `kullanici` klasörünü yedekle. Yeni paketi açınca yedeği yeni `python` klasörünün içine kopyala. Bu dosya JSON ayar dosyası değildir; senin düzenlemen gerekmez. İş kuralları ve eşleştirmeler yine Excel'dedir.
 
 Genel kartlarda bütçe ancak **bütçe yılı tek başına** seçiliyken görünür. Birden fazla yıl seçersen gerçekleşenler toplanır; genel bütçe/sapma kartları ve Detay Durum bütçe alanları boş kalır. İşlem ve Bölüm Analizi gibi yıl bazlı tablolarda, seçili bütçe yılının kendi bütçe sütunları korunur.
 

@@ -1,4 +1,6 @@
-"""Single-user, loopback-only dashboard. No network services or Excel automation."""
+"""Single-user, loopback-only dashboard. No network services or Excel automation.
+
+Tek dış bağlantı guncelleme.py: kullanıcı izin verirse haftada bir son sürümün numarası okunur."""
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from http.cookies import SimpleCookie
@@ -12,6 +14,7 @@ from model import Dataset
 from notes import Notes
 import jobs, butce
 import configuration
+import guncelleme
 import workspace
 import kalem
 import onizleme
@@ -496,7 +499,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.authorized():
             return self.send(403, {"error": "Yerel uygulamayı Baslat.bat ile açın."})
         try:
-            static = {"/": "index.html", "/app.js": "app.js", "/dosyalar.js": "dosyalar.js", "/tanimlar.js": "tanimlar.js", "/style.css": "style.css", "/i18n.js": "i18n.js", "/i18n-en.js": "i18n-en.js", "/ilk.js": "ilk.js", "/geri-bildirim.js": "geri-bildirim.js"}
+            static = {"/": "index.html", "/app.js": "app.js", "/dosyalar.js": "dosyalar.js", "/tanimlar.js": "tanimlar.js", "/style.css": "style.css", "/i18n.js": "i18n.js", "/i18n-en.js": "i18n-en.js", "/ilk.js": "ilk.js", "/geri-bildirim.js": "geri-bildirim.js", "/guncelleme.js": "guncelleme.js"}
             if path.path in static:
                 name = static[path.path]
                 kind = {"html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8"}[name.rsplit(".", 1)[1]]
@@ -685,6 +688,8 @@ class Handler(BaseHTTPRequestHandler):
                         "Dosya penceresi açılamadı; yolu Kaynaklar bölümüne elle yazabilirsiniz."
                     )
                 return self.send(200, {"value": json.loads(result.stdout)})
+            if path == "/api/update":
+                return self.send(200, guncelleme.islem(app, args.get("eylem")))
             if path == "/api/shutdown":
                 self.send(200, {"ok": True})
                 threading.Thread(target=self.server.shutdown, daemon=True).start()

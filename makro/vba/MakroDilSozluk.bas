@@ -789,16 +789,20 @@ Private Sub Parca9(ByVal d As Object)
     d("Önce taslakları kaydedin veya onaylayın.") = "First save or approve the drafts."
     d("Alt gider / toplam") = "Cost line / total"
     d("Geri bildirim ver") = "Give feedback"
+    d("Yeni sürüm var mı?") = "Check for updates"
+    d("Sizdeki makro sürümü:") = "Your macro version:"
+    d("İndirme sayfası tarayıcıda açılacak. Oradaki makro sürümü daha büyükse yeni sürüm var.") = "The download page will open in your browser. If the macro version shown there is higher, there is a new version."
+    d("Tarayıcı açılamadı. Adres:") = "The browser could not be opened. Address:"
     d("Bütçe Sapması geri bildirimi") = "Budget Variance feedback"
     d("1. Bir hesapta, eşleştirmede ya da raporda hata gördünüz mü? Hangi ayda, hangi kalemde?") = "1. Did you see an error in a calculation, a mapping or a report? In which month, for which item?"
     d("2. Eksik bulduğunuz ya da kapanış sürecinizle uyuşmayan bir adım var mı?") = "2. Is there a step you found missing or that does not match your closing process?"
+End Sub
+
+Private Sub Parca10(ByVal d As Object)
     d("3. İşinizde kullanır mıydınız, kullanmazsanız neden?") = "3. Would you use it in your work? If not, why not?"
     d("E-posta programı açılamadı. Adres:") = "The email program could not be opened. Address:"
     d("İşlem Adedi") = "Transactions"
     d("BÜTÇE RAPORU  /  MAKRO V5") = "BUDGET REPORT  /  MACRO V5"
-End Sub
-
-Private Sub Parca10(ByVal d As Object)
     d("Kurulum.vbs ile Butce_Kontrol_Makro_V5.xlsm oluşturulur; dosya varsa modülleri güncellenir. Kaynak yollarını ve eşleştirmeleri Kaynaklar sayfasından yönetin.") = "Kurulum.vbs creates Butce_Kontrol_Makro_V5.xlsm; if the file exists, its modules are updated. Manage source paths and mappings on the Source Preview sheet."
     d("AY SEÇİMİ  /  ÇOKLU") = "MONTHS  /  MULTIPLE"
     d("Ayar dosyası") = "Settings file"
@@ -875,13 +879,13 @@ Private Sub Parca10(ByVal d As Object)
     d("BM") = "UC"
     d("Önceki BM") = "Previous UC"
     d("Endeks faktörü") = "Index factor"
+End Sub
+
+Private Sub Parca11(ByVal d As Object)
     d("Endekslenmiş BM") = "Indexed UC"
     d("Reel iyileşme") = "Real improvement"
     d("Müdürlük ağırlığı") = "Division weight"
     d("Direktörlük ağırlığı") = "Directorate weight"
-End Sub
-
-Private Sub Parca11(ByVal d As Object)
     d("Bu yıl endeks") = "Index this year"
     d("Önceki yıl endeks") = "Index previous year"
     d("Oran") = "Rate"

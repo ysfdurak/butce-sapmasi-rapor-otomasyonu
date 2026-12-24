@@ -340,6 +340,7 @@ Kısa kart: [MULAKAT.md](MULAKAT.md) (10 soru). Ek olarak:
 
 | Tarih | Değişiklik |
 |---|---|
+| 2026-12-24 | Yeni sürüm haberi: `python/guncelleme.py` + `web/guncelleme.js`. Neden sorarak: BT tablosu "dışarıya hiçbir şey gitmez" diyordu; sessizce ağa çıkmak o sözü bozardı. Neden tarayıcı değil Python okuyor: sayfanın güvenlik kuralı (`connect-src 'self'`) dış adresi kapalı tutuyor. Makroda yalnız bağlantı var: ağa çıkan makro güvenlik yazılımına takılabilir. Aralık `ARALIK_GUN` (7; kör testler bitince 1). |
 | 2026-12-24 | BUT-05: yüzde işareti dile göre tek yerden (`app.js › pct`), sığmayan üst düğmeler başlığın altına iner. |
 | 2026-12-24 | Boyut ve sürüm bugünkü koda göre; belirsiz tutar, üzerine yazma ve belge testi eklendi (5.6, 5.7). |
 | 2026-12-23 | V5.11.0: Tanımlar ekranı, örnek veri TÜİK enflasyonuyla, grafik düzeltmeleri; paketler yayımlandı |
