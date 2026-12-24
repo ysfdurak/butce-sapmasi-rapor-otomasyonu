@@ -29,7 +29,7 @@ Projenin merkez belgesi: ne yaptığı, neden böyle kurulduğu, nasıl doğrula
 | **Sürümler** | Python (yerel web arayüzü + Excel raporları), Excel Power Query (makrosuz şablon), Excel VBA (bakım modunda) |
 | **Canlı demo** | https://butce.ysfdurak.com/demo/ (İngilizce: `?lang=en`) |
 | **Depo** | https://github.com/ysfdurak/butce-sapmasi-rapor-otomasyonu |
-| **Sürüm** | 5.11.0 yayında (23 Aralık 2026); makro kaynağı 5.11.3. Yayımlanmamış değişiklikler [SURUM_NOTLARI.md](SURUM_NOTLARI.md) başında |
+| **Sürüm** | 5.11.0 yayında (23 Aralık 2026); makro kaynağı 5.11.4. Yayımlanmamış değişiklikler [SURUM_NOTLARI.md](SURUM_NOTLARI.md) başında |
 | **Boyut** | ~10.600 satır Python (testler ve araçlar hariç), ~7.400 satır VBA (15 modül), Türkçe ve İngilizce ikişer Power Query sorgusu, `python/tests` altında 29 test dosyası (24 Aralık 2026'da sayıldı) |
 | **Durum** | Sentetik veriyle üç sürüm doğrulandı; gerçek kurum verisiyle pilot yok |
 
