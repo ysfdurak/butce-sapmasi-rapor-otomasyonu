@@ -999,7 +999,7 @@ Public Sub WritePano(ByVal wb As Workbook, ByVal scope As Object)
     ws.Columns("E").ColumnWidth = 22: ws.Columns("F").ColumnWidth = 14
 
     ' Grafikler: aylık gerçekleşen/bütçe sütun + önceki yıl çizgi; gider grubu sapması çubuk.
-    Set cht = ws.ChartObjects.Add(ws.Range("H4").Left, ws.Range("H4").Top, 737, 232).Chart
+    Set cht = ws.ChartObjects.Add(ws.Range("H8").Left, ws.Range("H8").Top, 737, 232).Chart
     cht.ChartType = xlColumnClustered
     Do While cht.SeriesCollection.Count > 0
         cht.SeriesCollection(1).Delete
@@ -1020,7 +1020,7 @@ Public Sub WritePano(ByVal wb As Workbook, ByVal scope As Object)
     GrafikGorunumu cht, "Aylık gerçekleşen ve bütçe (mn TL)", EtiketFmt(True), Array(RGB(47, 93, 124), RGB(180, 194, 204)), 8, True
     cht.ChartGroups(1).GapWidth = 45: cht.ChartGroups(1).Overlap = -4
     If budgetYear And groupEnd >= groupRow Then
-        Set cht = ws.ChartObjects.Add(ws.Range("H21").Left, ws.Range("H21").Top, 520, 230).Chart
+        Set cht = ws.ChartObjects.Add(ws.Range("H25").Left, ws.Range("H25").Top, 520, 230).Chart
         cht.ChartType = xlBarClustered
         Do While cht.SeriesCollection.Count > 0
             cht.SeriesCollection(1).Delete

@@ -1733,7 +1733,9 @@ def build_ozet(wb):
         for col in "EFG":
             ws[f"{col}{r}"].number_format = g.WHOLE
         ws[f"H{r}"].number_format = "0.0%"
-    ws[f"A{t1}"] = f'=IF($J{t1}<>"",INDEX({krng("D")},$J{t1}),IF({BUTCEYILI}=0,"Bütçe yılı dışında","Önemlilik eşiğini aşan kalem yok"))'
+    # Tablo satırında yazılırsa yandaki formüllü (boş görünen) hücre metni keser; başlık satırında sağı gerçekten boş.
+    ws[f"D{t0}"] = f'=IF($J{t1}<>"","",IF({BUTCEYILI}=0,"Bütçe yılı dışında","Önemlilik eşiğini aşan kalem yok"))'
+    ws[f"D{t0}"].font = Font(name="Calibri", size=11, color=g.MUTED)
     line = Border(bottom=Side(style="thin", color="E8EDF0"))
     for sign, color in ((">0", g.RED), ("<0", g.GREEN)):  # renk önce: LibreOffice çakışan kurallardan ilkini uygular
         ws.conditional_formatting.add(f"G{t1}:H{t1 + 19}", FormulaRule(
