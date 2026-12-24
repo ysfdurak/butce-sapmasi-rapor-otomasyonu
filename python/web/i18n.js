@@ -54,8 +54,29 @@
     return tokens.length && has(key) ? fill(D[key], tokens) : null;
   }
 
+  // Açık şablon: {s} kullanıcının adı ya da yolu (olduğu gibi kalır), {t} iletinin çevrilecek parçası, {n} sayı.
+  // Adı içinde taşıyan ileti ("'Giriş' sayfası birden fazla dosyada var: …") düz sözlükle bulunamıyordu (24 Aralık 2026).
+  const kacir = (x) => x.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+  const ACIK = Object.keys(D).filter((k) => /\{[st]\}/.test(k)).map((k) => {
+    const parca = k.split(/\{([nst])\}/), turler = parca.filter((_, i) => i % 2), sabit = parca.filter((_, i) => !(i % 2));
+    const re = kacir(sabit[0]) + turler.map((x, i) => (x === "n" ? `(${NUM})` : "(.+?)") + kacir(sabit[i + 1])).join("");
+    return { sabit: sabit.reduce((a, b) => (b.length > a.length ? b : a)), re: new RegExp(`^${re}$`, "u"), turler, en: D[k] };
+  }).sort((a, b) => b.sabit.length - a.sabit.length);
+  function acik(t, depth) {
+    for (const a of ACIK) {
+      const m = t.includes(a.sabit) && t.match(a.re);
+      if (!m) continue;
+      const kalan = { n: [], s: [], t: [] };
+      a.turler.forEach((x, i) => kalan[x].push(x === "t" ? core(m[i + 1], depth + 1) : m[i + 1]));
+      return a.en.replace(/\{([nst])\}/g, (_, x) => kalan[x].shift() ?? "");
+    }
+    return null;
+  }
+
   function core(t, depth) {
     if (has(t)) return D[t];
+    const ac = depth <= 4 ? acik(t, depth) : null;
+    if (ac !== null) return ac;
     const bare = /[.:]$/.test(t) ? t.slice(0, -1) : t;
     if (bare !== t) {
       const whole = has(bare) ? D[bare] : template(bare);
