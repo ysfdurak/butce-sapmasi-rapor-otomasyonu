@@ -59,6 +59,11 @@ const ornek = [
   ["Birleşik rapor oluşturulmadı; şu müdürlüklerin dosyası seçilmedi: Mal Kabul, Sevkiyat. Bölümleri: Giriş, Tartım", "The merged report was not created; the files of these divisions were not chosen: Inbound, Shipping. Their departments: Receiving, Weighing"],
   ["6 açıklama başka ay seçiminde kayıtlı: Ocak–Ekim.", "6 explanations are saved under another month selection: January–October."],
   ["3 açıklama işlendi. Demo kayıtları yalnız bu sekmede tutulur; sekme kapanınca silinir.", "3 explanations processed. The demo keeps records only in this tab; they are deleted when the tab is closed."],
+  // Dosya tanıtma ekranının iletileri (24 Aralık 2026'ya kadar taranmıyordu); bölüm ve sayfa adı olduğu gibi kalır
+  ["Tanımlar, satır 4: 1–60 karakterlik bir ad yazın; [ ] : * ? / \\ ' = kullanmayın", "Definitions, row 4: enter a name of 1–60 characters; do not use [ ] : * ? / \\ ' ="],
+  ["'Özet Sayfa' sayfası birden fazla dosyada var: Ekim 2026.xlsx, Kasım 2026.xlsx", "Sheet 'Özet Sayfa' is in more than one file: Ekim 2026.xlsx, Kasım 2026.xlsx"],
+  ["Rampa: 3. gider 'Yemek', Giriş Alanı sayfasında 'Servis'", "Rampa: cost 3 is 'Yemek'; on sheet Giriş Alanı it is 'Servis'"],
+  ["Organizasyon adımında tanımsız bölüm: Rampa, Çatı", "Department not defined in the Organisation step: Rampa, Çatı"],
   // Karşılığı olmayan kullanıcı metni olduğu gibi kalır
   ["Rampa 3 arızası nedeniyle fazla mesai", "Rampa 3 arızası nedeniyle fazla mesai"],
 ];
@@ -76,10 +81,10 @@ const PY = new URL("../python/", import.meta.url);
 const MESAJ = /(?:ValueError|Cancelled|checkpoint|progress|(?:issues|notes|result)\.append|"(?:message|action|error)":)\s*\(?\s*((?:f?"(?:[^"\\]|\\.)*"\s*)+)/g;
 const eksik = [];
 let mesajSayisi = 0;
-for (const f of ["app", "jobs", "notes", "note_review", "workspace", "configuration", "kalem", "model", "butce", "konum"]) {
+for (const f of ["app", "jobs", "notes", "note_review", "workspace", "configuration", "kalem", "model", "butce", "konum", "tanimlar", "tanitma", "personel", "analiz", "sonuc", "ozet_gorunum", "onizleme", "dialog"]) {
   const kaynak = readFileSync(new URL(f + ".py", PY), "utf8");
   for (const m of kaynak.matchAll(MESAJ)) {
-    const ham = [...m[1].matchAll(/f?"((?:[^"\\]|\\.)*)"/g)].map((x) => x[1]).join("");
+    const ham = [...m[1].matchAll(/f?"((?:[^"\\]|\\.)*)"/g)].map((x) => x[1]).join("").replaceAll("\\\\", "\\");
     if (!/[çğıöşüÇĞİÖŞÜ]|[a-z] [a-z]/.test(ham)) continue;
     mesajSayisi++;
     const aday = ["Müdürlük", "X", "3"].map((d) => ham.replace(/\{[^{}]*\.name\}/g, "Ay.xlsx").replace(/\{[^{}]*\}/g, d).replace(/[:,]? ?$/, ""));
