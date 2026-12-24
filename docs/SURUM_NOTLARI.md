@@ -2,6 +2,8 @@
 
 ## Yayımlanmamış
 
+- **Belgeler koda uyduruldu, İngilizcede iki yıl yer değiştirmiyor:** README ve DOGRULAMA'daki eski test sayısı kalktı; VERI_VE_HESAP makronun uyarı sayımını doğru anlatıyor (5.10.6'dan beri üç sürüm aynı). İngilizce arayüzde önceki yılı olmayan kaynakta "no previous-year (2026) cost for 2025" yazıyordu. **Koruma:** `python/tests/test_belge.py`. (Portföy denetimi BUT-04.)
+
 Gerçek Excel'de iki dilde yapılan denemenin (23 Aralık 2026) düzeltmeleri. Hesaplar değişmedi: Power Query şablonunda 81.951 sayı iki dilde birebir aynı, toplamlar beklenenle eşit.
 
 - **Komut satırı müdürlerin açıklamalarını silmiyor (Python):** Aynı komut aynı klasöre ikinci kez çalıştırılınca raporlar uyarısız yenileniyor, içine yazılmış açıklamalar gidiyordu. Artık durur ve nedenini söyler; bilerek üzerine yazmak için `--uzerine-yaz`. `--cikti` adına uzantı yazılmazsa `.xlsx` eklenir. Uygulama penceresi zaten her seferinde yeni klasör açar.

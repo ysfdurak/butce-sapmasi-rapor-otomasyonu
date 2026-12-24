@@ -29,8 +29,8 @@ Projenin merkez belgesi: ne yaptığı, neden böyle kurulduğu, nasıl doğrula
 | **Sürümler** | Python (yerel web arayüzü + Excel raporları), Excel Power Query (makrosuz şablon), Excel VBA (bakım modunda) |
 | **Canlı demo** | https://butce.ysfdurak.com/demo/ (İngilizce: `?lang=en`) |
 | **Depo** | https://github.com/ysfdurak/butce-sapmasi-rapor-otomasyonu |
-| **Sürüm** | 5.11.0 (farklı şirket program içinde tanıtılır, gerçek enflasyonlu örnek veri) |
-| **Boyut** | ~7.200 satır Python, ~6.300 satır VBA (15 modül), iki Power Query sorgusu; 133 Python testi |
+| **Sürüm** | 5.11.0 yayında (23 Aralık 2026); makro kaynağı 5.11.3. Yayımlanmamış değişiklikler [SURUM_NOTLARI.md](SURUM_NOTLARI.md) başında |
+| **Boyut** | ~10.600 satır Python (testler ve araçlar hariç), ~7.400 satır VBA (15 modül), Türkçe ve İngilizce ikişer Power Query sorgusu, `python/tests` altında 29 test dosyası (24 Aralık 2026'da sayıldı) |
 | **Durum** | Sentetik veriyle üç sürüm doğrulandı; gerçek kurum verisiyle pilot yok |
 
 ## 2. Sorun ve senin kararların
@@ -121,7 +121,7 @@ const toplam = satirlar.reduce((a, s) => a + s.gerceklesen, 0);   // float, Pyth
 el.textContent = tl(yanit.toplam.gerceklesen);
 ```
 
-6. **Kendin dene:** `cd python && python run_tests.py`. Beklenen: 133 test geçer. "pano = rapor" testini bozmak için 11a'ya bak.
+6. **Kendin dene:** `cd python && python run_tests.py`. Sonunda `OK` yazar. "pano = rapor" testini bozmak için 11a'ya bak.
 7. **Kontrol:** "Tahmin" ile "bütçe" farkı nedir? <details><summary>Cevap</summary>Tahmin yalnız yıl sonu tahmini için; sapma her zaman seçili bütçeye (güncel ya da ilk) göre.</details>
 
 ### 5.2 Hacim ve birim maliyet ayrıştırması
@@ -173,6 +173,19 @@ el.textContent = tl(yanit.toplam.gerceklesen);
 | Kalem hesap izi | `tools/pqtest/kalem_izi.py` | Python ve Excel yan yana; `KALEM_IZI.md` güncel mi |
 | VBA statik denetim | `tools/vba_araclari.py kontrol` | Modül kopyaları, `T(` olmadan `.Caption =` ve sabit metinli `MsgBox` |
 | Windows Excel | [CANLI_KONTROL.md](CANLI_KONTROL.md) | Derleme, sentetik test, dil düğmesi |
+
+### 5.6 Hangi sayıya güvenilir: belirsiz tutar ve üzerine yazma
+
+1. **Neden var:** İki sessiz hata bulundu. Metin olarak yazılmış `1,234` 1,234 TL okunuyordu; İngilizce dosyada bu 1.234 TL'dir. Komut satırı aynı klasöre ikinci kez çalışınca müdürlerin rapora yazdığı açıklamalar siliniyordu.
+2. **Kavram:** Program emin değilse susmaz. Belirsiz tutarı okur ama hücresini yazar; var olan raporun üstüne ancak açık izinle yazar. Depo benzetmesi: etiketi okunmayan koli rafa konmaz, ayrılır ve not düşülür.
+3. **İçeride ne oluyor:** Ayar dosyası İngilizceyse virgül binlik sayılır. Değilse uyarı "Virgülden sonra üç hanesi olan … metin tutar ondalık okundu" der. Komut satırı hedef klasörde rapor görürse durur; bilerek yenilemek için `--uzerine-yaz` gerekir.
+4. **Karar ve sonucu:** Yanlış sayıyı otomatik düzeltmek yerine göstermek seçildi; dosyayı düzelten kullanıcıdır. Sınır: Power Query şablonu bu uyarıyı henüz vermez.
+5. **Yanlış / doğru:** Yanlış: `float(metin.replace(",", "."))` ve devam. Doğru: çevir, belirsizse hücre adresiyle bildir.
+6. **Kontrol:** Kaynakta `12,500` metni var, ne yaparsın? <details><summary>Cevap</summary>Uyarıdaki hücreyi açar, 12,5 mi 12.500 mü olduğuna bakar, hücreyi sayı olarak yazıp kaynakları yenilerim.</details>
+
+### 5.7 Belge de test edilir
+
+README aylarca eski test sayısını yazdı; gerçek sayı iki katına yaklaşmıştı. Elle yazılan sayı her yeni testte eskir. Artık komut yazılır, sayı yazılmaz; `python/tests/test_belge.py` bunu ve makronun belgedeki davranışını denetler. Aynı test İngilizcede 2026 ile 2025'in yer değiştirmesini de yakalar: çeviri şablonu sayıları soldan sağa doldurur, cümle ters kurulursa yıllar da ters çıkar.
 
 ### 5a. "Şunu değiştirmek istersem" haritası
 
@@ -327,6 +340,7 @@ Kısa kart: [MULAKAT.md](MULAKAT.md) (10 soru). Ek olarak:
 
 | Tarih | Değişiklik |
 |---|---|
+| 2026-12-24 | Boyut ve sürüm bugünkü koda göre; belirsiz tutar, üzerine yazma ve belge testi eklendi (5.6, 5.7). |
 | 2026-12-23 | V5.11.0: Tanımlar ekranı, örnek veri TÜİK enflasyonuyla, grafik düzeltmeleri; paketler yayımlandı |
 | 2026-12-16 | V5.10.0: eksik veri ekranda ve raporda adıyla yazılır, açıklamalar kaybolmaz, demo yenilenince kayıtlar durur. |
 | 2026-12-07 | Doküman oluşturuldu (V5.9.0: OPEX/ciro, makro bakım modu, İngilizce sürümler, Windows makro testi). |
