@@ -1,7 +1,9 @@
 # Sürüm notları
 
-## Yayımlanmamış
+## V5.12.0 — 24 Aralık 2026 (yeni sürüm haberi, okunur yönetici özeti, baştan sona İngilizce)
 
+- **Yeni sürüm haberi (Python, makro 5.11.6):** İndirilen paket yenisi çıkınca haber vermiyordu. Python sürümü açılışta bir kez sorar; izin verilirse haftada bir GitHub'dan yalnız sürüm numarasını okur ve ekranın üstünde ince bir şerit gösterir ("İndirme sayfasını aç", "Daha sonra", "Bu sürümü atla"). İzin yoksa ağa çıkmaz, internet yoksa sessiz kalır. Makrodaki **Yeni sürüm var mı?** yalnız indirme sayfasını açar; internete bağlanan makro kurumun güvenlik yazılımına takılabilir. Kurum `guncelleme.json` ile ikisini de kapatır. **Sınır:** Power Query şablonunda haber yok; makro düğmesi gerçek Excel'de henüz denenmedi. **Koruma:** `python/tests/test_guncelleme.py`.
+- **Sayfa dosyaları sıkıştırılıp gönderilir (Python):** Yerel sunucu metin yanıtlarını gzip ile verir, açılış kısalır. **Koruma:** `python/tests/test_sikistirma.py`.
 - **Pano grafiği donmuş satırlara binmiyor (Python, makro 5.11.5):** Aylık grafik donmuş ilk yedi satırdan başlıyor, bölme çizgisi grafiğin üstünden geçiyor ve sayfa kayınca grafik kesiliyordu. Grafikler artık bölmenin altında. **Koruma:** `test_analiz.py`.
 - **Yönetici özeti: sütunlar tutarla orantılı (Python, Power Query, makro 5.11.4):** Excel yakın değerlerde ekseni sıfırdan başlatmıyordu; 358 mn, 393 mn'nin üçte biri gibi görünüyordu. Özet ve Pano sütunları sıfırdan başlar. Tek ay seçilince iki sütun bütün sayfayı kaplamıyor (Python, makro). Cümle "Sayım bütçeyi aştı" derken kalem tablosu "Yok" yazıyordu; artık "Önemlilik eşiğini aşan kalem yok" yazar. Power Query şablonunda bu yazı gerçek Excel'de yarım kalıyordu; başlık satırına alındı. **Koruma:** `test_grafik_yerlesimi.py`. Hesaplar değişmedi.
 - **Yüzde tek türlü, üst düğmeler sayfanın içinde (Python, tarayıcı demosu):** Aynı ekranda "(%20,54)" ile "-0,25%" yan yana yazıyordu; Türkçede işaret artık hep önde (-%0,25), İngilizcede sonda (-0.25%). 1280 pikselde "Rapor oluştur" düğmesi sayfa kenarını aşıyordu; sığmayan düğme sırası başlığın altına iner. **Koruma:** `python/tests/test_arayuz_grafik.py`. (Portföy denetimi BUT-05.)

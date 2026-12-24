@@ -1,4 +1,6 @@
-"""Single-user, loopback-only dashboard. No network services or Excel automation."""
+"""Single-user, loopback-only dashboard. No network services or Excel automation.
+
+Tek dış bağlantı guncelleme.py: kullanıcı izin verirse haftada bir son sürümün numarası okunur."""
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from http.cookies import SimpleCookie
@@ -6,12 +8,13 @@ from urllib.parse import urlsplit, parse_qs, quote
 from pathlib import Path
 from decimal import Decimal
 from concurrent.futures import ThreadPoolExecutor
-import argparse, json, secrets, threading, sqlite3, traceback, subprocess, sys, os, webbrowser, time
+import argparse, gzip, json, secrets, threading, sqlite3, traceback, subprocess, sys, os, webbrowser, time
 from datetime import datetime
 from model import Dataset
 from notes import Notes
 import jobs, butce
 import configuration
+import guncelleme
 import workspace
 import kalem
 import onizleme
@@ -447,8 +450,15 @@ class Handler(BaseHTTPRequestHandler):
             body = json.dumps(body, ensure_ascii=False, default=serial, allow_nan=False).encode()
         if isinstance(body, str):
             body = body.encode("utf-8")
+        # Metin yanıtları sıkıştırılır: İngilizce açılış ~75 KB sözlük yüzünden ekran testinin 2500 ms sınırında gidip
+        # geliyordu (24 Aralık 2026). Excel dosyaları zaten sıkışık, dokunulmaz.
+        sikis = len(body) > 2048 and kind.startswith(("text/", "application/json")) and "gzip" in self.headers.get("Accept-Encoding", "")
+        if sikis:
+            body = gzip.compress(body, 5)
         self.send_response(code)
         self.send_header("Content-Type", kind)
+        if sikis:
+            self.send_header("Content-Encoding", "gzip")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -496,7 +506,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.authorized():
             return self.send(403, {"error": "Yerel uygulamayı Baslat.bat ile açın."})
         try:
-            static = {"/": "index.html", "/app.js": "app.js", "/dosyalar.js": "dosyalar.js", "/tanimlar.js": "tanimlar.js", "/style.css": "style.css", "/i18n.js": "i18n.js", "/i18n-en.js": "i18n-en.js", "/ilk.js": "ilk.js", "/geri-bildirim.js": "geri-bildirim.js"}
+            static = {"/": "index.html", "/app.js": "app.js", "/dosyalar.js": "dosyalar.js", "/tanimlar.js": "tanimlar.js", "/style.css": "style.css", "/i18n.js": "i18n.js", "/i18n-en.js": "i18n-en.js", "/ilk.js": "ilk.js", "/geri-bildirim.js": "geri-bildirim.js", "/guncelleme.js": "guncelleme.js"}
             if path.path in static:
                 name = static[path.path]
                 kind = {"html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8"}[name.rsplit(".", 1)[1]]
@@ -685,6 +695,8 @@ class Handler(BaseHTTPRequestHandler):
                         "Dosya penceresi açılamadı; yolu Kaynaklar bölümüne elle yazabilirsiniz."
                     )
                 return self.send(200, {"value": json.loads(result.stdout)})
+            if path == "/api/update":
+                return self.send(200, guncelleme.islem(app, args.get("eylem")))
             if path == "/api/shutdown":
                 self.send(200, {"ok": True})
                 threading.Thread(target=self.server.shutdown, daemon=True).start()

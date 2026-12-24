@@ -33,5 +33,6 @@ jobs:
           paket excel-makro makro
           git archive --format=zip --prefix="$D-$S/" -o "$C/$D-$S-kaynak.zip" HEAD
           (cd "$C" && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
-          printf 'Kurum kurulum paketleri (Windows, internet gerekmez). Hangisini seçeceğiniz: [KURULUM.md](https://github.com/%s/blob/v%s/KURULUM.md)\n\n- **python**: yedi sayfalık yerel pano + Excel raporları (Python 3.13 gerekir)\n- **powerquery**: makrosuz Excel şablonu (en az takılan yol)\n- **excel-makro**: VBA sürümü (bakım modunda)\n\nDoğrulama: `sha256sum -c SHA256SUMS.txt`\n' "$GITHUB_REPOSITORY" "$S" > notlar.md
+          M=$(grep -m1 -oE 'MAKRO_SURUM As String = "[0-9.]+"' makro/vba/MakroOrtak.bas | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')   # makrodaki "Yeni sürüm var mı?" bu satıra bakılmasını söyler
+          printf 'Kurum kurulum paketleri (Windows, internet gerekmez). Hangisini seçeceğiniz: [KURULUM.md](https://github.com/%s/blob/v%s/KURULUM.md)\n\n- **python**: yedi sayfalık yerel pano + Excel raporları (Python 3.13 gerekir)\n- **powerquery**: makrosuz Excel şablonu (en az takılan yol)\n- **excel-makro**: VBA sürümü (bakım modunda)\n\n**Makro sürümü / Macro version: %s**\n\nDoğrulama: `sha256sum -c SHA256SUMS.txt`\n' "$GITHUB_REPOSITORY" "$S" "$M" > notlar.md
           gh release create "v$S" "$C"/* --title "Bütçe Sapması $S" --notes-file notlar.md --target "$GITHUB_SHA"

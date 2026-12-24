@@ -1,5 +1,16 @@
 /* İngilizce sözlük (python/web/i18n.js kullanır). Anahtar: ekrandaki Türkçe metin; {n} sayı ya da sayı listesi, {m} ay adı ya da ay listesi. */
 window.BUTCE_EN = {
+"Yeni sürüm var mı?": "Check for updates",
+"Haftada bir yeni sürüm var mı diye bakılsın mı? Yalnız sürüm numarası okunur; tutarlarınız ve dosyalarınız gönderilmez.": "Check once a week for a new version? Only the version number is read; your amounts and files are not sent.",
+"Evet, bak": "Yes, check",
+"Hayır": "No",
+"Kapat": "Close",
+"Yeni sürüm var: {s} (sizdeki {s}). Açıklamalarınız ve seçimleriniz için eski paketteki «kullanici» klasörünü yeni pakete kopyalayın.": "New version available: {s} (you have {s}). To keep your explanations and selections, copy the «kullanici» folder from the old package into the new one.",
+"İndirme sayfasını aç": "Open the download page",
+"Daha sonra": "Later",
+"Bu sürümü atla": "Skip this version",
+"En güncel sürümü kullanıyorsunuz ({s}).": "You have the latest version ({s}).",
+"Yeni sürüm denetlenemedi. İnternet bağlantınızı denetleyin; program internetsiz de çalışır.": "Could not check for a new version. Check your internet connection; the program also works offline.",
 "Giriş": "Receiving",
 "Tartım": "Weighing",
 "İade Kabul": "Returns Receiving",

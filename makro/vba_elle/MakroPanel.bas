@@ -64,6 +64,12 @@ Public Sub PanelHazirla()
         button.Name = "MRV_GeriBildirim": button.Caption = T("Geri bildirim ver")
         button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!GeriBildirim"
     End If
+    ' Yeni sürüm: yalnýz indirme sayfasýný açar, makro internete baðlanmaz; kurum guncelleme.json ile kaldýrabilir
+    If KurumAyari("guncelleme.json", "kapali") <> "true" Then
+        Set button = ws.Buttons.Add(ws.Range("H7").Left + 180, ws.Range("H7").Top + 60, 130, 24)
+        button.Name = "MRV_YeniSurum": button.Caption = T("Yeni sürüm var mý?")
+        button.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!YeniSurum"
+    End If
     KurulumNotlariniKaldir
     PanelDiliniUygula
     AyarKaynakOku
@@ -228,9 +234,13 @@ End Sub
 ' Geri bildirim: kullanýcýnýn e-posta programýný açar; hiçbir dosya ya da tutar gönderilmez.
 ' Kurum ayarý: çalýþma kitabýnýn yanýna geri-bildirim.json: {"adres": "finans@kurum.example"} ya da {"kapali": true}.
 Private Function GeriBildirimAyar(ByVal anahtar As String) As String
+    GeriBildirimAyar = KurumAyari("geri-bildirim.json", anahtar)
+End Function
+
+Private Function KurumAyari(ByVal dosya As String, ByVal anahtar As String) As String
     Dim yol As String, f As Integer, metin As String, re As Object, ms As Object
     If Len(ThisWorkbook.Path) = 0 Then Exit Function
-    yol = ThisWorkbook.Path & Application.PathSeparator & "geri-bildirim.json"
+    yol = ThisWorkbook.Path & Application.PathSeparator & dosya
     If Len(Dir$(yol)) = 0 Then Exit Function
     On Error GoTo Son
     f = FreeFile
@@ -241,7 +251,7 @@ Private Function GeriBildirimAyar(ByVal anahtar As String) As String
     re.Pattern = """" & anahtar & """\s*:\s*(""([^""]*)""|true)"
     Set ms = re.Execute(metin)
     If ms.Count > 0 Then
-        If ms(0).SubMatches(0) = "true" Then GeriBildirimAyar = "true" Else GeriBildirimAyar = Trim$(ms(0).SubMatches(1))
+        If ms(0).SubMatches(0) = "true" Then KurumAyari = "true" Else KurumAyari = Trim$(ms(0).SubMatches(1))
     End If
 Son:
 End Function
@@ -249,6 +259,19 @@ End Function
 Private Function GeriBildirimKapali() As Boolean
     GeriBildirimKapali = (GeriBildirimAyar("kapali") = "true")
 End Function
+
+' Makro numarasý paketinkinden ayrý ilerler; indirme sayfasýnda "Makro sürümü" satýrý bu yüzden yazýlýr (kurulum-kiti.yml).
+Public Sub YeniSurum()
+    Const SAYFA As String = "https://github.com/ysfdurak/butce-sapmasi-rapor-otomasyonu/releases/latest"
+    If MsgBox(T("Sizdeki makro sürümü:") & " " & MAKRO_SURUM & vbLf & vbLf & _
+              T("Ýndirme sayfasý tarayýcýda açýlacak. Oradaki makro sürümü daha büyükse yeni sürüm var."), _
+              vbOKCancel + vbInformation, T("Yeni sürüm var mý?")) <> vbOK Then Exit Sub
+    On Error GoTo Olmadi
+    ThisWorkbook.FollowHyperlink SAYFA
+    Exit Sub
+Olmadi:
+    MsgBox T("Tarayýcý açýlamadý. Adres:") & " " & SAYFA, vbInformation, T("Yeni sürüm var mý?")
+End Sub
 
 Public Sub GeriBildirim()
     Dim adres As String, konu As String, govde As String
