@@ -13,7 +13,7 @@ import re
 from datetime import datetime, timedelta
 from pathlib import Path
 
-SURUM = "5.11.0"  # DURUM.md ile aynı (tests/test_guncelleme.py)
+SURUM = "5.12.0"  # DURUM.md ile aynı (tests/test_guncelleme.py)
 DEPO = "ysfdurak/butce-sapmasi-rapor-otomasyonu"
 ARALIK_GUN = 7  # projeler oturup kör testler bitince 1 yapılacak (karar 24 Aralık 2026)
 API = f"https://api.github.com/repos/{DEPO}/releases/latest"

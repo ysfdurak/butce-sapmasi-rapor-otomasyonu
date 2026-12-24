@@ -1,6 +1,6 @@
 # Sürüm notları
 
-## Yayımlanmamış
+## V5.12.0 — 24 Aralık 2026 (yeni sürüm haberi, okunur yönetici özeti, baştan sona İngilizce)
 
 - **Yeni sürüm haberi (Python, makro 5.11.5):** İndirilen paket yenisi çıkınca haber vermiyordu. Python sürümü açılışta bir kez sorar; izin verilirse haftada bir GitHub'dan yalnız sürüm numarasını okur ve ekranın üstünde ince bir şerit gösterir ("İndirme sayfasını aç", "Daha sonra", "Bu sürümü atla"). İzin yoksa ağa çıkmaz, internet yoksa sessiz kalır. Makrodaki **Yeni sürüm var mı?** yalnız indirme sayfasını açar; internete bağlanan makro kurumun güvenlik yazılımına takılabilir. Kurum `guncelleme.json` ile ikisini de kapatır. **Sınır:** Power Query şablonunda haber yok; makro düğmesi gerçek Excel'de henüz denenmedi. **Koruma:** `python/tests/test_guncelleme.py`.
 - **Yönetici özeti: sütunlar tutarla orantılı (Python, Power Query, makro 5.11.4):** Excel yakın değerlerde ekseni sıfırdan başlatmıyordu; 358 mn, 393 mn'nin üçte biri gibi görünüyordu. Özet ve Pano sütunları sıfırdan başlar. Tek ay seçilince iki sütun bütün sayfayı kaplamıyor (Python, makro). Cümle "Sayım bütçeyi aştı" derken kalem tablosu "Yok" yazıyordu; artık "Önemlilik eşiğini aşan kalem yok" yazar. Hesaplar değişmedi.

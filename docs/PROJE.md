@@ -29,7 +29,7 @@ Projenin merkez belgesi: ne yaptığı, neden böyle kurulduğu, nasıl doğrula
 | **Sürümler** | Python (yerel web arayüzü + Excel raporları), Excel Power Query (makrosuz şablon), Excel VBA (bakım modunda) |
 | **Canlı demo** | https://butce.ysfdurak.com/demo/ (İngilizce: `?lang=en`) |
 | **Depo** | https://github.com/ysfdurak/butce-sapmasi-rapor-otomasyonu |
-| **Sürüm** | 5.11.0 yayında (23 Aralık 2026); makro kaynağı 5.11.4. Yayımlanmamış değişiklikler [SURUM_NOTLARI.md](SURUM_NOTLARI.md) başında |
+| **Sürüm** | 5.12.0 (24 Aralık 2026); makro 5.11.5. Değişiklikler: [SURUM_NOTLARI.md](SURUM_NOTLARI.md) |
 | **Boyut** | ~10.600 satır Python (testler ve araçlar hariç), ~7.400 satır VBA (15 modül), Türkçe ve İngilizce ikişer Power Query sorgusu, `python/tests` altında 29 test dosyası (24 Aralık 2026'da sayıldı) |
 | **Durum** | Sentetik veriyle üç sürüm doğrulandı; gerçek kurum verisiyle pilot yok |
 
@@ -340,6 +340,7 @@ Kısa kart: [MULAKAT.md](MULAKAT.md) (10 soru). Ek olarak:
 
 | Tarih | Değişiklik |
 |---|---|
+| 2026-12-24 | V5.12.0: yeni sürüm haberi, yönetici özeti, İngilizce düzeltmeleri; paketler yayımlandı |
 | 2026-12-24 | Yeni sürüm haberi: `python/guncelleme.py` + `web/guncelleme.js`. Neden sorarak: BT tablosu "dışarıya hiçbir şey gitmez" diyordu; sessizce ağa çıkmak o sözü bozardı. Neden tarayıcı değil Python okuyor: sayfanın güvenlik kuralı (`connect-src 'self'`) dış adresi kapalı tutuyor. Makroda yalnız bağlantı var: ağa çıkan makro güvenlik yazılımına takılabilir. Aralık `ARALIK_GUN` (7; kör testler bitince 1). |
 | 2026-12-24 | BUT-05: yüzde işareti dile göre tek yerden (`app.js › pct`), sığmayan üst düğmeler başlığın altına iner. |
 | 2026-12-24 | Boyut ve sürüm bugünkü koda göre; belirsiz tutar, üzerine yazma ve belge testi eklendi (5.6, 5.7). |
