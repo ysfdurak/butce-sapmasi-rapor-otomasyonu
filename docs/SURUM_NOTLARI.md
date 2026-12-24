@@ -4,6 +4,8 @@
 
 Gerçek Excel'de iki dilde yapılan denemenin (23 Aralık 2026) düzeltmeleri. Hesaplar değişmedi: Power Query şablonunda 81.951 sayı iki dilde birebir aynı, toplamlar beklenenle eşit.
 
+- **Komut satırı müdürlerin açıklamalarını silmiyor (Python):** Aynı komut aynı klasöre ikinci kez çalıştırılınca raporlar uyarısız yenileniyor, içine yazılmış açıklamalar gidiyordu. Artık durur ve nedenini söyler; bilerek üzerine yazmak için `--uzerine-yaz`. `--cikti` adına uzantı yazılmazsa `.xlsx` eklenir. Uygulama penceresi zaten her seferinde yeni klasör açar.
+- **"1,234" sessizce bin kat küçük okunmuyor (Python, makro 5.11.3):** Metin olarak yazılmış ve virgülden sonra üç hanesi olan tutar yine ondalık okunur, ama hangi hücrelerde olduğu ayrı bir uyarıyla yazılır. Ayar dosyası İngilizceyse binlik sayılır, uyarı çıkmaz. **Sınır:** Power Query şablonu bu uyarıyı henüz vermez.
 - **İngilizce kullanım baştan sona İngilizce (Python, Power Query, makro 5.11.2):** Rapor başlıkları İngilizceydi; ayar dosyası, örnek bölüm ve gider adları, makronun panel sayfaları ve şablonun bazı sayfaları Türkçe kalıyordu.
   - **Örnek set:** `python/ornek_en` ve `makro/ornek_en` (Settings, Control, Index, costs…); sayılar Türkçe örnekle aynıdır. Üretim: `python tools/ornek_en.py`.
   - **Ayar dosyası ve kaynaklar iki dilde okunur:** sayfa, sütun, kod ve kaynak başlıkları (Budget, Opex Total…). Var olan Türkçe dosyalar değişmeden çalışır. Bölüm ve gider adları veridir, çevrilmez.

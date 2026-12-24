@@ -153,7 +153,7 @@ Private Function ReadCost(ByVal ws As Worksheet, ByVal closing As String, ByVal 
     Dim indicatorNames As Object, indicatorRow As Long, indicator As Long, title As String, nameCol As Long
     Dim data As Variant, top As Long, lastRow As Long, leftCol As Long, rightCol As Long, message As Variant
     Set d = Dict(): Set names = Dict(): Set issues = Dict()
-    issues.Add "converted", New Collection: issues.Add "unreadable", New Collection: issues.Add "uncached", New Collection
+    issues.Add "converted", New Collection: issues.Add "unsure", New Collection: issues.Add "unreadable", New Collection: issues.Add "uncached", New Collection
     CostColumns ws, closing, actual, budget
     first = CLng(Opt("Maliyet", "ilk_gider_satiri")): cnt = ItemCount()
     indicatorRow = CLng(Opt("Maliyet", "islem_adedi_satiri")): nameCol = CLng(Opt("Maliyet", "gider_sutunu"))
@@ -230,10 +230,21 @@ Private Function SourceNum(ByVal ws As Worksheet, ByRef data As Variant, ByVal t
         If Trim$(CStr(v)) <> "" Then
             SourceNum = TextNumber(v)
             If IsNull(SourceNum) Then issues("unreadable").Add address Else issues("converted").Add address
+            If Not AyarIngilizce Then If UnsureComma(CStr(v)) Then issues("unsure").Add address
         End If
     ElseIf IsEmpty(v) Then
         If ws.Cells(r, c).HasFormula Then issues("uncached").Add address
     End If
+End Function
+
+' "1,234": Türkçede 1 tam 234 binde, Ýngilizcede bin iki yüz otuz dört; hangisi olduðu söylenemez. Python: butce.UNSURE_COMMA.
+Private Function UnsureComma(ByVal s As String) As Boolean
+    Dim re As Object
+    s = Replace(Replace(Replace(s, ChrW(160), ""), " ", ""), ChrW(8378), "")
+    Set re = CreateObject("VBScript.RegExp")
+    re.IgnoreCase = True
+    re.Pattern = "^[-+(]*[1-9][0-9]{0,2},[0-9]{3}\)?(TL)?$"
+    UnsureComma = re.Test(s)
 End Function
 
 Public Function SampleCells(ByVal cells As Collection) As String
@@ -249,6 +260,7 @@ Private Function IssueMessages(ByVal sheetName As String, ByVal issues As Object
     Dim result As Collection
     Set result = New Collection
     If issues("converted").Count > 0 Then result.Add "Metin olarak girilmiþ " & issues("converted").Count & " tutar sayýya çevrildi (" & sheetName & ": " & SampleCells(issues("converted")) & "). Kaynakta sayý biçimine çevirin."
+    If issues("unsure").Count > 0 Then result.Add "Virgülden sonra üç hanesi olan " & issues("unsure").Count & " metin tutar ondalýk okundu; virgül binlik ayýrýcýysa tutar bin kat küçük kalýr (" & sheetName & ": " & SampleCells(issues("unsure")) & "). Kaynakta sayý biçimine çevirin."
     If issues("unreadable").Count > 0 Then result.Add "Sayýya çevrilemeyen " & issues("unreadable").Count & " hücre boþ sayýldý (" & sheetName & ": " & SampleCells(issues("unreadable")) & ")."
     If issues("uncached").Count > 0 Then result.Add issues("uncached").Count & " formül hücresinin sonucu dosyada kayýtlý deðil (" & sheetName & ": " & SampleCells(issues("uncached")) & "). Dosyayý Excel'de açýp kaydedin; bu hücreler boþ okundu."
     Set IssueMessages = result
