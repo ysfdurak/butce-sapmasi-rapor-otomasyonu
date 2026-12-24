@@ -11,7 +11,7 @@ Public AyarIngilizce As Boolean   ' okunan ayar dosyası İngilizce mi (AyarKita
 Public SettingsPath As String, RootPath As String, OutputPath As String, RunPath As String
 ' Paket sürümü: Kurulum.vbs eski bir paketin daha yeni bir dosyanın üstüne sessizce kurulmasını önlemek için
 ' bunu karşılaştırır. makro/vba altında bir modül değişince artırın; CI (vba_araclari.py kontrol) unutulursa düşer.
-Public Const MAKRO_SURUM As String = "5.11.3"
+Public Const MAKRO_SURUM As String = "5.11.4"
 Public Const Sep As String = "|"
 Public Const MoneyFmt As String = "#,##0.00;-#,##0.00;0.00"
 Public Const PctFmt As String = "0.00%;-0.00%;0.00%"

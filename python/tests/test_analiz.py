@@ -190,6 +190,15 @@ class ReportOutputTests(unittest.TestCase):
             if "barChart" not in xml:
                 self.assertIn('showVal val="1"', xml)
 
+    def test_columns_start_from_zero(self):
+        """Excel yakın değerlerde ekseni sıfırdan başlatmaz; 358, 393'ün üçte biri gibi görünüyordu (24 Aralık 2026)."""
+        with zipfile.ZipFile(self.paths[0]) as z:
+            charts = [z.read(n).decode("utf-8") for n in z.namelist() if n.startswith("xl/charts/chart")]
+        columns = [x for x in charts if re.search(r'barDir val="col"', x)]
+        self.assertGreaterEqual(len(columns), 2)
+        for xml in columns:
+            self.assertRegex(xml, r'<(?:c:)?valAx>.*?<(?:c:)?scaling>.*?<(?:c:)?min val="0(?:\.0)?"')
+
     def test_pano_sheet_filters_with_formulas(self):
         book = load_workbook(self.paths[0])
         self.assertEqual(book.sheetnames[1], "Pano")

@@ -122,6 +122,7 @@ LABELS = {
     "Gider kalemi": "Cost line",
     "Sapma (%)": "Variance (%)",
     "Yok": "None",
+    "Önemlilik eşiğini aşan kalem yok": "No line is above the materiality threshold",
     "Bütçe yılı dışında": "Outside the budget year",
     "Filtreleri B{n}:B{n} hücrelerindeki açılır listelerden seçin; tablolar ve grafikler kendiliğinden güncellenir. "
     "Eksik aylık tutarlar {n} sayılır; kesin toplamlar Genel Özet sayfasındadır.":

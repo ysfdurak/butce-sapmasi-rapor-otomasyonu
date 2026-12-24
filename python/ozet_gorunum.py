@@ -191,12 +191,15 @@ def _series(chart, ref, color, label_color=INK):
     return series
 
 
-def monthly_chart(ws, title, count, second=True):
+def monthly_chart(ws, title, count, second=True, from_zero=True):
     """K:M: ay, gerçekleşen, karşılaştırma (milyon ya da tam TL)."""
     from openpyxl.chart import BarChart, Reference
 
     chart = BarChart()
-    chart.type, chart.gapWidth, chart.overlap = "col", 45, -4
+    # Tek ayda iki sütun bütün sayfayı kaplamasın
+    chart.type, chart.gapWidth, chart.overlap = "col", {1: 320, 2: 160}.get(count, 45), -4
+    # Excel yakın değerlerde ekseni sıfırdan başlatmaz: 358, 393'ün üçte biri gibi görünüyordu (24 Aralık 2026)
+    chart.y_axis.scaling.min = 0 if from_zero else None
     last = DATA + count
     _series(chart, Reference(ws, min_col=12, min_row=DATA, max_row=last), BLUE)
     if second:
@@ -262,6 +265,8 @@ def labelled(chart, width, height, colors=(BLUE, GREY), number_format=SHORT_MN, 
             if line:
                 series.dLbls.position = "t"
         if not line:
+            if part.type == "col":  # sütunun boyu tutarla orantılı kalsın
+                part.y_axis.scaling.min = 0
             part.gapWidth = 45
             part.overlap = -4 if len(part.series) > 1 else 0
     if chart.legend is not None:

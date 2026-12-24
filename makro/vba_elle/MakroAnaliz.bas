@@ -501,7 +501,7 @@ Public Function EtiketFmt(ByVal short As Boolean, Optional ByVal suffix As Strin
 End Function
 
 ' Ortak grafik görünümü: her çubukta etiket, deðer ekseni ve kýlavuz yok.
-Public Sub GrafikGorunumu(ByVal cht As Object, ByVal title As String, ByVal fmt As String, ByVal colors As Variant, ByVal labelSize As Long)
+Public Sub GrafikGorunumu(ByVal cht As Object, ByVal title As String, ByVal fmt As String, ByVal colors As Variant, ByVal labelSize As Long, Optional ByVal fromZero As Boolean = False)
     Dim i As Long, s As Object
     cht.PlotVisibleOnly = False
     cht.HasTitle = True: cht.ChartTitle.Text = title
@@ -521,6 +521,8 @@ Public Sub GrafikGorunumu(ByVal cht As Object, ByVal title As String, ByVal fmt 
         End If
     Next i
     cht.Axes(xlValue).HasMajorGridlines = False
+    ' Excel yakýn deðerlerde ekseni sýfýrdan baþlatmaz; sütunun boyu tutarla orantýlý kalsýn
+    If fromZero Then cht.Axes(xlValue).MinimumScale = 0
     cht.HasAxis(xlValue) = False
     With cht.Axes(xlCategory)
         .TickLabelPosition = xlLow: .MajorTickMark = xlNone
@@ -747,8 +749,8 @@ Public Sub WriteExecutive(ByVal wb As Workbook, ByVal scope As Object, ByVal gen
     Next m
     If pano.Count > 0 Then
         Set cht = OzetGrafik(ws, ws.Range("A10:H24"), xlColumnClustered, 11, Picked.Count, 2)
-        GrafikGorunumu cht, "Aylara göre gider" & IIf(scaleBy = 1, " (TL)", " (mn TL)"), EtiketFmt(False), Array(RGB(47, 93, 124), RGB(180, 194, 204)), 9
-        cht.ChartGroups(1).GapWidth = 45: cht.ChartGroups(1).Overlap = -4
+        GrafikGorunumu cht, "Aylara göre gider" & IIf(scaleBy = 1, " (TL)", " (mn TL)"), EtiketFmt(False), Array(RGB(47, 93, 124), RGB(180, 194, 204)), 9, True
+        cht.ChartGroups(1).GapWidth = IIf(Picked.Count = 1, 320, IIf(Picked.Count = 2, 160, 45)): cht.ChartGroups(1).Overlap = -4
         cht.Legend.Position = xlLegendPositionTop
     End If
     OzetFarkGrafigi ws, ws.Range("A26:D42"), 15, departments, 10, "Bütçe farký en büyük bölümler"
@@ -781,7 +783,7 @@ Public Sub WriteExecutive(ByVal wb As Workbook, ByVal scope As Object, ByVal gen
             End If
         Next row
         If shown = 0 Then
-            If budgetYear Then ws.Cells(r, 1).Value2 = "Yok" Else ws.Cells(r, 1).Value2 = "Bütçe yýlý dýþýnda"
+            If budgetYear Then ws.Cells(r, 1).Value2 = "Önemlilik eþiðini aþan kalem yok" Else ws.Cells(r, 1).Value2 = "Bütçe yýlý dýþýnda"
             r = r + 1
         End If
         r = r + 1
@@ -1015,7 +1017,7 @@ Public Sub WritePano(ByVal wb As Workbook, ByVal scope As Object)
     s.ChartType = xlLine
     s.Format.Line.ForeColor.RGB = RGB(154, 123, 47): s.Format.Line.Weight = 1.75
     cht.HasLegend = True: cht.Legend.Position = xlLegendPositionTop
-    GrafikGorunumu cht, "Aylýk gerçekleþen ve bütçe (mn TL)", EtiketFmt(True), Array(RGB(47, 93, 124), RGB(180, 194, 204)), 8
+    GrafikGorunumu cht, "Aylýk gerçekleþen ve bütçe (mn TL)", EtiketFmt(True), Array(RGB(47, 93, 124), RGB(180, 194, 204)), 8, True
     cht.ChartGroups(1).GapWidth = 45: cht.ChartGroups(1).Overlap = -4
     If budgetYear And groupEnd >= groupRow Then
         Set cht = ws.ChartObjects.Add(ws.Range("H21").Left, ws.Range("H21").Top, 520, 230).Chart

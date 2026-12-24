@@ -563,7 +563,8 @@ def add_executive_sheet(book, facts, rules, analysis, extra=None):
     _chart_data(sheet, 11, ("Ay", "Gerçekleşen", "Bütçe" if budget_year else "Geçen yıl"),
                 [(name, *(None if v is None else v / scale for v in values)) for name, *values in by_month])
     if pano:
-        g.monthly_chart(sheet, f"Aylara göre gider ({unit})", len(by_month))
+        g.monthly_chart(sheet, f"Aylara göre gider ({unit})", len(by_month),
+                        from_zero=all(v is None or v >= 0 for r in by_month for v in r[1:]))
     for column, rows, title, first, last in ((15, departments, "Bütçe farkı en büyük bölümler", "A", "D"),
                                                (19, groups, "Gider gruplarının bütçe farkı", "E", "H")):
         if rows:
@@ -583,7 +584,7 @@ def add_executive_sheet(book, facts, rules, analysis, extra=None):
         g.table_header(sheet, row + 1, columns, numeric=(5, 6, 7, 8))
         row += 2
         if not rows:
-            sheet.cell(row, 1, ("Yok" if has_data else no_data) if budget_year else "Bütçe yılı dışında")
+            sheet.cell(row, 1, ("Önemlilik eşiğini aşan kalem yok" if has_data else no_data) if budget_year else "Bütçe yılı dışında")
             row += 1
         for r in rows:
             for column, value in enumerate((r[0], r[1], r[2], r[3], r[5], r[6], r[7], r[8]), 1):

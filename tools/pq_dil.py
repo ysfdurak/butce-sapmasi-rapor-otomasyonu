@@ -265,6 +265,7 @@ LITERALS = {
     " kalem (≥ ": " lines (≥ ",
     " ay, aylık ≥ ": " months, monthly ≥ ",
     "Yok": "None",
+    "Önemlilik eşiğini aşan kalem yok": "No line is above the materiality threshold",
     "Direktörlük gider ağırlığı yalnız direktörlük raporunda hesaplanır.": "Directorate cost weight is calculated only in the directorate report.",
     "[Onay bekliyor]": "[Awaiting approval]",
     "[Onay bekliyor] ": "[Awaiting approval] ",
