@@ -340,6 +340,7 @@ Kısa kart: [MULAKAT.md](MULAKAT.md) (10 soru). Ek olarak:
 
 | Tarih | Değişiklik |
 |---|---|
+| 2026-12-24 | BUT-05: yüzde işareti dile göre tek yerden (`app.js › pct`), sığmayan üst düğmeler başlığın altına iner. |
 | 2026-12-24 | Boyut ve sürüm bugünkü koda göre; belirsiz tutar, üzerine yazma ve belge testi eklendi (5.6, 5.7). |
 | 2026-12-23 | V5.11.0: Tanımlar ekranı, örnek veri TÜİK enflasyonuyla, grafik düzeltmeleri; paketler yayımlandı |
 | 2026-12-16 | V5.10.0: eksik veri ekranda ve raporda adıyla yazılır, açıklamalar kaybolmaz, demo yenilenince kayıtlar durur. |

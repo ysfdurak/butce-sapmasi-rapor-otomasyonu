@@ -28,7 +28,7 @@ function fileValue(kind, v, full = false) {
       useGrouping: Math.abs(x) >= 10000,
     });
   if (kind === "n") return number(v, 2);
-  if (kind === "p") return window.BUTCE_LANG === "en" ? number(v * 100, 2) + "%" : "%" + number(v * 100, 2);
+  if (kind === "p") return window.BUTCE_LANG === "en" ? number(v * 100, 2) + "%" : number(v * 100, 2).replace(/^([-−]?)/, "$1%");
   if (kind === "b") return v ? (window.BUTCE_LANG === "en" ? "TRUE" : "DOĞRU") : window.BUTCE_LANG === "en" ? "FALSE" : "YANLIŞ";
   if (kind === "d" || kind === "m") {
     const [y, m, d] = v.split("-").map(Number);
