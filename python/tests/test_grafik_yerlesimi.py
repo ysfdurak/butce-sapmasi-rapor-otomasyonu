@@ -57,6 +57,18 @@ class GrafikYerlesimiTests(unittest.TestCase):
                                 continue  # tutar etikette yazıyor; değer ekseni bilerek kapalı
                             self.assertRegex(eksen, r'<(?:c:)?delete val="0"', f"{sablon} {ad}")
 
+    def test_esik_metni_kesilmez(self):
+        """Yanındaki hücre formüllüyse (boş görünse de) Excel taşan metni keser (24 Aralık 2026 Windows denemesi)."""
+        from openpyxl import load_workbook
+
+        for sablon, metin in (("Butce_Rapor_Sablonu.xlsx", "Önemlilik eşiğini aşan kalem yok"),
+                              ("Butce_Rapor_Sablonu_EN.xlsx", "No line is above the materiality threshold")):
+            ws = load_workbook(ROOT / "powerquery" / sablon).worksheets[1]
+            yerler = [c for row in ws.iter_rows(max_col=8) for c in row if metin in str(c.value)]
+            self.assertEqual(len(yerler), 1, sablon)
+            c = yerler[0]
+            self.assertIsNone(ws.cell(c.row, c.column + 1).value, f"{sablon} {c.coordinate}: sağındaki hücre dolu")
+
     def test_ingilizce_sablonda_turkce_kalmadi(self):
         """Sorgunun adıyla okuduğu yerler dışında (docs/POWER_QUERY.md) İngilizce şablonda Türkçe harfli metin kalmaz."""
         from openpyxl import load_workbook

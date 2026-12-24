@@ -206,6 +206,8 @@ class ReportOutputTests(unittest.TestCase):
         self.assertEqual(len(data), 3120)  # 12 bölüm × 26 kalem × 10 ay; MakroTest aynı sayıyı bekler
         self.assertAlmostEqual(sum(r[7] for r in data), 3449383390.31, places=2)
         pano = book["Pano"]
+        donmus = int(pano.freeze_panes[1:]) - 1  # grafik bölmenin üstünde başlarsa çizgi ortasından geçer (24 Aralık 2026)
+        self.assertTrue(pano._charts and all(c.anchor._from.row >= donmus for c in pano._charts))
         self.assertEqual([pano.cell(r, 2).value for r in (4, 5, 6)], ["Tümü"] * 3)
         # 16 Aralık 2026: düz SUMIFS eksik ayı 0 sayıp kısmi toplam gösteriyordu; artık boş hücre varsa sonuç boş.
         self.assertIn("SUMIFS('_Pano Veri'!$H$2:$H$3121", pano["E4"].value)

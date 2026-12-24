@@ -8,7 +8,7 @@ from urllib.parse import urlsplit, parse_qs, quote
 from pathlib import Path
 from decimal import Decimal
 from concurrent.futures import ThreadPoolExecutor
-import argparse, json, secrets, threading, sqlite3, traceback, subprocess, sys, os, webbrowser, time
+import argparse, gzip, json, secrets, threading, sqlite3, traceback, subprocess, sys, os, webbrowser, time
 from datetime import datetime
 from model import Dataset
 from notes import Notes
@@ -450,8 +450,15 @@ class Handler(BaseHTTPRequestHandler):
             body = json.dumps(body, ensure_ascii=False, default=serial, allow_nan=False).encode()
         if isinstance(body, str):
             body = body.encode("utf-8")
+        # Metin yanıtları sıkıştırılır: İngilizce açılış ~75 KB sözlük yüzünden ekran testinin 2500 ms sınırında gidip
+        # geliyordu (24 Aralık 2026). Excel dosyaları zaten sıkışık, dokunulmaz.
+        sikis = len(body) > 2048 and kind.startswith(("text/", "application/json")) and "gzip" in self.headers.get("Accept-Encoding", "")
+        if sikis:
+            body = gzip.compress(body, 5)
         self.send_response(code)
         self.send_header("Content-Type", kind)
+        if sikis:
+            self.send_header("Content-Encoding", "gzip")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
