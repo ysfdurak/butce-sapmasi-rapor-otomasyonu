@@ -106,6 +106,7 @@ jobs:
           json.dump(a, open(os.environ['RUNNER_TEMP'] + '/ekran.json', 'w', encoding='utf-8'))
           PY
           python3 python/tests/ekran/ekran_testleri.py --adres http://127.0.0.1:8084/ --ayar "$RUNNER_TEMP/ekran.json"
+          python3 python/tests/ekran/zaman_matrisi.py --adres http://127.0.0.1:8084/ --ayar "$RUNNER_TEMP/ekran.json"   # zaman matrisi: 38 an (ay/yıl sonu, gece yarısı, vardiya, boş dönem), aynı sunucu
       - if: failure()
         run: tail -n 40 ekran.log || true
 
