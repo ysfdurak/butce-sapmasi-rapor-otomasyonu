@@ -125,6 +125,7 @@ Public Sub SentetikTest()
     Expect "Parantezli eksi", TextNumber("(-1.234,56)"), CDec(-1234.56)
     Expect "Sonda eksi", TextNumber("1.234,56-"), CDec(-1234.56)
     Expect "Tipografik eksi", TextNumber(ChrW(8722) & "1.234,56 TL"), CDec(-1234.56)
+    Expect "Tek tire boþtur", LoneDash(" - TL"), True
     Expect "Aralýk tutar deðil", TextNumber("10-20"), Null
     Expect "Dosya adý Þubat", FilenamePeriod("2026 Þubat - bölüm x.xlsx"), "2026-02"
     Expect "Dosya adý ters", FilenamePeriod("Ekim 2026 - Dosya 1.xlsx"), "2026-10"

@@ -102,6 +102,15 @@ Public Function SignedText(ByRef s As String, ByRef negative As Boolean) As Bool
     SignedText = True
 End Function
 
+' Boþ yerine tek baþýna yazýlan tire ("-", muhasebe biçimi): boþ hücre sayýlýr, uyarý yazýlmaz. Python: butce.lone_dash.
+Public Function LoneDash(ByVal s As String) As Boolean
+    s = WithoutTL(Replace(Replace(s, ChrW(160), " "), ChrW(8378), ""))
+    If Len(s) <> 1 Then Exit Function
+    Select Case AscW(s) And 65535
+        Case 45, 8208 To 8213, 8722: LoneDash = True
+    End Select
+End Function
+
 Private Function WithoutTL(ByVal s As String) As String
     s = Trim$(s)
     If UCase$(Right$(s, 2)) = "TL" Then s = Trim$(Left$(s, Len(s) - 2))

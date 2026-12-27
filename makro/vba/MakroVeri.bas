@@ -227,7 +227,7 @@ Private Function SourceNum(ByVal ws As Worksheet, ByRef data As Variant, ByVal t
     If Not IsNull(SourceNum) Then Exit Function
     address = Replace(ws.Cells(r, c).Address(False, False), "$", "")
     If VarType(v) = vbString Then
-        If Trim$(CStr(v)) <> "" Then
+        If Trim$(CStr(v)) <> "" And Not LoneDash(CStr(v)) Then
             SourceNum = TextNumber(v)
             If IsNull(SourceNum) Then issues("unreadable").Add address Else issues("converted").Add address
             If Not AyarIngilizce And Not IsNull(SourceNum) Then If UnsureComma(CStr(v)) Then issues("unsure").Add address

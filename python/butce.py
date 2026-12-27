@@ -90,6 +90,14 @@ def signed_text(value):
     return text.replace(" ", ""), paren or lead or trail
 
 
+# Boş yerine tek başına yazılan tire ("-", "₺ -", muhasebe biçimi): boş hücre sayılır, uyarı yazılmaz. VBA: MakroOrtak.LoneDash.
+def lone_dash(value):
+    text = value.replace("\u00a0", " ").replace("₺", "").strip()
+    if text.upper().endswith("TL"):
+        text = text[:-2].strip()
+    return len(text) == 1 and text in "-\u2010\u2011\u2012\u2013\u2014\u2015\u2212"
+
+
 def text_number(value, english=False):
     """Metin olarak girilmiş tutarı çevirir: '1.234,56', '1234,56', '(1.234)', '1.234-', '1234.56'. Değilse None.
 
@@ -132,7 +140,7 @@ class SourceIssues:
         if amount is not None:
             return amount
         address = f"{get_column_letter(col)}{row}"
-        if isinstance(raw, str) and raw.strip():
+        if isinstance(raw, str) and raw.strip() and not lone_dash(raw):
             amount = text_number(raw, self.english)
             (self.converted if amount is not None else self.unreadable).append(address)
             if not self.english and amount is not None and UNSURE_COMMA.fullmatch(signed_text(raw)[0]):

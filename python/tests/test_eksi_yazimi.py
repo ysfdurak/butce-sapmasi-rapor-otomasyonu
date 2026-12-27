@@ -11,6 +11,7 @@ from pathlib import Path
 BASE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE))
 import butce  # noqa: E402
+from openpyxl import Workbook  # noqa: E402
 
 YAZIM = json.loads((Path(__file__).parent / "eksi-yazimlari.json").read_text(encoding="utf-8"))
 IADE = json.loads((Path(__file__).parent / "iade-raporu.json").read_text(encoding="utf-8"))
@@ -30,6 +31,16 @@ class MinusSpellings(unittest.TestCase):
     def test_english_spelling(self):
         for text in ("1,250.50-", "(-1,250.50)", "\u22121,250.50", "(1,250.50)"):
             self.assertEqual(butce.text_number(text, True), D("-1250.50"), text)
+
+    def test_lone_dash_is_an_empty_cell_without_warning(self):
+        sheet = Workbook().active
+        for text in YAZIM["bos"]:
+            sheet["A1"], issues = text, butce.SourceIssues()
+            self.assertIsNone(issues.value(sheet, 1, 1), text)
+            self.assertEqual(issues.warnings("S"), [], text)
+        sheet["A1"], issues = "10-20", butce.SourceIssues()
+        issues.value(sheet, 1, 1)
+        self.assertEqual(len(issues.warnings("S")), 1)
 
     def test_refund_report_matches_pandas(self):
         amounts = [butce.text_number(row[2]) for row in IADE["satirlar"]]

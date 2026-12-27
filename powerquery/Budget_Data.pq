@@ -59,34 +59,44 @@ let
     KatiToplam = (vs as list) => if List.IsEmpty(vs) or List.Contains(vs, null) then null else List.Sum(vs),
     Sayi = (v) => if v <> null and Value.Is(v, type number) then v else null,
     MetinSayi = (v as text) => if AyarIngilizce then MetinSayiIng(v) else MetinSayiTr(v),
-    MetinSayiIng = (v as text) =>
+    TLsiz = (s as text) => let t = Text.Trim(s) in if Text.EndsWith(Text.Upper(t), "TL") then Text.Trim(Text.Start(t, Text.Length(t) - 2)) else t,
+    EksiMi = (c as text, komsu as text) => List.Contains({45, 8208, 8209, 8722, 65123, 65293}, Character.ToNumber(c))
+        or (List.Contains({8210, 8211}, Character.ToNumber(c)) and komsu <> " "),
+    TekTire = (v as text) => let t = TLsiz(Text.Remove(Text.Replace(v, "#(00A0)", " "), {"₺"}))
+        in Text.Length(t) = 1 and List.Contains({45, 8208, 8209, 8210, 8211, 8212, 8213, 8722}, Character.ToNumber(t)),
+    IsaretliMetin = (v as text) =>
         let
-            t0 = Text.Remove(Text.Trim(v), {" ", "#(00A0)", "₺"}),
-            t1 = if Text.EndsWith(Text.Upper(t0), "TL") then Text.Start(t0, Text.Length(t0) - 2) else t0,
-            negatif = Text.Length(t1) > 2 and Text.StartsWith(t1, "(") and Text.EndsWith(t1, ")"),
-            t = if negatif then Text.Middle(t1, 1, Text.Length(t1) - 2) else t1,
-            isaretsiz = if Text.StartsWith(t, "-") or Text.StartsWith(t, "+") then Text.Middle(t, 1) else t,
-            tam = Text.Split(Text.BeforeDelimiter(isaretsiz, "."), ","),
-            gecerli = isaretsiz <> "" and Text.Select(isaretsiz, {"0" .. "9", ".", ","}) = isaretsiz
-                and List.Count(Text.Split(isaretsiz, ".")) <= 2 and not Text.Contains(Text.AfterDelimiter(isaretsiz, "."), ",")
-                and List.AllTrue(List.Transform(List.Skip(tam), each Text.Length(_) = 3)),
-            n = if gecerli then (try Number.FromText(Text.Remove(t, ","), "en-US") otherwise null) else null
+            a = TLsiz(Text.Remove(Text.Replace(v, "#(00A0)", " "), {"₺"})),
+            parantez = Text.Length(a) > 2 and Text.StartsWith(a, "(") and Text.EndsWith(a, ")"),
+            b = if parantez then TLsiz(Text.Middle(a, 1, Text.Length(a) - 2)) else a,
+            basta = Text.Length(b) > 1 and EksiMi(Text.At(b, 0), Text.At(b, 1)),
+            c = if basta then Text.Trim(Text.Middle(b, 1)) else b,
+            sonda = Text.Length(c) > 1 and EksiMi(Text.At(c, Text.Length(c) - 1), Text.At(c, Text.Length(c) - 2)),
+            d = if sonda then TLsiz(Text.Start(c, Text.Length(c) - 1)) else c,
+            gecersiz = (sonda and (basta or parantez)) or ((basta or sonda) and (Text.StartsWith(d, "-") or Text.StartsWith(d, "+")))
         in
-            if n = null then null else if negatif then -n else n,
+            if gecersiz then null else [Metin = Text.Remove(d, " "), Eksi = parantez or basta or sonda],
+    RakamMi = (s as text) => s <> "" and Text.Select(s, {"0" .. "9"}) = s,
+    DuzYazim = (s as text, binlik as text, ondalik as text) =>
+        let
+            parca = Text.Split(s, ondalik),
+            grup = Text.Split(parca{0}, binlik),
+            uygun = List.Count(parca) <= 2 and (List.Count(parca) = 1 or RakamMi(parca{1})) and List.AllTrue(List.Transform(grup, RakamMi))
+                and (List.Count(grup) = 1 or (Text.Length(grup{0}) <= 3 and List.AllTrue(List.Transform(List.Skip(grup), each Text.Length(_) = 3))))
+        in
+            if uygun then Text.Combine(grup) & (if List.Count(parca) = 2 then "." & parca{1} else "") else null,
+    TutarSonucu = (m, duz) => if m = null or duz = null then null
+        else let n = Number.FromText(duz, "en-US") in if m[Eksi] then -n else n,
+    Artisiz = (s as text) => if Text.StartsWith(s, "+") then Text.Middle(s, 1) else s,
+    MetinSayiIng = (v as text) => let m = IsaretliMetin(v) in TutarSonucu(m, if m = null then null else DuzYazim(Artisiz(m[Metin]), ",", ".")),
     MetinSayiTr = (v as text) =>
         let
-            t0 = Text.Remove(Text.Trim(v), {" ", "#(00A0)", "₺"}),
-            t1 = if Text.EndsWith(Text.Upper(t0), "TL") then Text.Start(t0, Text.Length(t0) - 2) else t0,
-            negatif = Text.Length(t1) > 2 and Text.StartsWith(t1, "(") and Text.EndsWith(t1, ")"),
-            t = if negatif then Text.Middle(t1, 1, Text.Length(t1) - 2) else t1,
-            isaretsiz = if Text.StartsWith(t, "-") or Text.StartsWith(t, "+") then Text.Middle(t, 1) else t,
-            gecerli = isaretsiz <> "" and Text.Select(isaretsiz, {"0" .. "9", ".", ","}) = isaretsiz,
-            parca = Text.Split(isaretsiz, "."),
-            binlik = List.Count(parca) > 1 and List.AllTrue(List.Transform(List.Skip(parca), each Text.Length(Text.BeforeDelimiter(_, ",")) = 3)),
-            duz = if Text.Contains(t, ",") or binlik then Text.Replace(Text.Remove(t, "."), ",", ".") else t,
-            n = if gecerli then (try Number.FromText(duz, "en-US") otherwise null) else null
+            m = IsaretliMetin(v),
+            s = if m = null then "" else Artisiz(m[Metin]),
+            tr = DuzYazim(s, ".", ","),
+            duz = if tr <> null then tr else if Text.Contains(s, ",") then null else DuzYazim(s, ",", ".")
         in
-            if n = null then null else if negatif then -n else n,
+            TutarSonucu(m, duz),
     TarihDonemi = (v) =>
         if v = null then null
         else if Value.Is(v, type datetime) or Value.Is(v, type date) then Date.Year(v) * 100 + Date.Month(v)
@@ -329,7 +339,7 @@ let
                 in
                     if v = null then [V = null, D = 0]
                     else if Value.Is(v, type number) then [V = v, D = 0]
-                    else if Value.Is(v, type text) and Text.Trim(v) <> "" then
+                    else if Value.Is(v, type text) and Text.Trim(v) <> "" and not TekTire(v) then
                         (let n = MetinSayi(v) in [V = n, D = if n = null then 2 else 1, A = Harf(c) & Text.From(r)])
                     else [V = null, D = 0],
             okunan = List.Buffer(List.Transform(kontrol, (k) => [
