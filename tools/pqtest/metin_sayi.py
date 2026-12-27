@@ -13,6 +13,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "python"), str(Path(__file__).parent)]
+from bootstrap import dependencies  # noqa: E402
+
+dependencies()  # openpyxl paketteki wheels klasöründen
 import butce  # noqa: E402
 
 EKSI = ["", "-", "- ", "\u2212", "\u2212 ", "\u2013", "\u2013 ", "\u2010", "\u2011", "\ufe63", "\uff0d", "+", "--", "\u2014"]

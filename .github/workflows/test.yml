@@ -147,6 +147,17 @@ jobs:
         with:
           name: pq-aciklama-ornek
           path: python/ornek/pq_aciklama
+      - name: Metin tutarlar (eksi yazımları) Power Query ve Python'da aynı okunur
+        shell: pwsh
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          python tools/pqtest/metin_sayi.py uret "$env:RUNNER_TEMP\metin.pq"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          . ./tools/pqtest/ortak.ps1
+          PQTest-Hazirla
+          PQTest-Calistir (Get-Content -Raw -Encoding UTF8 "$env:RUNNER_TEMP\metin.pq") "MetinSayi" "$env:RUNNER_TEMP\metin.json"
+          python tools/pqtest/metin_sayi.py karsilastir "$env:RUNNER_TEMP\metin.json"
       - name: Sorguyu çalıştır, Python benzetimiyle karşılaştır
         shell: pwsh
         env:
@@ -184,16 +195,6 @@ jobs:
             python tools/pqtest/karsilastir.py @p
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
-      - name: Metin tutarlar (eksi yazımları) Power Query ve Python'da aynı okunur
-        shell: pwsh
-        env:
-          PYTHONIOENCODING: utf-8
-        run: |
-          python tools/pqtest/metin_sayi.py uret "$env:RUNNER_TEMP\metin.pq"
-          . ./tools/pqtest/ortak.ps1
-          PQTest-Hazirla
-          PQTest-Calistir (Get-Content -Raw -Encoding UTF8 "$env:RUNNER_TEMP\metin.pq") "MetinSayi" "$env:RUNNER_TEMP\metin.json"
-          python tools/pqtest/metin_sayi.py karsilastir "$env:RUNNER_TEMP\metin.json"
       - name: Açıklama sorgusu (3 yenileme adımı), Python benzetimiyle karşılaştır
         shell: pwsh
         env:
