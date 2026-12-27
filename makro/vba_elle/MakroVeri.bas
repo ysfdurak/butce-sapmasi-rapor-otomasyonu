@@ -230,7 +230,7 @@ Private Function SourceNum(ByVal ws As Worksheet, ByRef data As Variant, ByVal t
         If Trim$(CStr(v)) <> "" Then
             SourceNum = TextNumber(v)
             If IsNull(SourceNum) Then issues("unreadable").Add address Else issues("converted").Add address
-            If Not AyarIngilizce Then If UnsureComma(CStr(v)) Then issues("unsure").Add address
+            If Not AyarIngilizce And Not IsNull(SourceNum) Then If UnsureComma(CStr(v)) Then issues("unsure").Add address
         End If
     ElseIf IsEmpty(v) Then
         If ws.Cells(r, c).HasFormula Then issues("uncached").Add address
@@ -239,11 +239,10 @@ End Function
 
 ' "1,234": Türkçede 1 tam 234 binde, Ýngilizcede bin iki yüz otuz dört; hangisi olduðu söylenemez. Python: butce.UNSURE_COMMA.
 Private Function UnsureComma(ByVal s As String) As Boolean
-    Dim re As Object
-    s = Replace(Replace(Replace(s, ChrW(160), ""), " ", ""), ChrW(8378), "")
+    Dim re As Object, negative As Boolean
+    If Not SignedText(s, negative) Then Exit Function
     Set re = CreateObject("VBScript.RegExp")
-    re.IgnoreCase = True
-    re.Pattern = "^[-+(]*[1-9][0-9]{0,2},[0-9]{3}\)?(TL)?$"
+    re.Pattern = "^[-+]?[1-9][0-9]{0,2},[0-9]{3}$"
     UnsureComma = re.Test(s)
 End Function
 
