@@ -99,7 +99,7 @@ Konumlu düzen ayarları (`tarih_baslangici`, `ciro_baslangici`, `baslik_satiri`
 
 ## Kaynak sağlamlığı
 
-- **Metin tutarlar:** `1.234,56`, `1234,56`, `(1.234)`, `1234.56`, `7 500 TL` sayıya çevrilir; nokta + üçlü basamak grubu Türkçe binlik ayırıcı sayılır (`1.234` = 1234). Çevrilen ve çevrilemeyen hücreler hücre adresiyle uyarılır; çevrilemeyen hücre boş sayılır ve ilgili toplam boş kalır.
+- **Metin tutarlar:** `1.234,56`, `1234,56`, `(1.234)`, `(-1.234)`, `1.234-`, `−1.234` (tipografik eksi), `1234.56`, `7 500 TL` sayıya çevrilir; nokta + üçlü basamak grubu Türkçe binlik ayırıcı sayılır (`1.234` = 1234). Çevrilen ve çevrilemeyen hücreler hücre adresiyle uyarılır; çevrilemeyen hücre boş sayılır ve ilgili toplam boş kalır.
 - **Formül sonuçları:** Kaynak dosya Excel dışında kaydedildiyse formül sonucu dosyada bulunmayabilir. Bu hücreler adresleriyle uyarılır; dosyayı Excel'de açıp kaydedin.
 - **Düzen kayması:** Tarih başlığı veya Bütçe etiketi ayardaki hücrede bulunamazsa yakın satır/sütunlarda aranır ve yeni hücre önerilir (ör. `BF59 yerine BF61`). Ayar kendiliğinden değiştirilmez; Tablo düzeni ekranından onaylanır.
 - **Yıl dönümü revizyonu:** Ocak kapanışında önceki yılın Aralık dosyası okunur ve geçen yılın 12 ayının gerçekleşenlerinde sonradan yapılan değişiklikler revizyon tablosuna girer. Diğer aylarda ardışık iki kapanış karşılaştırılır (gerçekleşen: önceki aylar; bütçe: 12 ay).

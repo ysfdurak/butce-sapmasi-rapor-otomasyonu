@@ -59,23 +59,57 @@ TR_NUMBER = re.compile(r"[-+]?\d{1,3}(?:\.\d{3})+(?:,\d+)?|[-+]?\d+(?:,\d+)?")
 EN_NUMBER = re.compile(r"[-+]?\d{1,3}(?:,\d{3})+(?:\.\d+)?|[-+]?\d+(?:\.\d+)?")
 DOT_DECIMAL = re.compile(r"[-+]?\d+\.\d+")
 # "1,234": Türkçede 1 tam 234 binde, İngilizcede bin iki yüz otuz dört. VBA: MakroVeri.SourceNum.
-UNSURE_COMMA = re.compile(r"[-+(]*[1-9]\d{0,2},\d{3}\)?(?:TL)?", re.IGNORECASE)
+UNSURE_COMMA = re.compile(r"[-+]?[1-9]\d{0,2},\d{3}")
+
+
+# Eksi yazımları: tire, U+2010, U+2011, U+2212, U+FE63, U+FF0D; U+2012 ve U+2013 yalnız sayıya bitişikse. VBA: MakroOrtak.MinusAt.
+MINUS, DASH = "-\u2010\u2011\u2212\ufe63\uff0d", "\u2012\u2013"
+
+
+def signed_text(value):
+    """Tutar metnini işaretsiz yazıma ayırır: '-250', '\u2212250', '250-', '(250)', '(-250)', '250 TL-' → ('250', True).
+
+    Parantez içinde sondaki eksi, çift eksi ve '-250-' tutar değildir: None. VBA: MakroOrtak.SignedText.
+    """
+    def bare(text):
+        text = text.strip()
+        return text[:-2].strip() if text.upper().endswith("TL") else text
+
+    text = bare(value.replace("\u00a0", " ").replace("₺", ""))
+    paren = len(text) > 2 and text[0] == "(" and text[-1] == ")"
+    if paren:
+        text = bare(text[1:-1])
+    lead = len(text) > 1 and (text[0] in MINUS or (text[0] in DASH and text[1] != " "))
+    if lead:
+        text = text[1:].strip()
+    trail = len(text) > 1 and (text[-1] in MINUS or (text[-1] in DASH and text[-2] != " "))
+    if trail:
+        text = bare(text[:-1])
+    if (trail and (lead or paren)) or ((lead or trail) and text[:1] in ("-", "+")):
+        return None
+    return text.replace(" ", ""), paren or lead or trail
+
+
+# Boş yerine tek başına yazılan tire ("-", "₺ -", muhasebe biçimi): boş hücre sayılır, uyarı yazılmaz. VBA: MakroOrtak.LoneDash.
+def lone_dash(value):
+    text = value.replace("\u00a0", " ").replace("₺", "").strip()
+    if text.upper().endswith("TL"):
+        text = text[:-2].strip()
+    return len(text) == 1 and text in "-\u2010\u2011\u2012\u2013\u2014\u2015\u2212"
 
 
 def text_number(value, english=False):
-    """Metin olarak girilmiş tutarı çevirir: '1.234,56', '1234,56', '(1.234)', '1234.56'. Değilse None.
+    """Metin olarak girilmiş tutarı çevirir: '1.234,56', '1234,56', '(1.234)', '1.234-', '1234.56'. Değilse None.
 
     Nokta + üçlü basamak grubu Türkçe binlik ayırıcı sayılır ('1.234' = 1234). VBA: MakroOrtak.TextNumber.
     Ayar dosyası İngilizceyse kaynak da İngilizce yazımla okunur: '1,234.56', '1,234' = 1234.
     """
     if not isinstance(value, str):
         return None
-    text = value.strip().replace(" ", "").replace(" ", "").replace("₺", "")
-    if text.upper().endswith("TL"):
-        text = text[:-2]
-    negative = len(text) > 2 and text.startswith("(") and text.endswith(")")
-    if negative:
-        text = text[1:-1]
+    signed = signed_text(value)
+    if signed is None:
+        return None
+    text, negative = signed
     if english:
         if not EN_NUMBER.fullmatch(text):
             return None
@@ -85,7 +119,7 @@ def text_number(value, english=False):
     elif not DOT_DECIMAL.fullmatch(text):
         return None
     amount = Decimal(text)
-    return -amount if negative else amount
+    return -abs(amount) if negative else amount
 
 
 def sample_cells(cells):
@@ -106,10 +140,10 @@ class SourceIssues:
         if amount is not None:
             return amount
         address = f"{get_column_letter(col)}{row}"
-        if isinstance(raw, str) and raw.strip():
+        if isinstance(raw, str) and raw.strip() and not lone_dash(raw):
             amount = text_number(raw, self.english)
             (self.converted if amount is not None else self.unreadable).append(address)
-            if not self.english and UNSURE_COMMA.fullmatch(re.sub(r"[\s\u00a0₺]", "", raw)):
+            if not self.english and amount is not None and UNSURE_COMMA.fullmatch(signed_text(raw)[0]):
                 self.unsure.append(address)
             return amount
         if raw is None:

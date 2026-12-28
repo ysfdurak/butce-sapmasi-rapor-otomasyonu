@@ -11,7 +11,7 @@ Public AyarIngilizce As Boolean   ' okunan ayar dosyası İngilizce mi (AyarKita
 Public SettingsPath As String, RootPath As String, OutputPath As String, RunPath As String
 ' Paket sürümü: Kurulum.vbs eski bir paketin daha yeni bir dosyanın üstüne sessizce kurulmasını önlemek için
 ' bunu karşılaştırır. makro/vba altında bir modül değişince artırın; CI (vba_araclari.py kontrol) unutulursa düşer.
-Public Const MAKRO_SURUM As String = "5.11.6"
+Public Const MAKRO_SURUM As String = "5.11.7"
 Public Const Sep As String = "|"
 Public Const MoneyFmt As String = "#,##0.00;-#,##0.00;0.00"
 Public Const PctFmt As String = "0.00%;-0.00%;0.00%"
@@ -52,16 +52,14 @@ Public Function Num(ByVal v As Variant) As Variant
     If IsNumeric(v) Then Num = CDec(v)
 End Function
 
-' Metin olarak girilmiş tutar: "1.234,56", "1234,56", "(1.234)", "1234.56". Değilse Null.
+' Metin olarak girilmiş tutar: "1.234,56", "1234,56", "(1.234)", "1.234-", "1234.56". Değilse Null.
 ' Nokta + üçlü basamak grubu Türkçe binlik ayırıcıdır ("1.234" = 1234). Python: butce.text_number.
 Public Function TextNumber(ByVal v As Variant) As Variant
     Dim s As String, negative As Boolean, re As Object, intPart As String, fracPart As String, parts As Variant
     TextNumber = Null
     If VarType(v) <> vbString Then Exit Function
-    s = Trim$(CStr(v))
-    s = Replace(s, ChrW(160), ""): s = Replace(s, " ", ""): s = Replace(s, ChrW(8378), "")
-    If UCase$(Right$(s, 2)) = "TL" Then s = Left$(s, Len(s) - 2)
-    If Len(s) > 2 And Left$(s, 1) = "(" And Right$(s, 1) = ")" Then negative = True: s = Mid$(s, 2, Len(s) - 2)
+    s = CStr(v)
+    If Not SignedText(s, negative) Then Exit Function
     Set re = CreateObject("VBScript.RegExp")
     If AyarIngilizce Then  ' İngilizce ayar dosyasında kaynak da İngilizce yazımla okunur: "1,234.56", "1,234" = 1234
         re.Pattern = "^[-+]?([0-9]{1,3}(,[0-9]{3})+|[0-9]+)(\.[0-9]+)?$"
@@ -83,7 +81,48 @@ Public Function TextNumber(ByVal v As Variant) As Variant
     If intPart <> "" And intPart <> "-" And intPart <> "+" Then TextNumber = CDec(Abs(CDec(Val(Replace(intPart, "+", "")))))
     If fracPart <> "" Then TextNumber = TextNumber + CDec(Val(fracPart)) / CDec(10 ^ Len(fracPart))
     If Left$(intPart, 1) = "-" Then TextNumber = -TextNumber
-    If negative Then TextNumber = -TextNumber
+    If negative Then TextNumber = -Abs(TextNumber)
+End Function
+
+' Tutar metnini işaretsiz yazıma ayırır: "-250", U+2212 eksisi, "250-", "(250)", "(-250)", "250 TL-" için s = "250", negative = True.
+' Parantez içinde sondaki eksi, çift eksi ve "-250-" tutar değildir: False. Python: butce.signed_text.
+Public Function SignedText(ByRef s As String, ByRef negative As Boolean) As Boolean
+    Dim paren As Boolean, lead As Boolean, trail As Boolean
+    s = WithoutTL(Replace(Replace(s, ChrW(160), " "), ChrW(8378), ""))
+    paren = Len(s) > 2 And Left$(s, 1) = "(" And Right$(s, 1) = ")"
+    If paren Then s = WithoutTL(Mid$(s, 2, Len(s) - 2))
+    If Len(s) > 1 Then lead = MinusAt(Left$(s, 1), Mid$(s, 2, 1))
+    If lead Then s = Trim$(Mid$(s, 2))
+    If Len(s) > 1 Then trail = MinusAt(Right$(s, 1), Mid$(s, Len(s) - 1, 1))
+    If trail Then s = WithoutTL(Left$(s, Len(s) - 1))
+    If trail And (lead Or paren) Then Exit Function
+    If (lead Or trail) And (Left$(s, 1) = "-" Or Left$(s, 1) = "+") Then Exit Function
+    s = Replace(s, " ", "")
+    negative = paren Or lead Or trail
+    SignedText = True
+End Function
+
+' Boş yerine tek başına yazılan tire ("-", muhasebe biçimi): boş hücre sayılır, uyarı yazılmaz. Python: butce.lone_dash.
+Public Function LoneDash(ByVal s As String) As Boolean
+    s = WithoutTL(Replace(Replace(s, ChrW(160), " "), ChrW(8378), ""))
+    If Len(s) <> 1 Then Exit Function
+    Select Case AscW(s) And 65535
+        Case 45, 8208 To 8213, 8722: LoneDash = True
+    End Select
+End Function
+
+Private Function WithoutTL(ByVal s As String) As String
+    s = Trim$(s)
+    If UCase$(Right$(s, 2)) = "TL" Then s = Trim$(Left$(s, Len(s) - 2))
+    WithoutTL = s
+End Function
+
+' Eksi işareti mi; kısa çizgi (U+2012, U+2013) yalnız sayıya bitişikse. Python: butce.MINUS, butce.DASH.
+Private Function MinusAt(ByVal c As String, ByVal neighbour As String) As Boolean
+    Select Case AscW(c) And 65535
+        Case 45, 8208, 8209, 8722, 65123, 65293: MinusAt = True
+        Case 8210, 8211: MinusAt = (neighbour <> " ")
+    End Select
 End Function
 
 ' Gider kalemi sayısı: ayar yoksa dip toplam satırına kadar, o da yoksa 27. Python: butce.item_count.

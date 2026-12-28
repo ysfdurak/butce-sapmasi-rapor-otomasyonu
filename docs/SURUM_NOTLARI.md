@@ -1,5 +1,9 @@
 # Sürüm notları
 
+## V5.12.1 — 28 Aralık 2026 (metin yazılmış eksi tutarlar)
+
+- **Eksi tutar artıya çevrilmiyor (Python, Power Query, makro 5.11.7):** Kaynakta metin olarak duran `(1.000,50)`, `2.500,25-` ve tipografik eksili `−750,10 TL` artık eksi okunur. Önceki sürümde `(250)` gibi bir iade ya da düzeltme gidere eklenebiliyordu. Etkisi: kaynağında metin yazılmış eksi tutar olan raporlarda toplam değişir; sayı biçimindeki tutarlarda değişmez. Çevrilen hücreler eskisi gibi Kontrol ve Revizyon sayfasında yeriyle yazılır. **Koruma:** `python/tests/test_eksi_yazimi.py`, `tools/pqtest/metin_sayi.py`, makronun sentetik hesap testi. **Gerçek Excel denemesi:** sentetik test 198/198, beş rapor beklenen tutarlarla aynı.
+
 ## V5.12.0 — 24 Aralık 2026 (yeni sürüm haberi, okunur yönetici özeti, baştan sona İngilizce)
 
 - **Yeni sürüm haberi (Python, makro 5.11.6):** İndirilen paket yenisi çıkınca haber vermiyordu. Python sürümü açılışta bir kez sorar; izin verilirse haftada bir GitHub'dan yalnız sürüm numarasını okur ve ekranın üstünde ince bir şerit gösterir ("İndirme sayfasını aç", "Daha sonra", "Bu sürümü atla"). İzin yoksa ağa çıkmaz, internet yoksa sessiz kalır. Makrodaki **Yeni sürüm var mı?** yalnız indirme sayfasını açar; internete bağlanan makro kurumun güvenlik yazılımına takılabilir. Kurum `guncelleme.json` ile ikisini de kapatır. **Sınır:** Power Query şablonunda haber yok; makro düğmesi gerçek Excel'de henüz denenmedi. **Koruma:** `python/tests/test_guncelleme.py`.
