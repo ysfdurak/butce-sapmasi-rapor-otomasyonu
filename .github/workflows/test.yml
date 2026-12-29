@@ -64,7 +64,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Playwright
-        run: pip install playwright==1.63.0 && python -m playwright install --with-deps chromium
+        run: pip install playwright==1.63.0 && python -m playwright install chromium
       - name: Depodaki Pyodide dosyaları değişmemiş
         run: cd demo/pyodide/*/ && sha256sum -c SHA256SUMS
       - name: Yenileme, dil değişimi, eksik veri, klavye, telefon ve iş pencereleri
@@ -90,7 +90,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Playwright
-        run: pip install playwright==1.63.0 && python -m playwright install --with-deps chromium
+        run: pip install playwright==1.63.0 && python -m playwright install chromium
       - name: Düzen TR/EN, sayı eşitliği, sapma kartında yön sözcüğü
         env:
           PYTHONUNBUFFERED: '1'
