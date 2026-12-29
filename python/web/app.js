@@ -279,7 +279,8 @@ function schedule() {
 // Açılışta ilk ekran (Genel durum) hafif sonuçla çizilir: öncelik listesinin ilk 3 satırı ve toplamı, doğrulama yok
 // (sunucu: app.ilk_ekran_ozeti; ~110 KB yerine ~30 KB). Tam sonuç hemen arkadan iner (tamVeri); başka sayfa ya da doğrulama
 // penceresi açılırsa onu bekler. Telefonda yavaş ağda ilk panel ~3,1 sn sonra çiziliyordu (ortak ekran testi, 21 Aralık 2026).
-let tamVeri = null;
+let tamVeri = null,
+  acilisHatasi = false;
 async function refresh(ozet = false, hazir = null) {
   const seq = ++querySeq;
   document.body.classList.add("loading");
@@ -1176,6 +1177,8 @@ document.addEventListener("change", (e) => {
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("button");
   if (!b) return;
+  // Açılış verisi gelmeden basılan düğme ekrana "Cannot read properties of undefined" yazıyordu (hoyrat testi, 26 Aralık 2026)
+  if (!meta) return toast(acilisHatasi ? "Veriler okunamadı. Sayfayı yenileyin." : "Veriler hazırlanıyor; birkaç saniye sonra yeniden deneyin.");
   if (
     commentOpen &&
     commentDirty.size &&
@@ -1953,6 +1956,7 @@ async function init() {
     buildFilters();
     await refresh(true, hazir);
   } catch (e) {
+    acilisHatasi = true;
     $("#content").innerHTML = empty(e.message);
     toast(e.message);
   }

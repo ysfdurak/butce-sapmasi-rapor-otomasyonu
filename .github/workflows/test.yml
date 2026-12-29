@@ -18,6 +18,7 @@ jobs:
   vba:
     name: VBA kaynak denetimi
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -31,6 +32,7 @@ jobs:
   kurulum-vbs:
     name: Kurulum.vbs sürüm karşılaştırması (Windows cscript)
     runs-on: windows-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -44,6 +46,7 @@ jobs:
   demo:
     name: Tarayıcı demosu dosya listesi
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -83,7 +86,7 @@ jobs:
   ekran:
     name: Ortak ekran testi (python/tests/ekran/ekran.json)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -113,6 +116,7 @@ jobs:
   python:
     name: Python ${{ matrix.python }} / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -137,6 +141,7 @@ jobs:
   powerquery-motor:
     name: Power Query sorguları (gerçek M motoru, PQTest)
     runs-on: windows-latest
+    timeout-minutes: 20
     needs: powerquery-sablon
     steps:
       - uses: actions/checkout@v7
@@ -218,6 +223,7 @@ jobs:
   powerquery-sablon:
     name: Power Query şablonu (LibreOffice ile hesap)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7

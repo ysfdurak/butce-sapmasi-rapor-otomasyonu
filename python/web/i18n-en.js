@@ -419,6 +419,8 @@ window.BUTCE_EN = {
 "Bu dönem açıklaması": "This period's explanation",
 "Tutar değişti · yeniden açıklama gir": "Amount changed · enter the explanation again",
 "Açıklamalar yükleniyor": "Loading explanations",
+"Veriler hazırlanıyor; birkaç saniye sonra yeniden deneyin.": "The data is loading; try again in a few seconds.",
+"Veriler okunamadı. Sayfayı yenileyin.": "The data could not be read. Reload the page.",
 "Kaydedilmemiş taslaklar var. Kaydetmeden çıkılsın mı?": "There are unsaved drafts. Leave without saving?",
 "Önce taslakları kaydedin veya onaylayın.": "Save or approve the drafts first.",
 "Seçili satırlara uygulanacak metni yazın.": "Type the text to apply to the selected rows.",
