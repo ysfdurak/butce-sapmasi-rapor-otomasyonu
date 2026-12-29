@@ -1,5 +1,10 @@
 # Sürüm notları
 
+## Sıradaki sürüm
+
+- **Geçmişteki tarih okunuyor (makro 5.11.8):** Çalıştırma Geçmişi'nde başlangıç zamanı `46385,49` gibi sayı görünüyordu; artık `29.12.2026 11:40` yazar. Eşleştirme Kaydı'ndaki son onay da aynı. Güncelleme eski satırları da düzeltir. **Koruma:** `tools/test_vba_araclari.py`. **Sınır:** düzeltilmiş hâl gerçek Excel'de henüz açılmadı.
+- **`Kurulum.vbs` iletisi:** Kurulum Çalışma Merkezi sayfasında bitiyor, ileti ise Kontrol Paneli'ndeki düğmeyi söylüyordu; artık önce o sayfaya geçileceğini yazar.
+
 ## V5.12.1 — 28 Aralık 2026 (metin yazılmış eksi tutarlar)
 
 - **Eksi tutar artıya çevrilmiyor (Python, Power Query, makro 5.11.7):** Kaynakta metin olarak duran `(1.000,50)`, `2.500,25-` ve tipografik eksili `−750,10 TL` artık eksi okunur. Önceki sürümde `(250)` gibi bir iade ya da düzeltme gidere eklenebiliyordu. Etkisi: kaynağında metin yazılmış eksi tutar olan raporlarda toplam değişir; sayı biçimindeki tutarlarda değişmez. Çevrilen hücreler eskisi gibi Kontrol ve Revizyon sayfasında yeriyle yazılır. **Koruma:** `python/tests/test_eksi_yazimi.py`, `tools/pqtest/metin_sayi.py`, makronun sentetik hesap testi. **Gerçek Excel denemesi:** sentetik test 198/198, beş rapor beklenen tutarlarla aynı.

@@ -134,9 +134,9 @@ Else
     book.Save
     If mode = "upgrade" Then
         MsgBox "Guncellendi: Butce_Kontrol_Makro_V5.xlsm (" & removed & " eski modul degistirildi). Yedek: Kurulum_Yedekleri klasoru." & vbCrLf & _
-            "Once Sentetik hesap testi dugmesini calistirin.", 64, "Butce makro kurulumu"
+            "Kontrol Paneli sayfasina gecin, once Sentetik hesap testi dugmesini calistirin.", 64, "Butce makro kurulumu"
     Else
-        MsgBox "Hazir: Butce_Kontrol_Makro_V5.xlsm. Once Sentetik hesap testi dugmesini, sonra Kaynaklari onizle ve Rapor olustur adimlarini kullanin.", 64, "Butce makro kurulumu"
+        MsgBox "Hazir: Butce_Kontrol_Makro_V5.xlsm. Kontrol Paneli sayfasina gecin; once Sentetik hesap testi dugmesini, sonra Kaynaklari onizle ve Rapor olustur adimlarini kullanin.", 64, "Butce makro kurulumu"
     End If
 End If
 WScript.Quit 0
