@@ -289,6 +289,7 @@ async function refresh(ozet = false, hazir = null) {
   try {
     const result = hazir || (await api("query", ozet ? { ...state, ozet: true } : state));
     if (seq !== querySeq) return;
+    acilisHatasi = false;
     data = result;
     trendBounds = null;
     if (data.ozet) {
@@ -312,6 +313,7 @@ async function refresh(ozet = false, hazir = null) {
     if (!data.ozet) $("#status").textContent = "Güncel";
   } catch (e) {
     if (seq === querySeq) {
+      if (!data) acilisHatasi = true;
       toast(e.message);
       $("#status").textContent = "Hesaplanamadı";
     }
@@ -319,7 +321,15 @@ async function refresh(ozet = false, hazir = null) {
     if (seq === querySeq) document.body.classList.remove("loading");
   }
 }
+const veriYok = () => (acilisHatasi ? "Veriler okunamadı. Sayfayı yenileyin." : "Veriler hazırlanıyor; birkaç saniye sonra yeniden deneyin.");
 function render() {
+  if (!data) {
+    // İlk sorgu bitmeden sayfa değişti: menü ve başlık hemen değişir, içerik sorgu gelince çizilir
+    renderNav();
+    $("#pageTitle").textContent = pages.find((p) => p[0] === page)[1];
+    $("#content").innerHTML = `<p class="control-note">${veriYok()}</p>`;
+    return;
+  }
   if (data?.ozet && page !== "general") {
     // Hafif sonuçta yalnız Genel durum var: tam sonuç gelince bu sayfa çizilir
     $("#content").innerHTML = `<p class="control-note">Seçim hesaplanıyor…</p>`;
@@ -1020,6 +1030,7 @@ function mappingPreview(config) {
 }
 async function readSettingsPreview() {
   sourcePreview = await api("settings-preview", { settings: $("#settingPath").value });
+  if (!$("#mappingPreview")) return;   // yanıt gelene kadar pencere kapandı ya da başka pencere açıldı
   $("#settingPath").value = sourcePreview.settings;
   for (const key of ["costFolder", "controlFile", "indexFile"])
     $("#" + key).value = sourcePreview.locations[key];
@@ -1106,6 +1117,7 @@ async function pollJob(kind, args) {
   }
 }
 async function showAudit() {
+  if (!data) return toast(veriYok());
   if (data.ozet) {
     try {
       await tamVeri;
@@ -1178,7 +1190,7 @@ document.addEventListener("click", async (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   // Açılış verisi gelmeden basılan düğme ekrana "Cannot read properties of undefined" yazıyordu (hoyrat testi, 26 Aralık 2026)
-  if (!meta) return toast(acilisHatasi ? "Veriler okunamadı. Sayfayı yenileyin." : "Veriler hazırlanıyor; birkaç saniye sonra yeniden deneyin.");
+  if (!meta) return toast(veriYok());
   if (
     commentOpen &&
     commentDirty.size &&
@@ -1554,10 +1566,10 @@ document.addEventListener("click", async (e) => {
       $("#mergeManagers").value = result.value.join("\n");
     }
   } catch (err) {
-    toast(err.message);
+    toast(!data && err instanceof TypeError ? veriYok() : err.message);
     // Açık pencere sayfanın üst katmanındadır, alttaki ileti kutusu görünmeyebilir: hata pencerede de yazılır.
     if ($("#modal").open && b.closest("#modalBody")) {
-      $("#modalBody [role=alert]")?.remove();
+      $("#modalBody .notice[role=alert]")?.remove();
       $("#modalBody").insertAdjacentHTML("afterbegin", `<div class="notice" role="alert">${esc(err.message)}</div>`);
     }
   } finally {
@@ -1577,7 +1589,7 @@ document.addEventListener("input", (e) => {
     $("#commentSelectedCount").textContent =
       commentSelected.size + " satır seçili · Kaydedilmemiş düzenleme var";
   }
-  if (e.target.closest("#modalBody")) $("#modalBody [role=alert]")?.remove();
+  if (e.target.closest("#modalBody")) $("#modalBody .notice[role=alert]")?.remove();
   if (e.target.id === "commentSearch") {
     commentSearch = e.target.value;
     commentSelected.clear();

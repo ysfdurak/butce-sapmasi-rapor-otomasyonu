@@ -1,5 +1,11 @@
 # Sürüm notları
 
+## V5.12.2 — 30 Aralık 2026 (yeni şirket tanıtma ve açılış)
+
+- "Yeni şirket tanıt" penceresinde klasör adresi elle yazılınca "Dosyaları tara" ve "Örnek şirketle dene" düğmeleri çalışmıyordu; düzeldi. "Gözat" ile seçenler etkilenmiyordu.
+- Veriler gelmeden bir düğmeye basınca ekranda İngilizce teknik bir hata yazıyordu. Artık verilerin hazırlandığını ya da okunamadığını söyler.
+- Hesaplar, raporlar ve makro değişmedi.
+
 ## V5.12.1 — 28 Aralık 2026 (metin yazılmış eksi tutarlar)
 
 - **Eksi tutar artıya çevrilmiyor (Python, Power Query, makro 5.11.7):** Kaynakta metin olarak duran `(1.000,50)`, `2.500,25-` ve tipografik eksili `−750,10 TL` artık eksi okunur. Önceki sürümde `(250)` gibi bir iade ya da düzeltme gidere eklenebiliyordu. Etkisi: kaynağında metin yazılmış eksi tutar olan raporlarda toplam değişir; sayı biçimindeki tutarlarda değişmez. Çevrilen hücreler eskisi gibi Kontrol ve Revizyon sayfasında yeriyle yazılır. **Koruma:** `python/tests/test_eksi_yazimi.py`, `tools/pqtest/metin_sayi.py`, makronun sentetik hesap testi. **Gerçek Excel denemesi:** sentetik test 198/198, beş rapor beklenen tutarlarla aynı.
