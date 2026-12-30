@@ -18,6 +18,7 @@ jobs:
   vba:
     name: VBA kaynak denetimi
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -31,6 +32,7 @@ jobs:
   kurulum-vbs:
     name: Kurulum.vbs sürüm karşılaştırması (Windows cscript)
     runs-on: windows-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -44,6 +46,7 @@ jobs:
   demo:
     name: Tarayıcı demosu dosya listesi
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -64,7 +67,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Playwright
-        run: pip install playwright==1.63.0 && python -m playwright install --with-deps chromium
+        run: pip install playwright==1.63.0 && python -m playwright install chromium
       - name: Depodaki Pyodide dosyaları değişmemiş
         run: cd demo/pyodide/*/ && sha256sum -c SHA256SUMS
       - name: Yenileme, dil değişimi, eksik veri, klavye, telefon ve iş pencereleri
@@ -83,14 +86,14 @@ jobs:
   ekran:
     name: Ortak ekran testi (python/tests/ekran/ekran.json)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - name: Playwright
-        run: pip install playwright==1.63.0 && python -m playwright install --with-deps chromium
+        run: pip install playwright==1.63.0 && python -m playwright install chromium
       - name: Düzen TR/EN, sayı eşitliği, sapma kartında yön sözcüğü
         env:
           PYTHONUNBUFFERED: '1'
@@ -106,6 +109,7 @@ jobs:
           json.dump(a, open(os.environ['RUNNER_TEMP'] + '/ekran.json', 'w', encoding='utf-8'))
           PY
           python3 python/tests/ekran/ekran_testleri.py --adres http://127.0.0.1:8084/ --ayar "$RUNNER_TEMP/ekran.json"
+          python3 python/tests/ekran/acilis_ve_tanitma_testi.py "http://127.0.0.1:8084/$(python3 -c "import json, os; print(json.load(open(os.environ['RUNNER_TEMP'] + '/ekran.json'))['yol'])")"
           python3 python/tests/ekran/zaman_matrisi.py --adres http://127.0.0.1:8084/ --ayar "$RUNNER_TEMP/ekran.json"   # zaman matrisi: 38 an (ay/yıl sonu, gece yarısı, vardiya, boş dönem), aynı sunucu
       - if: failure()
         run: tail -n 40 ekran.log || true
@@ -113,6 +117,7 @@ jobs:
   python:
     name: Python ${{ matrix.python }} / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -137,6 +142,7 @@ jobs:
   powerquery-motor:
     name: Power Query sorguları (gerçek M motoru, PQTest)
     runs-on: windows-latest
+    timeout-minutes: 20
     needs: powerquery-sablon
     steps:
       - uses: actions/checkout@v7
@@ -218,6 +224,7 @@ jobs:
   powerquery-sablon:
     name: Power Query şablonu (LibreOffice ile hesap)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
