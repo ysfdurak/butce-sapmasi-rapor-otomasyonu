@@ -151,6 +151,7 @@ Public Sub SentetikTest()
     Next i
     Expect "Metin tutar 1.234,56", TextNumber("1.234,56"), CDec(1234.56)
     Expect "Metin tutar 1.234", TextNumber("1.234"), CDec(1234)
+    Expect "Metin tutar 0.500", TextNumber("0.500"), CDec(0.5)
     Expect "Metin tutar 12.5", TextNumber("12.5"), CDec(12.5)
     Expect "Metin tutar (1.500,25)", TextNumber("(1.500,25)"), CDec(-1500.25)
     Expect "Metin tutar -2.000.000", TextNumber("-2.000.000"), CDec(-2000000)
