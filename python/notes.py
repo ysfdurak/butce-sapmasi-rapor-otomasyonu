@@ -91,6 +91,21 @@ class Notes:
             for other, count in sorted(counts.items(), key=lambda item: -item[1])
         ]
 
+    def unchanged(self, data, months, row):
+        """Pencere açılırken görünen açıklama (expected) hâlâ kayıttaki mi? Değilse kaydedilmez: öteki sekmenin metni sessizce silinirdi.
+
+        expected göndermeyen eski sayfa eskisi gibi kaydeder.
+        """
+        if not isinstance(row.get("expected"), str):
+            return
+        duz = lambda text: "\n".join(str(text or "").splitlines()).strip()  # noqa: E731
+        now = self.list(data, months).get((row["department"], row["code"]), {})
+        now = now.get("note") or now.get("staleNote") or ""
+        if duz(now) != duz(row["expected"]):
+            if not duz(now):
+                raise ValueError("Bu açıklama siz yazarken başka bir sekmede silindi. Kaydedilmedi; metniniz pencerede duruyor. Kopyalayıp pencereyi yeniden açın.")
+            raise ValueError("Bu açıklama siz yazarken başka bir sekmede değişti. Kaydedilmedi; metniniz pencerede duruyor. Kopyalayıp pencereyi yeniden açın.")
+
     def save(self, data, months, rows, source="Uygulamada girildi"):
         staged = []
         if not months:

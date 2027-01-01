@@ -406,13 +406,14 @@ Private Function OzetMetin(ByVal tr As String, ByVal en As String) As String
     If Dil() = "en" Then OzetMetin = en Else OzetMetin = tr
 End Function
 
-Private Function OzetTutar(ByVal value As Variant) As String
-    ' 3.449,4 mn TL ya da 812.500 TL (iþaretsiz; yönü cümle söyler)
+Private Function OzetTutar(ByVal value As Variant, Optional ByVal isaretli As Boolean = False) As String
+    ' 3.449,4 mn TL ya da 812.500 TL. Farkta iþaretsiz (yönü cümle söyler); tutarýn kendisinde (isaretli) eksi yazýlýr
     If Abs(value) >= 1000000 Then
         OzetTutar = Format$(Abs(value) / 1000000, "#,##0.0") & OzetMetin(" mn TL", "m TL")
     Else
         OzetTutar = Format$(Abs(value), "#,##0") & " TL"
     End If
+    If isaretli And value <= -0.5 Then OzetTutar = "-" & OzetTutar
 End Function
 
 Private Function OzetOran(ByVal value As Variant, ByVal pattern As String) As String
@@ -676,12 +677,12 @@ Public Sub WriteExecutive(ByVal wb As Workbook, ByVal scope As Object, ByVal gen
     If IsNull(actual) Then
         sentence = "Veri yok"
     ElseIf IsNull(gap) Then
-        sentence = OzetMetin("Gider ", "Cost was ") & OzetTutar(actual) & "."
+        sentence = OzetMetin("Gider ", "Cost was ") & OzetTutar(actual, True) & "."
     ElseIf Round(CDbl(gap), 2) = 0 Then
-        sentence = OzetMetin("Gider ", "Cost was ") & OzetTutar(actual) & OzetMetin(", bütçeyle ayný.", ", the same as the budget.")
+        sentence = OzetMetin("Gider ", "Cost was ") & OzetTutar(actual, True) & OzetMetin(", bütçeyle ayný.", ", the same as the budget.")
     Else
         text = "": If Not IsNull(rate) Then text = " (" & OzetOran(rate, "0.00") & ")"
-        sentence = OzetMetin("Gider ", "Cost was ") & OzetTutar(actual) & OzetMetin(", bütçenin ", ", ") & OzetTutar(gap) & text & " " & OzetYon(gap) & OzetMetin(".", " budget.")
+        sentence = OzetMetin("Gider ", "Cost was ") & OzetTutar(actual, True) & OzetMetin(", bütçenin ", ", ") & OzetTutar(gap) & text & " " & OzetYon(gap) & OzetMetin(".", " budget.")
     End If
     text = "": note = ""
     For i = 1 To departments.Count
@@ -698,7 +699,7 @@ Public Sub WriteExecutive(ByVal wb As Workbook, ByVal scope As Object, ByVal gen
         sentence = sentence & vbLf & OzetMetin("Bütçenin en çok altýnda kalan bölüm " & note & ".", "Furthest under budget is " & note & ".")
     End If
     If Not IsNull(top(7)) Then
-        If Round(CDbl(top(7)), 2) <> 0 Then sentence = sentence & vbLf & OzetMetin("Kalan aylar bütçede kalýrsa yýl " & OzetTutar(top(6)) & " ile kapanýr; yýllýk bütçenin ", "If the remaining months stay on budget the year closes at " & OzetTutar(top(6)) & ", ") & OzetTutar(top(7)) & " " & OzetYon(top(7)) & OzetMetin(".", " the annual budget.")
+        If Round(CDbl(top(7)), 2) <> 0 Then sentence = sentence & vbLf & OzetMetin("Kalan aylar bütçede kalýrsa yýl " & OzetTutar(top(6), True) & " ile kapanýr; yýllýk bütçenin ", "If the remaining months stay on budget the year closes at " & OzetTutar(top(6), True) & ", ") & OzetTutar(top(7)) & " " & OzetYon(top(7)) & OzetMetin(".", " the annual budget.")
     End If
     ws.Range("A4:H4").Merge: ws.Range("A4").Value2 = sentence
     ws.Range("A4").WrapText = True: ws.Range("A4").VerticalAlignment = xlCenter: ws.Range("A4").Font.Size = 12: ws.Rows(4).RowHeight = 54
@@ -706,13 +707,13 @@ Public Sub WriteExecutive(ByVal wb As Workbook, ByVal scope As Object, ByVal gen
     ' --- kartlar
     ws.Rows(6).RowHeight = 22: ws.Rows(7).RowHeight = 32: ws.Rows(8).RowHeight = 22
     text = ""
-    If Not IsNull(growth) Then text = OzetOran(growth, "0.0") & IIf(growth >= 0, OzetMetin(" artýþ", " higher"), OzetMetin(" azalýþ", " lower"))
+    If Not IsNull(growth) Then text = OzetOran(growth, "0.0") & IIf(Minus(actual, prior) >= 0, OzetMetin(" artýþ", " higher"), OzetMetin(" azalýþ", " lower"))
     If budgetYear Then
         note = ""
-        If Not IsNull(prior) Then note = OzetMetin("Geçen yýl ayný aylar ", "Same months last year ") & OzetTutar(prior)
+        If Not IsNull(prior) Then note = OzetMetin("Geçen yýl ayný aylar ", "Same months last year ") & OzetTutar(prior, True)
         If note <> "" And text <> "" Then note = note & " " & ChrW(183) & " " & text
         OzetKart ws, 0, "Gerçekleþen gider", actual, note
-        note = "": If Not IsNull(top(5)) Then note = OzetMetin("Yýllýk bütçe ", "Annual budget ") & OzetTutar(top(5))
+        note = "": If Not IsNull(top(5)) Then note = OzetMetin("Yýllýk bütçe ", "Annual budget ") & OzetTutar(top(5), True)
         OzetKart ws, 1, "Bütçe", planned, note
         note = ""
         If Not IsNull(rate) Then

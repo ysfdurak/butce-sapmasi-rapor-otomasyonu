@@ -1600,8 +1600,10 @@ def build_ozet(wb):
     prior = f"$D${n + len(rows) - 1}"
     direction_colors(ws, f"D{n + 4}")
 
-    def tl(c):
-        """Cümledeki tutar: 3.449,4 mn TL ya da 812.500 TL (FIXED yerel ayraçla yazar)."""
+    def tl(c, signed=False):
+        """Cümledeki tutar: 3.449,4 mn TL ya da 812.500 TL (FIXED yerel ayraçla yazar). signed: tutarın kendisi, eksi korunur."""
+        if signed:
+            return f'IF(ABS({c})>=1000000,FIXED({c}/1000000,1)&" mn TL",FIXED(ROUND({c},0),0)&" TL")'
         return f'IF(ABS({c})>=1000000,FIXED(ABS({c})/1000000,1)&" mn TL",FIXED(ABS({c}),0)&" TL")'
 
     def pct(c, digits):
@@ -1610,12 +1612,12 @@ def build_ozet(wb):
     # --- kartlar
     A, BU, FARK, ORANI, TAHMIN, YILLIK, TFARK = (cell_of[k] for k in ("A", "B", "fark", "oran", "tahmin", "yıllık", "tfark"))
     growth = f"({A}-{prior})/{prior}"
-    past = (f'=IF(ISNUMBER({prior}),"Geçen yıl aynı aylar "&{tl(prior)}&IF(AND(ISNUMBER({A}),{prior}<>0)," · "&{pct(growth, 1)}'
+    past = (f'=IF(ISNUMBER({prior}),"Geçen yıl aynı aylar "&{tl(prior, True)}&IF(AND(ISNUMBER({A}),{prior}<>0)," · "&{pct(growth, 1)}'
             f'&IF({A}>={prior}," artış"," azalış"),""),"")')
     side = lambda c: f'IF({c}>0," üstünde"," altında")'  # noqa: E731
     outside = f'IF({BUTCEYILI}=0,"Bütçe yılı dışında","")'
     g.card(ws, 0, "Gerçekleşen gider", f"={A}", past)
-    g.card(ws, 1, "Bütçe", f"={BU}", f'=IF(ISNUMBER({YILLIK}),"Yıllık bütçe "&{tl(YILLIK)},{outside})')
+    g.card(ws, 1, "Bütçe", f"={BU}", f'=IF(ISNUMBER({YILLIK}),"Yıllık bütçe "&{tl(YILLIK, True)},{outside})')
     g.card(ws, 2, "Bütçeye göre fark", f"={FARK}",
            f'=IF(ISNUMBER({ORANI}),IF({FARK}=0,"","Bütçenin "&{pct(ORANI, 2)}&{side(FARK)}),"")')
     g.card(ws, 3, "Yıl sonu tahmini", f"={TAHMIN}",
@@ -1701,15 +1703,15 @@ def build_ozet(wb):
     hi, lo = f"$Z${d0}", f"$Z${d0 + 1}"
     hi_name, lo_name = f"INDEX({dept},MATCH({hi},{value},0))", f"INDEX({dept},MATCH({lo},{value},0))"
     ws[f"Z{d0 + 2}"] = (
-        f'=IF(ISNUMBER({A}),IF(ISNUMBER({FARK}),IF(ROUND({FARK},2)=0,"Gider "&{tl(A)}&", bütçeyle aynı.",'
-        f'"Gider "&{tl(A)}&", bütçenin "&{tl(FARK)}&IF(ISNUMBER({ORANI})," ("&{pct(ORANI, 2)}&")","")&{side(FARK)}&"."),'
-        f'"Gider "&{tl(A)}&"."),"Veri yok")')
+        f'=IF(ISNUMBER({A}),IF(ISNUMBER({FARK}),IF(ROUND({FARK},2)=0,"Gider "&{tl(A, True)}&", bütçeyle aynı.",'
+        f'"Gider "&{tl(A, True)}&", bütçenin "&{tl(FARK)}&IF(ISNUMBER({ORANI})," ("&{pct(ORANI, 2)}&")","")&{side(FARK)}&"."),'
+        f'"Gider "&{tl(A, True)}&"."),"Veri yok")')
     ws[f"Z{d0 + 3}"] = (
         f'=IF(OR({BUTCEYILI}=0,AND({hi}<=0,{lo}>=0)),"",CHAR(10)&IF({hi}>0,"Bütçeyi en çok aşan bölüm "&{hi_name}&" ("&{tl(hi)}&")"'
         f'&IF({lo}<0,", en çok altında kalan "&{lo_name}&" ("&{tl(lo)}&").","."),'
         f'"Bütçenin en çok altında kalan bölüm "&{lo_name}&" ("&{tl(lo)}&")."))')
     ws[f"Z{d0 + 4}"] = (
-        f'=IF(ISNUMBER({TFARK}),IF(ROUND({TFARK},2)=0,"",CHAR(10)&"Kalan aylar bütçede kalırsa yıl "&{tl(TAHMIN)}'
+        f'=IF(ISNUMBER({TFARK}),IF(ROUND({TFARK},2)=0,"",CHAR(10)&"Kalan aylar bütçede kalırsa yıl "&{tl(TAHMIN, True)}'
         f'&" ile kapanır; yıllık bütçenin "&{tl(TFARK)}&{side(TFARK)}&"."),"")')
     ws[f"A{g.HEAD}"] = f"=$Z${d0 + 2}&$Z${d0 + 3}&$Z${d0 + 4}"
 

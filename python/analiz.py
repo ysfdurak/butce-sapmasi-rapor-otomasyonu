@@ -401,10 +401,14 @@ def add_volume_sheet(book, rows, caption):
     return sheet
 
 
-def _tl(value):
-    """Cümle ve kart notlarındaki tutar: 3.449,4 mn TL ya da 812.500 TL."""
-    value = abs(float(value))
-    text = f"{value / 1e6:,.1f} mn TL" if value >= 1e6 else f"{value:,.0f} TL"
+def _tl(value, signed=False):
+    """Cümle ve kart notlarındaki tutar: 3.449,4 mn TL ya da 812.500 TL.
+
+    Farkta yönü "üstünde / altında" söyler, işaret yazılmaz. Tutarın kendisinde (signed) eksi korunur: iade ağırlıklı
+    bölümün −779,9 mn TL'si "Gider 779,9 mn TL" yazılıyordu. VBA: MakroAnaliz.OzetTutar.
+    """
+    value = float(value) if signed else abs(float(value))
+    text = f"{value / 1e6:,.1f} mn TL" if abs(value) >= 1e6 else f"{round(value) + 0:,.0f} TL"  # + 0: "-0 TL" çıkmasın
     return text.translate(str.maketrans(",.", ".,"))
 
 
@@ -428,12 +432,12 @@ def _headline(facts, budget_year, departments):
     lines = []
     if actual is not None and variance is not None:
         if round(variance, 2) == 0:
-            lines.append(f"Gider {_tl(actual)}, bütçeyle aynı.")
+            lines.append(f"Gider {_tl(actual, True)}, bütçeyle aynı.")
         else:
             rate = f" ({_pct(facts['rate'], 2)})" if facts["rate"] is not None else ""
-            lines.append(f"Gider {_tl(actual)}, bütçenin {_tl(variance)}{rate} {'üstünde' if variance > 0 else 'altında'}.")
+            lines.append(f"Gider {_tl(actual, True)}, bütçenin {_tl(variance)}{rate} {'üstünde' if variance > 0 else 'altında'}.")
     elif actual is not None:
-        lines.append(f"Gider {_tl(actual)}.")
+        lines.append(f"Gider {_tl(actual, True)}.")
     if budget_year:
         over = next((r for r in departments if r[1] > 0), None)
         under = next((r for r in departments if r[1] < 0), None)
@@ -444,7 +448,7 @@ def _headline(facts, budget_year, departments):
             lines.append(f"Bütçeyi {text}." if over else f"Bütçenin {text}.")
         if facts["forecast"] is not None and facts["forecastGap"] is not None and round(facts["forecastGap"], 2) != 0:
             side = "üstünde" if facts["forecastGap"] > 0 else "altında"
-            lines.append(f"Kalan aylar bütçede kalırsa yıl {_tl(facts['forecast'])} ile kapanır; yıllık bütçenin {_tl(facts['forecastGap'])} {side}.")
+            lines.append(f"Kalan aylar bütçede kalırsa yıl {_tl(facts['forecast'], True)} ile kapanır; yıllık bütçenin {_tl(facts['forecastGap'])} {side}.")
     return "\n".join(lines) or "Veri yok"
 
 
@@ -536,22 +540,22 @@ def add_executive_sheet(book, facts, rules, analysis, extra=None):
     sheet[f"A{g.HEAD}"] = _headline(facts, budget_year, departments)
 
     # --- kartlar
-    growth = _ratio(change, facts["prior"])
-    past = f"Geçen yıl aynı aylar {_tl(facts['prior'])}" + (
-        f" · {_pct(growth)} {'artış' if growth >= 0 else 'azalış'}" if growth is not None else "") if facts["prior"] is not None else None
+    growth = _ratio(change, facts["prior"])  # yön farktan okunur: geçen yıl eksiyse oranın işareti ters çıkar
+    past = f"Geçen yıl aynı aylar {_tl(facts['prior'], True)}" + (
+        f" · {_pct(growth)} {'artış' if change >= 0 else 'azalış'}" if growth is not None else "") if facts["prior"] is not None else None
     if budget_year:
         variance, gap = facts["variance"], facts["forecastGap"]
         side = lambda v: "üstünde" if v > 0 else "altında"  # noqa: E731
         color = lambda v: g.MUTED if not v else g.RED if v > 0 else g.GREEN  # noqa: E731
         g.card(sheet, 0, "Gerçekleşen gider", facts["actual"], past)
-        g.card(sheet, 1, "Bütçe", facts["budget"], f"Yıllık bütçe {_tl(facts['annual'])}" if facts["annual"] is not None else None)
+        g.card(sheet, 1, "Bütçe", facts["budget"], f"Yıllık bütçe {_tl(facts['annual'], True)}" if facts["annual"] is not None else None)
         g.card(sheet, 2, "Bütçeye göre fark", variance,
                f"Bütçenin {_pct(facts['rate'], 2)} {side(variance)}" if variance and facts["rate"] is not None else None, color(variance))
         g.card(sheet, 3, "Yıl sonu tahmini", facts["forecast"], f"Yıllık bütçenin {_tl(gap)} {side(gap)}" if gap else None, color(gap))
     else:
         g.card(sheet, 0, "Gerçekleşen gider", facts["actual"], None)
         g.card(sheet, 1, "Geçen yıl aynı aylar", facts["prior"], None)
-        g.card(sheet, 2, "Geçen yıla göre fark", change, f"{_pct(growth)} {'artış' if growth >= 0 else 'azalış'}" if growth is not None else None)
+        g.card(sheet, 2, "Geçen yıla göre fark", change, f"{_pct(growth)} {'artış' if change >= 0 else 'azalış'}" if growth is not None else None)
         g.card(sheet, 3, "Bütçe", "Bütçe yılı dışında", None)
 
     # --- grafikler (verisi gizli K:U sütunlarında; etiketler okunur kalsın diye milyon TL)

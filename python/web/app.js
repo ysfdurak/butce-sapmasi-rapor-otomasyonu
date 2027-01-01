@@ -1520,6 +1520,7 @@ document.addEventListener("click", async (e) => {
           department: b.dataset.department,
           code: Number(b.dataset.code),
           note: $("#noteText").value,
+          expected: $("#noteText").defaultValue,
         });
         $("#modal").close();
         await refresh();

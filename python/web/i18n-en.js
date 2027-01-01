@@ -845,6 +845,8 @@ window.BUTCE_EN = {
 "Aynı bölüm/gidere farklı geçmiş açıklamalar seçildi; hiçbir kayıt yüklenmedi.": "Different past explanations were chosen for the same department/cost; nothing was loaded.",
 "Seçilen geçmiş raporların ay kümeleri farklı; tek ay kümesi seçin.": "The chosen past reports have different month selections; choose one.",
 "Kayıt yineleniyor veya bu dönemin açıklaması korunuyor; listeyi yenileyin.": "The record is duplicated or this period's explanation is kept; refresh the list.",
+"Bu açıklama siz yazarken başka bir sekmede değişti. Kaydedilmedi; metniniz pencerede duruyor. Kopyalayıp pencereyi yeniden açın.": "This explanation was changed in another tab while you were typing. It was not saved; your text is still in the window. Copy it and open the window again.",
+"Bu açıklama siz yazarken başka bir sekmede silindi. Kaydedilmedi; metniniz pencerede duruyor. Kopyalayıp pencereyi yeniden açın.": "This explanation was deleted in another tab while you were typing. It was not saved; your text is still in the window. Copy it and open the window again.",
 "Açıklama veya tutarlar değişti; listeyi yenileyin. Hiçbir kayıt değiştirilmedi.": "The explanation or the amounts changed; refresh the list. Nothing was changed.",
 "Açıklama en çok {n} karakter olmalı; işlem geçersiz.": "An explanation can have at most {n} characters; the action is invalid.",
 "Boş açıklama veya eksik tutar onaylanamaz.": "An empty explanation or a missing amount cannot be approved.",
