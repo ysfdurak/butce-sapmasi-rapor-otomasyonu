@@ -42,6 +42,25 @@ class SurumDenetimi(unittest.TestCase):
             self.assertGreaterEqual(metin.count("    GrafikGorunumu c"), cizilen, ad)
             self.assertGreaterEqual(metin.count("EtiketFmt("), cizilen, ad)
 
+    def test_sayfaya_yazilan_tarihin_bicimi_var(self):
+        # RowValues, Now'ı sayı olarak yazar; sütuna biçim verilmezse ekranda 46385,49 görünür (29 Aralık 2026, gerçek Excel).
+        bulunan = 0
+        for ad, metin in self.texts.items():
+            for m in re.finditer(r"^\s*RowValues [^\n]*?Array\((.*)\)\s*$", metin, re.M):
+                alanlar, derin, tirnak = [""], 0, False
+                for c in m.group(1):
+                    tirnak ^= c == '"'
+                    derin += (c == "(") - (c == ")") if not tirnak else 0
+                    if c == "," and not derin and not tirnak:
+                        alanlar.append("")
+                    else:
+                        alanlar[-1] += c
+                for i, alan in enumerate(alanlar, 1):
+                    if alan.strip() == "Now":
+                        bulunan += 1
+                        self.assertIn(f'.Columns({i}).NumberFormat = "dd.mm.yyyy hh:mm"', metin, f"{ad}: {m.group(0).strip()}")
+        self.assertGreaterEqual(bulunan, 2)
+
     def test_modul_degisip_surum_artmazsa_hata(self):
         self.texts["MakroPanel"] += "\n' degisiklik\n"
         sorun = va.version_checks(self.texts, self.kayit)

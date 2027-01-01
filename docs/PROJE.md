@@ -29,7 +29,7 @@ Projenin merkez belgesi: ne yaptığı, neden böyle kurulduğu, nasıl doğrula
 | **Sürümler** | Python (yerel web arayüzü + Excel raporları), Excel Power Query (makrosuz şablon), Excel VBA (bakım modunda) |
 | **Canlı demo** | https://butce.ysfdurak.com/demo/ (İngilizce: `?lang=en`) |
 | **Depo** | https://github.com/ysfdurak/butce-sapmasi-rapor-otomasyonu |
-| **Sürüm** | 5.12.2 (30 Aralık 2026); makro 5.11.8 (yayınlanmadı). Değişiklikler: [SURUM_NOTLARI.md](SURUM_NOTLARI.md) |
+| **Sürüm** | 5.12.2 (30 Aralık 2026); makro 5.11.9 (yayınlanmadı). Değişiklikler: [SURUM_NOTLARI.md](SURUM_NOTLARI.md) |
 | **Boyut** | ~10.600 satır Python (testler ve araçlar hariç), ~7.400 satır VBA (15 modül), Türkçe ve İngilizce ikişer Power Query sorgusu, `python/tests` altında 29 test dosyası (24 Aralık 2026'da sayıldı) |
 | **Durum** | Sentetik veriyle üç sürüm doğrulandı; gerçek kurum verisiyle pilot yok |
 
@@ -214,6 +214,7 @@ Sunucu yok. Python sürümü kullanıcının bilgisayarında `127.0.0.1`'de çal
 | Python | `cd python && python run_tests.py` (paketteki wheel'lerle, pip yok) |
 | VBA | `python tools/vba_araclari.py kontrol` |
 | Dil | `node tools/dil-kontrol.mjs` |
+| Demo açılışı | `node tools/demo-acilis-kontrol.mjs` (engelleyen tek betik, katalog yalnız İngilizcede; [TARAYICI_DEMOSU.md](TARAYICI_DEMOSU.md) → Açılış zinciri) |
 | PQ şablonu | `python tools/pqtest/sablon_dogrula.py --aciklama python/ornek/pq_aciklama` (LibreOffice gerekir) |
 
 **Windows örneklem testi (7 Aralık 2026, Windows 11 + Microsoft 365 Excel, elle kurulum):**
@@ -340,6 +341,7 @@ Kısa kart: [MULAKAT.md](MULAKAT.md) (10 soru). Ek olarak:
 
 | Tarih | Değişiklik |
 |---|---|
+| 2027-01-01 | Demo telefonda daha hızlı açılır: head'de engelleyen tek betik `demo/i18n-yukle.js`, katalog yalnız İngilizcede; `bridge.js`, `i18n.js` defer. Yerel Lighthouse FCP/LCP TR 3,4 → 1,5 sn, EN 3,3 → 1,6 sn. Motorun dili oturumla saklanır (bilgisayarda İngilizce açılış Türkçe örnekle başlıyordu). Hesaplar değişmedi. |
 | 2026-12-24 | V5.12.0: yeni sürüm haberi, yönetici özeti, İngilizce düzeltmeleri; paketler yayımlandı |
 | 2026-12-30 | V5.12.2: "Yeni şirket tanıt" klasör yazılınca bozulmuyor; açılışta basılan düğme ne yapılacağını söylüyor |
 | 2026-12-28 | V5.12.1: metin yazılmış eksi tutarlar artıya çevrilmez (üç sürüm); makro 5.11.7 gerçek Excel'de denendi |

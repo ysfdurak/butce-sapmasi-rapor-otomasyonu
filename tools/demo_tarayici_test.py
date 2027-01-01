@@ -444,6 +444,20 @@ def guvenlik(d):
     kontrol("Python motoru kendi adresimizden gelir", any("/demo/pyodide/" in u and u.endswith(".wasm") for u in istekler))
 
 
+def acilis_dili(d):
+    """Yeni sekmede İngilizce açılış (1 Ocak 2027): betikler defer oldu, katalog ve dil demo/i18n-yukle.js'ten. Önceden motor
+    masaüstünde dil ayarlanmadan başlıyor, İngilizce açılış Türkçe örnekle açılıyordu; dil değişimi aynı oturumun dilini korur."""
+    p = d.p.context.new_page()
+    isciler, hatalar = [], []
+    p.on("worker", lambda w: isciler.append(w.url))
+    p.on("console", lambda m: hatalar.append(m.text) if m.type == "error" else None)
+    Demo(p, d.adres).ac("en")
+    kontrol("İngilizce açılışta motor İngilizce başlar", any("lang=en" in u for u in isciler), isciler)
+    kontrol("İngilizce açılışta arayüz İngilizce", p.inner_text("#pageTitle") == "Overview" and "Running in your browser" in p.inner_text(".sidebar-bottom"), p.inner_text("#pageTitle"))
+    kontrol("açılışta konsol ve CSP hatası yok", not hatalar, hatalar[:3])
+    p.close()
+
+
 def kesinti(d):
     """Motor inerken bağlantı koparsa "yükleniyor" yazısı kalmaz (22 Aralık 2026: Pyodide hatayı yutup hiç dönmüyordu)."""
     d.p.route("**/*.wasm", lambda r: r.abort())
@@ -484,7 +498,7 @@ def main():
                 ("örnek", {"width": 1280, "height": 900}, (lambda d: temel(d, soru), ingilizce, sekme)),
                 ("ekran", {"width": 1280, "height": 900}, (lambda d: d.ac(), klavye, genislik)),
                 ("eksik", {"width": 1280, "height": 900}, (lambda d: eksik(d, t),)),
-                ("guvenlik", {"width": 1280, "height": 900}, (guvenlik,)),
+                ("guvenlik", {"width": 1280, "height": 900}, (guvenlik, acilis_dili)),
                 ("kesinti", {"width": 1280, "height": 900}, (kesinti,)),
                 ("telefon", {"width": 390, "height": 844}, (telefon,)),
             )

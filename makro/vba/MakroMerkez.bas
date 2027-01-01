@@ -61,8 +61,10 @@ Public Sub MerkezHazirla()
     If old.Range("A1").Value2 = "" Then RowValues old, 1, Array("Görünüm adı", "Ayar dosyası", "Kapanış yılı", "Kapanış ayı", "Rapor yılı", "Çıktı konumu", "Seçili aylar")
     Set old = WorkspaceSheet("Çalıştırma Geçmişi")
     If old.Range("A1").Value2 = "" Then RowValues old, 1, Array("Başlangıç", "Durum", "Ayar dosyası", "Kapanış yılı", "Kapanış ayı", "Rapor yılı", "Aylar", "Girdi arşivi", "Çıktı / hata")
+    old.Columns(1).NumberFormat = "dd.mm.yyyy hh:mm": old.Columns(1).ColumnWidth = 17  ' yoksa tarih 46385,49 gibi görünür
     Set old = WorkspaceSheet("Eşleştirme Kaydı")
     If old.Range("A1").Value2 = "" Then RowValues old, 1, Array("Ayar yolu", "Kalıcı kimlik", "Bölüm", "Müdürlük", "Direktörlük", "Endeks", "Lokasyon", "Kontrol bölümü", "Müdürlük altı", "Durum", "Son onay")
+    old.Columns(11).NumberFormat = "dd.mm.yyyy hh:mm": old.Columns(11).ColumnWidth = 17  ' yoksa tarih 46385,49 gibi görünür
     EkraniCevir ws: EkraniCevir WorkspaceSheet("Kayıtlı Görünümler"): EkraniCevir WorkspaceSheet("Çalıştırma Geçmişi"): EkraniCevir WorkspaceSheet("Eşleştirme Kaydı")
     ws.Activate
 End Sub
