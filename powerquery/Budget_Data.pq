@@ -82,7 +82,7 @@ let
             parca = Text.Split(s, ondalik),
             grup = Text.Split(parca{0}, binlik),
             uygun = List.Count(parca) <= 2 and (List.Count(parca) = 1 or RakamMi(parca{1})) and List.AllTrue(List.Transform(grup, RakamMi))
-                and (List.Count(grup) = 1 or (Text.Length(grup{0}) <= 3 and List.AllTrue(List.Transform(List.Skip(grup), each Text.Length(_) = 3))))
+                and (List.Count(grup) = 1 or (Text.Length(grup{0}) <= 3 and not Text.StartsWith(grup{0}, "0") and List.AllTrue(List.Transform(List.Skip(grup), each Text.Length(_) = 3))))
         in
             if uygun then Text.Combine(grup) & (if List.Count(parca) = 2 then "." & parca{1} else "") else null,
     TutarSonucu = (m, duz) => if m = null or duz = null then null
