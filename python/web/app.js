@@ -65,6 +65,12 @@ const noteChanged = () => {
   return Boolean($("#modal").open && t && t.value !== t.defaultValue);
 };
 const leaveNote = () => window.confirm("Yazdığınız açıklama kaydedilmedi. Kaydetmeden çıkılsın mı?");
+// Başka sekme değiştirdiği için kaydedilemeyen metin: pencere yeniden açılınca güncel açıklamanın altında durur, kaydedilince silinir.
+const noteDrafts = new Map();
+const noteField = (r, code) => {
+  const draft = noteDrafts.get(r.department + "|" + code);
+  return `<label class="form-field"><span>Seçili aylar için açıklama</span><textarea id="noteText" maxlength="32767">${esc(r.note || r.staleNote)}</textarea></label>${draft ? `<label class="form-field"><span>Kaydedilmeyen metniniz</span><textarea id="noteDraft" readonly>${esc(draft)}</textarea></label>` : ""}`;
+};
 let lastImport = null;
 let sourcePreview = null,
   workspaceData = null,
@@ -1302,7 +1308,7 @@ document.addEventListener("click", async (e) => {
       const r = lineDetail.departments[Number(b.dataset.lineNote)];
       showModal(
         `${r.department} · ${lineDetail.name}`,
-        `<label class="form-field"><span>Seçili aylar için açıklama</span><textarea id="noteText" maxlength="32767">${esc(r.note || r.staleNote)}</textarea></label><p class="control-note">${esc(data.selection.months.map((m) => months[m - 1]).join(", "))} ${meta.budgetYear} · Sapma ${fmtTL(r.variance)} TL (${esc(r.direction || "—")}) · Hacim etkisi ${fmtTL(r.volume)} TL · Birim maliyet etkisi ${fmtTL(r.price)} TL. Tutarlar değişirse açıklama yeniden doğrulama ister.</p><div class="modal-actions"><button data-line="${lineDetail.code}" data-line-department="${esc(lineDetail.scope.single ? r.department : "")}">← Kalem ayrıntısına dön</button><button id="saveNoteBtn" data-department="${esc(r.department)}" data-code="${lineDetail.code}" class="primary">Açıklamayı kaydet</button></div>`,
+        `${noteField(r, lineDetail.code)}<p class="control-note">${esc(data.selection.months.map((m) => months[m - 1]).join(", "))} ${meta.budgetYear} · Sapma ${fmtTL(r.variance)} TL (${esc(r.direction || "—")}) · Hacim etkisi ${fmtTL(r.volume)} TL · Birim maliyet etkisi ${fmtTL(r.price)} TL. Tutarlar değişirse açıklama yeniden doğrulama ister.</p><div class="modal-actions"><button data-line="${lineDetail.code}" data-line-department="${esc(lineDetail.scope.single ? r.department : "")}">← Kalem ayrıntısına dön</button><button id="saveNoteBtn" data-department="${esc(r.department)}" data-code="${lineDetail.code}" class="primary">Açıklamayı kaydet</button></div>`,
       );
       return;
     }
@@ -1310,7 +1316,7 @@ document.addEventListener("click", async (e) => {
       const r = data.priority.rows[Number(b.dataset.note)];
       showModal(
         `${r.department} · ${r.item}`,
-        `<label class="form-field"><span>Seçili aylar için açıklama</span><textarea id="noteText" maxlength="32767">${esc(r.note || r.staleNote)}</textarea></label><p class="control-note">${esc(data.selection.months.map((m) => months[m - 1]).join(", "))} ${meta.budgetYear} · Tutarlar değişirse açıklama yeniden doğrulama ister.</p><div class="modal-actions"><button id="saveNoteBtn" data-department="${esc(r.department)}" data-code="${r.code}" class="primary">Açıklamayı kaydet</button></div>`,
+        `${noteField(r, r.code)}<p class="control-note">${esc(data.selection.months.map((m) => months[m - 1]).join(", "))} ${meta.budgetYear} · Tutarlar değişirse açıklama yeniden doğrulama ister.</p><div class="modal-actions"><button id="saveNoteBtn" data-department="${esc(r.department)}" data-code="${r.code}" class="primary">Açıklamayı kaydet</button></div>`,
       );
       return;
     }
@@ -1515,13 +1521,22 @@ document.addEventListener("click", async (e) => {
       case "saveNoteBtn": {
         const cleared = !$("#noteText").value.trim();
         if (cleared && !$("#noteText").defaultValue.trim()) throw Error("Önce açıklamayı yazın.");
-        await api("note", {
-          state,
-          department: b.dataset.department,
-          code: Number(b.dataset.code),
-          note: $("#noteText").value,
-          expected: $("#noteText").defaultValue,
-        });
+        const draftKey = b.dataset.department + "|" + Number(b.dataset.code);
+        try {
+          await api("note", {
+            state,
+            department: b.dataset.department,
+            code: Number(b.dataset.code),
+            note: $("#noteText").value,
+            expected: $("#noteText").defaultValue,
+          });
+        } catch (err) {
+          // Pencere açık kalır; arkada güncel açıklama alınır ki yeniden açılınca görünsün ve kaydedilebilsin
+          noteDrafts.set(draftKey, $("#noteText").value);
+          await refresh();
+          throw err;
+        }
+        noteDrafts.delete(draftKey);
         $("#modal").close();
         await refresh();
         toast((cleared ? "Açıklama silindi." : "Açıklama kaydedildi.") + tabOnly());

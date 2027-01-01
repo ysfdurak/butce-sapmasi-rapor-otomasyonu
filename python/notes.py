@@ -103,8 +103,8 @@ class Notes:
         now = now.get("note") or now.get("staleNote") or ""
         if duz(now) != duz(row["expected"]):
             if not duz(now):
-                raise ValueError("Bu açıklama siz yazarken başka bir sekmede silindi. Kaydedilmedi; metniniz pencerede duruyor. Kopyalayıp pencereyi yeniden açın.")
-            raise ValueError("Bu açıklama siz yazarken başka bir sekmede değişti. Kaydedilmedi; metniniz pencerede duruyor. Kopyalayıp pencereyi yeniden açın.")
+                raise ValueError("Bu açıklama siz yazarken başka bir sekmede silindi. Kaydedilmedi; metniniz pencerede duruyor. Pencereyi kapatıp yeniden açın: güncel açıklamayı ve kendi metninizi birlikte görürsünüz.")
+            raise ValueError("Bu açıklama siz yazarken başka bir sekmede değişti. Kaydedilmedi; metniniz pencerede duruyor. Pencereyi kapatıp yeniden açın: güncel açıklamayı ve kendi metninizi birlikte görürsünüz.")
 
     def save(self, data, months, rows, source="Uygulamada girildi"):
         staged = []

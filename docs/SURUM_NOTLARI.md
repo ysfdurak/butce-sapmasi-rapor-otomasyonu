@@ -4,7 +4,7 @@
 
 - **Metin yazılmış "0.500" yarım okunur, 500 değil (Python, Power Query, makro 5.11.8):** Sıfırla başlayan sayı binlik grubu olamaz. Kaynağında metin olarak duran `0.500` ya da `-0.125` olan raporda toplam değişir; `1.234` eskisi gibi bin iki yüz otuz dörttür, sayı biçimindeki hücreler hiç değişmez. İngilizce ayarda `0,500` okunamayan tutar olarak Kontrol sayfasında yazar. **Koruma:** `python/tests/test_analiz.py` (0,000–0,999 arası bin değer iki yazımla), Power Query eşitliği `tools/pqtest/metin_sayi.py`.
 - **Eksi toplamın eksisi yazar (Python, Power Query, makro 5.11.9):** İade ya da yansıtma ağırlıklı kapsamda Yönetici Özeti −779,9 mn TL'yi "Gider 779,9 mn TL" yazıyor, geçen yıla göre artışı "azalış" gösteriyordu (kartlar doğruydu). Kalıptaki Power Query şablonunu yenileyin. **Koruma:** `python/tests/test_analiz.py` `NegativeTotalTests`.
-- **İki sekmede açıklama ezilmiyor:** Aynı kalemin açıklaması öteki sekmede değiştiyse kayıt durur ve söylenir; yazdığınız metin pencerede kalır.
+- **İki sekmede açıklama ezilmiyor:** Aynı kalemin açıklaması öteki sekmede değiştiyse kayıt durur ve söylenir. Pencereyi yeniden açınca güncel açıklama ve kaydedilmeyen metniniz birlikte görünür. **Koruma:** `python/tests/ekran/iki_sekme_aciklama_testi.py`.
 - **Aynı anda kaydedilen görünümler kaybolmuyor.** **Koruma (ikisi):** `python/tests/test_dashboard.py` `HTTPTests`.
 
 ## V5.12.2 — 30 Aralık 2026 (yeni şirket tanıtma ve açılış)
