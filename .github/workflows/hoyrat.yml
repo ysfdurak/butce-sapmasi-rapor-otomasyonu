@@ -10,7 +10,7 @@ permissions:
 jobs:
   hoyrat:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -21,7 +21,7 @@ jobs:
         with:
           python-version: '3.13'
       - name: Playwright kur
-        run: pip install playwright==1.* && python3 -m playwright install --with-deps chromium
+        run: pip install playwright==1.* && python3 -m playwright install chromium
       - name: Ekranları hoyratça kullan
         env:
           PYTHONUNBUFFERED: '1'
