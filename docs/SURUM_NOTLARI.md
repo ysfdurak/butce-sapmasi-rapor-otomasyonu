@@ -1,5 +1,9 @@
 # Sürüm notları
 
+## Yayınlanmadı
+
+- **Metin yazılmış "0.500" yarım okunur, 500 değil (Python, Power Query, makro 5.11.8):** Sıfırla başlayan sayı binlik grubu olamaz. Kaynağında metin olarak duran `0.500` ya da `-0.125` olan raporda toplam değişir; `1.234` eskisi gibi bin iki yüz otuz dörttür, sayı biçimindeki hücreler hiç değişmez. İngilizce ayarda `0,500` okunamayan tutar olarak Kontrol sayfasında yazar. **Koruma:** `python/tests/test_analiz.py` (0,000–0,999 arası bin değer iki yazımla), Power Query eşitliği `tools/pqtest/metin_sayi.py`.
+
 ## V5.12.2 — 30 Aralık 2026 (yeni şirket tanıtma ve açılış)
 
 - "Yeni şirket tanıt" penceresinde klasör adresi elle yazılınca "Dosyaları tara" ve "Örnek şirketle dene" düğmeleri çalışmıyordu; düzeldi. "Gözat" ile seçenler etkilenmiyordu.

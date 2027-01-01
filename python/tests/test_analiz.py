@@ -33,6 +33,10 @@ class TextNumberTests(unittest.TestCase):
             "1234,5": D("1234.5"),
             "1.234": D("1234"),
             "12.5": D("12.5"),
+            "0.500": D("0.5"),
+            "-0.125": D("-0.125"),
+            "0,500": D("0.5"),
+            "10.500": D("10500"),
             "-2.000.000": D("-2000000"),
             "(1.500,25)": D("-1500.25"),
             " 7 500 TL ": D("7500"),
@@ -42,8 +46,26 @@ class TextNumberTests(unittest.TestCase):
             self.assertEqual(butce.text_number(text), expected, text)
 
     def test_non_numbers_stay_empty(self):
-        for text in ("", "abc", "1,2,3", "12-3", "--", "1.23.4", None, 5):
+        for text in ("", "abc", "1,2,3", "12-3", "--", "1.23.4", "0.500,25", "0.500.000", None, 5):
             self.assertIsNone(butce.text_number(text), text)
+
+
+    def test_leading_zero_is_never_a_thousands_group(self):
+        """Programdan bağımsız: 0 ile 1 arasındaki her üç haneli ondalık, iki yazımda da kendi değeridir; 1'den büyüğü binliktir."""
+        for n in range(1000):
+            self.assertEqual(butce.text_number(f"0.{n:03d}"), D(n) / 1000)
+            self.assertEqual(butce.text_number(f"0.{n:03d}", True), D(n) / 1000)
+            self.assertEqual(butce.text_number(f"7.{n:03d}"), 7000 + n)
+            self.assertEqual(butce.text_number(f"7,{n:03d}", True), 7000 + n)
+            self.assertIsNone(butce.text_number(f"0,{n:03d}", True))
+
+    def test_source_sum_uses_the_decimal(self):
+        book = Workbook()
+        for row, text in enumerate(["0.500", "1.250", "0.250"], 1):
+            book.active.cell(row, 1, text)
+        issues = butce.SourceIssues()
+        self.assertEqual(sum(issues.value(book.active, r, 1) for r in (1, 2, 3)), D("1250.75"))
+        self.assertEqual(len(issues.converted), 3)  # çevrilen hücreler Kontrol sayfasında yazılır
 
 
 class MaterialityTests(unittest.TestCase):

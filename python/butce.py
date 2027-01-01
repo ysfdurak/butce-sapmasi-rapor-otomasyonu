@@ -55,8 +55,9 @@ def number(value):
     return amount if amount.is_finite() else None
 
 
-TR_NUMBER = re.compile(r"[-+]?\d{1,3}(?:\.\d{3})+(?:,\d+)?|[-+]?\d+(?:,\d+)?")
-EN_NUMBER = re.compile(r"[-+]?\d{1,3}(?:,\d{3})+(?:\.\d+)?|[-+]?\d+(?:\.\d+)?")
+# Binlik grubu sıfırla başlamaz: "0.500" yarımdır, 500 değil (İngilizce yazımda "0,500" okunamaz sayılır). VBA ve Power Query aynı kuralla.
+TR_NUMBER = re.compile(r"[-+]?[1-9]\d{0,2}(?:\.\d{3})+(?:,\d+)?|[-+]?\d+(?:,\d+)?")
+EN_NUMBER = re.compile(r"[-+]?[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?|[-+]?\d+(?:\.\d+)?")
 DOT_DECIMAL = re.compile(r"[-+]?\d+\.\d+")
 # "1,234": Türkçede 1 tam 234 binde, İngilizcede bin iki yüz otuz dört. VBA: MakroVeri.SourceNum.
 UNSURE_COMMA = re.compile(r"[-+]?[1-9]\d{0,2},\d{3}")
@@ -101,7 +102,7 @@ def lone_dash(value):
 def text_number(value, english=False):
     """Metin olarak girilmiş tutarı çevirir: '1.234,56', '1234,56', '(1.234)', '1.234-', '1234.56'. Değilse None.
 
-    Nokta + üçlü basamak grubu Türkçe binlik ayırıcı sayılır ('1.234' = 1234). VBA: MakroOrtak.TextNumber.
+    Nokta + üçlü basamak grubu Türkçe binlik ayırıcı sayılır ('1.234' = 1234; '0.500' = 0,5). VBA: MakroOrtak.TextNumber.
     Ayar dosyası İngilizceyse kaynak da İngilizce yazımla okunur: '1,234.56', '1,234' = 1234.
     """
     if not isinstance(value, str):

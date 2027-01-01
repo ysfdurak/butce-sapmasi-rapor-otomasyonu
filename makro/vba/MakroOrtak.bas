@@ -11,7 +11,7 @@ Public AyarIngilizce As Boolean   ' okunan ayar dosyası İngilizce mi (AyarKita
 Public SettingsPath As String, RootPath As String, OutputPath As String, RunPath As String
 ' Paket sürümü: Kurulum.vbs eski bir paketin daha yeni bir dosyanın üstüne sessizce kurulmasını önlemek için
 ' bunu karşılaştırır. makro/vba altında bir modül değişince artırın; CI (vba_araclari.py kontrol) unutulursa düşer.
-Public Const MAKRO_SURUM As String = "5.11.7"
+Public Const MAKRO_SURUM As String = "5.11.8"
 Public Const Sep As String = "|"
 Public Const MoneyFmt As String = "#,##0.00;-#,##0.00;0.00"
 Public Const PctFmt As String = "0.00%;-0.00%;0.00%"
@@ -53,7 +53,7 @@ Public Function Num(ByVal v As Variant) As Variant
 End Function
 
 ' Metin olarak girilmiş tutar: "1.234,56", "1234,56", "(1.234)", "1.234-", "1234.56". Değilse Null.
-' Nokta + üçlü basamak grubu Türkçe binlik ayırıcıdır ("1.234" = 1234). Python: butce.text_number.
+' Nokta + üçlü basamak grubu Türkçe binlik ayırıcıdır ("1.234" = 1234); grup sıfırla başlamaz ("0.500" = 0,5). Python: butce.text_number.
 Public Function TextNumber(ByVal v As Variant) As Variant
     Dim s As String, negative As Boolean, re As Object, intPart As String, fracPart As String, parts As Variant
     TextNumber = Null
@@ -62,11 +62,11 @@ Public Function TextNumber(ByVal v As Variant) As Variant
     If Not SignedText(s, negative) Then Exit Function
     Set re = CreateObject("VBScript.RegExp")
     If AyarIngilizce Then  ' İngilizce ayar dosyasında kaynak da İngilizce yazımla okunur: "1,234.56", "1,234" = 1234
-        re.Pattern = "^[-+]?([0-9]{1,3}(,[0-9]{3})+|[0-9]+)(\.[0-9]+)?$"
+        re.Pattern = "^[-+]?([1-9][0-9]{0,2}(,[0-9]{3})+|[0-9]+)(\.[0-9]+)?$"
         If Not re.Test(s) Then Exit Function
         s = Replace(Replace(Replace(s, ",", ""), ".", ","), "+", "")
     End If
-    re.Pattern = "^[-+]?([0-9]{1,3}(\.[0-9]{3})+|[0-9]+)(,[0-9]+)?$"
+    re.Pattern = "^[-+]?([1-9][0-9]{0,2}(\.[0-9]{3})+|[0-9]+)(,[0-9]+)?$"
     If re.Test(s) Then
         s = Replace(s, ".", "")
     Else
