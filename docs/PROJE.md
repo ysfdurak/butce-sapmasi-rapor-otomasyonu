@@ -214,6 +214,7 @@ Sunucu yok. Python sürümü kullanıcının bilgisayarında `127.0.0.1`'de çal
 | Python | `cd python && python run_tests.py` (paketteki wheel'lerle, pip yok) |
 | VBA | `python tools/vba_araclari.py kontrol` |
 | Dil | `node tools/dil-kontrol.mjs` |
+| Demo açılışı | `node tools/demo-acilis-kontrol.mjs` (engelleyen tek betik, katalog yalnız İngilizcede; [TARAYICI_DEMOSU.md](TARAYICI_DEMOSU.md) → Açılış zinciri) |
 | PQ şablonu | `python tools/pqtest/sablon_dogrula.py --aciklama python/ornek/pq_aciklama` (LibreOffice gerekir) |
 
 **Windows örneklem testi (7 Aralık 2026, Windows 11 + Microsoft 365 Excel, elle kurulum):**
@@ -340,6 +341,7 @@ Kısa kart: [MULAKAT.md](MULAKAT.md) (10 soru). Ek olarak:
 
 | Tarih | Değişiklik |
 |---|---|
+| 2027-01-01 | Demo telefonda daha hızlı açılır: head'de engelleyen tek betik `demo/i18n-yukle.js`, katalog yalnız İngilizcede; `bridge.js`, `i18n.js` defer. Yerel Lighthouse FCP/LCP TR 3,4 → 1,5 sn, EN 3,3 → 1,6 sn. Motorun dili oturumla saklanır (bilgisayarda İngilizce açılış Türkçe örnekle başlıyordu). Hesaplar değişmedi. |
 | 2026-12-24 | V5.12.0: yeni sürüm haberi, yönetici özeti, İngilizce düzeltmeleri; paketler yayımlandı |
 | 2026-12-28 | V5.12.1: metin yazılmış eksi tutarlar artıya çevrilmez (üç sürüm); makro 5.11.7 gerçek Excel'de denendi |
 | 2026-12-24 | Yeni sürüm haberi: `python/guncelleme.py` + `web/guncelleme.js`. Neden sorarak: BT tablosu "dışarıya hiçbir şey gitmez" diyordu; sessizce ağa çıkmak o sözü bozardı. Neden tarayıcı değil Python okuyor: sayfanın güvenlik kuralı (`connect-src 'self'`) dış adresi kapalı tutuyor. Makroda yalnız bağlantı var: ağa çıkan makro güvenlik yazılımına takılabilir. Aralık `ARALIK_GUN` (7; kör testler bitince 1). |

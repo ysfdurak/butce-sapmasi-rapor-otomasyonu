@@ -43,6 +43,21 @@ python/web/app.js  ── fetch("/api/…") ─▶  demo/bridge.js isteği yakal
 | `demo/adapter.py` | Masaüstündeki `app.Handler` sınıfını HTTP soketi olmadan çağırır; uzun işleri sırayla çalıştırır |
 | `demo/manifest.json` | Yüklenecek dosya listesi; `python tools/demo_manifest.py` ile üretilir |
 
+## Açılış zinciri (1 Ocak 2027)
+
+Telefonda yavaş ağda ilk boyama betikleri bekliyordu. `<meta http-equiv="Content-Security-Policy">` Chrome'un önden tarayıcısını (preload scanner) kapatır; `<head>`'deki her engelleyen `<script src>` bir öncekinin çalışması bitince istenir. Head'de üç engelleyen betik vardı: `bridge.js`, İngilizce katalog (`python/web/i18n-en.js`, 86 KB; Türkçe açılışta da iniyordu) ve `i18n.js`. CSP satırı bilerek durur; `<link rel=preload>` başka projede ilk boyamayı geciktirdi.
+
+- `demo/i18n-yukle.js`: engelleyen tek betik (~6 KB). Kataloğu yalnız İngilizce açılışta `defer` ile yazar (öteki defer betiklerden önce çalışır) ve `<html lang>`'ı hemen `en` yapar. Sayfadaki hazır Türkçe metinleri ayrıştırma sürerken her karenin başında ve ayrıştırma bitince küçük sözlükle çevirir: yalnız ayrıştırma sonunu beklemek başka projelerde ilk kareyi bazen Türkçe gösteriyordu. Dil kuralı `i18n.js` ile aynı (`?lang`, yoksa `butce_dil`, yoksa Türkçe). Masaüstünde aynı işi `python/web/ilk.js` yapar.
+- `bridge.js` ve `i18n.js` `defer`; sıra korunur (`bridge.js`, `i18n.js`, `app.js`). `i18n.js` defer ile yüklenince gövdeyi bir kez tarar (gözlemci hazır metinleri görmez); masaüstünde engelleyen betik olarak kalır, orada gövde yoktur.
+- **Motorun dili:** önceden `bridge.js` `i18n.js`'ten önce çalıştığı için bilgisayarda İngilizce açılışta motor `lang=tr` ile başlıyor, Türkçe örnek seti iniyordu (telefonda İngilizce). Artık yeni sekmede sayfanın dilinde başlar. Dil değişince aynı sekme oturumu kendi dilinde açılır (`sessionStorage` `butce.oturum.dil`): açıklamalar o örnek setin adlarına bağlıdır, aksi hâlde dil değişince kaybolurdu; ekran metnini `i18n.js` çevirir.
+
+| Yerel Lighthouse (gerçek kısıtlama, sıkıştırmasız statik sunucu) | Önce | Sonra |
+|---|---|---|
+| Türkçe FCP = LCP (iki ölçüm) | 3353 / 3395 ms | 1563 / 1522 ms |
+| İngilizce FCP = LCP (iki ölçüm) | 3280 / 3251 ms | 1591 / 1592 ms |
+
+İngilizce açılışın ilk karesi (Playwright, ResizeObserver ilk geri çağrısı): 12 açılışın (4'ü yavaş ağda) 12'si İngilizce; sözlük boşaltılınca 12'de 10 Türkçe. **Koruma:** `tools/demo-acilis-kontrol.mjs` (engelleyen tek betik yükleyici, katalog doğrudan istenmez, sözlük sayfadaki her hazır metni kapsar ve `i18n.js` çevirisiyle aynı; eski hâlde kırmızı), `tools/demo_tarayici_test.py` → `guvenlik` bölümü: yeni sekmede İngilizce açılış motoru İngilizce başlatır, konsol ve CSP hatası yok (eski hâlde kırmızı). `demo/index.html`'e hazır metin eklenince `demo/i18n-yukle.js` sözlüğüne de eklenir.
+
 ## Masaüstünden farkları
 
 - **İş parçacığı yok:** Pyodide thread açamaz. Rapor üretimi istek içinde çalışır; adım metni worker iletisiyle pencereye gelir, güvenli durdurma düğmesi yoktur.

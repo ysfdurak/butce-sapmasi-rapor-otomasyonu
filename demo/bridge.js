@@ -34,6 +34,9 @@
   // Sekme oturumu: açıklamalar, yüklenen dosyalar ve görünümler sayfa yenilenince ya da dil değişince kaybolmasın.
   // Kimlik sessionStorage'dadır (sekmeyle ölür); dosyalar worker.js'te IndexedDB'ye yazılır. Kilit, sekmenin hâlâ
   // açık olduğunu gösterir: kapanmış sekmelerin kayıtları bir sonraki açılışta silinir, çoğaltılan sekme yeni oturum alır.
+  // Sayfanın dili: İngilizce açılışta demo/i18n-yukle.js bu betikten önce "en" yapar (1 Ocak 2027 öncesinde bridge.js i18n.js'ten
+  // önce engelleyen betikti ve motor masaüstünde dil ayarlanmadan başlıyordu: İngilizce açılış Türkçe örnekle açılıyordu).
+  const sayfaDili = () => ((document.documentElement.lang || "").startsWith("en") ? "en" : "tr");
   let saklanamadi = false,
     degisti = false;
   async function oturum() {
@@ -51,13 +54,21 @@
         await new Promise((r) => setTimeout(r, 400)); // yenilemede eski sayfanın kilidi bırakılıyor olabilir
         if (!(await al(id))) id = null;
       }
+      // Motorun dili oturumla birlikte saklanır: örnek set dile göre iner (worker.js ORNEK) ve açıklamalar o setin adlarına
+      // bağlıdır. Dil değişince aynı oturum aynı dille açılır, açıklamalar kaybolmaz; ekrandaki metni i18n.js çevirir.
+      let dil = sessionStorage.getItem("butce.oturum.dil");
       if (!id) {
         id = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
         await al(id);
         sessionStorage.setItem("butce.oturum", id);
+        dil = null;
+      }
+      if (dil !== "tr" && dil !== "en") {
+        dil = sayfaDili();
+        sessionStorage.setItem("butce.oturum.dil", dil);
       }
       const acik = (await navigator.locks.query()).held.map((l) => l.name).filter((n) => n.startsWith(ON));
-      return { id, acik: [...new Set([id, ...acik.map((n) => n.slice(ON.length))])] };
+      return { id, dil, acik: [...new Set([id, ...acik.map((n) => n.slice(ON.length))])] };
     } catch {
       saklanamadi = true;
       return null;
@@ -76,7 +87,7 @@
       q.set("oturum", o.id);
       q.set("acik", o.acik.join(","));
     }
-    q.set("lang", (document.documentElement.lang || "").startsWith("en") ? "en" : "tr");
+    q.set("lang", o ? o.dil : sayfaDili());
     worker = new Worker("worker.js" + (q.size || String(q) ? "?" + q : ""), { type: "module" });
     worker.onerror = (e) => {
       const el = loader();

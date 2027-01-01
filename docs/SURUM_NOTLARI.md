@@ -2,6 +2,7 @@
 
 ## Sıradaki sürüm
 
+- **Demo telefonda daha hızlı açılır (tarayıcı demosu):** Sayfanın ilk görüntüsü üç betiğin sırayla inmesini bekliyordu; İngilizce sözlük Türkçe açılışta da iniyordu. Yerel ölçümde (yavaş 4G kısıtlaması) ilk görüntü Türkçede 3,4 → 1,5 sn, İngilizcede 3,3 → 1,6 sn. İngilizce açılışta ilk görüntü de İngilizce. Bilgisayarda İngilizce açılan demo artık İngilizce örnek setle başlar (önceden Türkçe örnek çevrilerek gösteriliyordu; telefonda zaten böyleydi); dil değiştirince aynı sekmede açıklamalar kaybolmaz. Hesaplar değişmedi. **Koruma:** `tools/demo-acilis-kontrol.mjs`, `tools/demo_tarayici_test.py`.
 - **Geçmişteki tarih okunuyor (makro 5.11.8):** Çalıştırma Geçmişi'nde başlangıç zamanı `46385,49` gibi sayı görünüyordu; artık `29.12.2026 11:40` yazar. Eşleştirme Kaydı'ndaki son onay da aynı. Güncelleme eski satırları da düzeltir. **Koruma:** `tools/test_vba_araclari.py`. **Sınır:** düzeltilmiş hâl gerçek Excel'de henüz açılmadı.
 - **`Kurulum.vbs` iletisi:** Kurulum Çalışma Merkezi sayfasında bitiyor, ileti ise Kontrol Paneli'ndeki düğmeyi söylüyordu; artık önce o sayfaya geçileceğini yazar.
 
