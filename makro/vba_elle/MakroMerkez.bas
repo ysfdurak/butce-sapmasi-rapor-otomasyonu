@@ -4,6 +4,7 @@ Option Explicit
 Public WorkRunning As Boolean, StopRequested As Boolean, ReplayInput As String
 Public ArchivePath As String, HistoryRow As Long
 Private OriginalSettings As String, OriginalRoot As String
+Private Const DUGME_ADIM As Double = 205
 
 ' Panel sayfasý Türkçe adýyla istenir; dil düðmesiyle çevrilmiþ olabileceði için Ýngilizce adýyla da aranýr.
 Public Function WorkspaceSheet(ByVal title As String) As Worksheet
@@ -42,20 +43,20 @@ Public Sub MerkezHazirla()
     For i = ws.Shapes.Count To 1 Step -1
         ws.Shapes(i).Delete
     Next i
-    For i = 0 To UBound(actions)
-        Set b = ws.Buttons.Add(ws.Cells(5 + (i \ 3) * 2, 1 + (i Mod 3) * 3).Left, ws.Cells(5 + (i \ 3) * 2, 1 + (i Mod 3) * 3).Top, 185, 26)
-        b.Caption = T(labels(i)): b.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!" & actions(i)
-        b.Placement = xlMove  ' sütun geniþleyince düðme de esniyordu
-    Next i
-    AddWorkButton ws, "Dönem ve çýktý seçimi", "DonemPanelineGit", "J5"
-    AddWorkButton ws, "Önceki ayýn yorumlarýný getir", "YorumGetir", "J7"
-    AddWorkButton ws, "Açýklamalarý toplu düzenle", "YorumListele", "J9"
     ws.Columns("A:I").ColumnWidth = 24
     ' Açýklama tek hücrede kaydýrýlýnca kesiliyordu; satýr boyunca birleþtirilip kaydýrýlýr.
     With ws.Range("A3:I3")
         .Merge: .WrapText = True: .VerticalAlignment = xlTop
     End With
     ws.Rows("3:3").RowHeight = 34
+    For i = 0 To UBound(actions)
+        Set b = ws.Buttons.Add((i Mod 3) * DUGME_ADIM, ws.Cells(5 + (i \ 3) * 2, 1).Top, 200, 26)
+        b.Caption = T(labels(i)): b.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!" & actions(i)
+        b.Placement = xlFreeFloating  ' kontrol sütunlarý geniþletince saðdaki düðmeler ekran dýþýna kayýyordu
+    Next i
+    AddWorkButton ws, "Dönem ve çýktý seçimi", "DonemPanelineGit", "A5", 3
+    AddWorkButton ws, "Önceki ayýn yorumlarýný getir", "YorumGetir", "A7", 3
+    AddWorkButton ws, "Açýklamalarý toplu düzenle", "YorumListele", "A9", 3
     ws.Range("A1:I1").Interior.Color = RGB(225, 236, 239): ws.Range("A1").Font.Size = 19
     Set old = WorkspaceSheet("Kayýtlý Görünümler")
     If old.Range("A1").Value2 = "" Then RowValues old, 1, Array("Görünüm adý", "Ayar dosyasý", "Kapanýþ yýlý", "Kapanýþ ayý", "Rapor yýlý", "Çýktý konumu", "Seçili aylar")
@@ -149,9 +150,11 @@ Public Sub EslesmeIncele()
     For Each n In old.Keys
         If Not Depts.Exists(n) Then RowValues ws, r, Array("Kaldýrýldý", reg.Cells(old(n), 3).Value2, "Eski kayýt geçmiþte korunur.", ""): r = r + 1
     Next n
-    AddWorkButton ws, "Ýnceledim, kaydet", "EslesmeOnayla", "F4"
     EkraniCevir ws
-    ws.Columns("A:D").ColumnWidth = 38: ws.Columns("C").ColumnWidth = 65: ws.UsedRange.WrapText = True: ws.UsedRange.Rows.AutoFit
+    ws.Columns("A:D").ColumnWidth = 38: ws.Columns("C").ColumnWidth = 65
+    ws.Range("A4:D" & r).WrapText = True: ws.Rows("4:" & r).AutoFit
+    ws.Range("A2:D2").Merge: ws.Range("A2").WrapText = True: ws.Rows(2).RowHeight = 34: ws.Rows(3).RowHeight = 30
+    AddWorkButton ws, "Ýnceledim, kaydet", "EslesmeOnayla", "A3", 0
     ws.Activate: Exit Sub
 Bad:
     MsgBox T(Err.Description), vbExclamation
@@ -206,13 +209,16 @@ Public Function CanonicalDept(ByVal name As String) As String
     Next r
 End Function
 
-Public Sub AddWorkButton(ByVal ws As Worksheet, ByVal caption As String, ByVal action As String, ByVal address As String)
+' sira (0-3) verilirse düðme adresin satýrýnda soldan o sýraya konur ve sütun geniþliðinden etkilenmez; geniþ
+' sütunlarýn saðýndaki düðme 1366 piksellik ekranda görünmüyordu. Satýr yükseklikleri ayarlandýktan sonra çaðrýlýr.
+Public Sub AddWorkButton(ByVal ws As Worksheet, ByVal caption As String, ByVal action As String, ByVal address As String, Optional ByVal sira As Long = -1)
     Dim b As Object, i As Long
     For i = ws.Shapes.Count To 1 Step -1
         If ws.Shapes(i).Name = "MC_" & action Then ws.Shapes(i).Delete
     Next i
     Set b = ws.Buttons.Add(ws.Range(address).Left, ws.Range(address).Top, 200, 25)
     b.Placement = xlMove: b.Name = "MC_" & action: b.Caption = T(caption): b.OnAction = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!" & action
+    If sira >= 0 Then b.Left = sira * DUGME_ADIM: b.Placement = xlFreeFloating
 End Sub
 
 Public Sub GorunumKaydet()
@@ -264,11 +270,14 @@ End Sub
 Public Sub GecmiseGit()
     Dim ws As Worksheet
     Set ws = WorkspaceSheet("Çalýþtýrma Geçmiþi")
-    AddWorkButton ws, "Seçili çalýþmayý yeniden üret", "GecmisiYenidenUret", "K2"
-    AddWorkButton ws, "Kaynak deðiþikliklerini göster", "KaynakFarklari", "K4"
     EkraniCevir ws
     ws.Columns("A:I").ColumnWidth = 27: ws.Columns("H:I").ColumnWidth = 55
-    ws.UsedRange.WrapText = True: ws.UsedRange.Rows.AutoFit: ws.Activate
+    ws.UsedRange.WrapText = True: ws.UsedRange.Rows.AutoFit
+    ' Kayýtlar 2. satýrdan baþlar; düðmeler yükseltilen baþlýk satýrýnýn üst yarýsýnda durur.
+    ws.Rows(1).RowHeight = 50: ws.Rows(1).VerticalAlignment = xlBottom
+    AddWorkButton ws, "Seçili çalýþmayý yeniden üret", "GecmisiYenidenUret", "A1", 0
+    AddWorkButton ws, "Kaynak deðiþikliklerini göster", "KaynakFarklari", "A1", 1
+    ws.Activate
 End Sub
 
 Public Sub GecmisiYenidenUret()
@@ -490,7 +499,6 @@ Public Sub HesapIzle()
     ws.Range("A3").Value2 = "D4: bölüm adý (boþ = tümü). D5: rapor gider kodu (boþ = tümü). Deðiþtirip Ýncele'ye basýn."
     ws.Range("A4").Value2 = "Bölüm": ws.Range("A5").Value2 = "Gider kodu"
     ws.Range("D4:D5").Interior.Color = RGB(255, 246, 222)
-    AddWorkButton ws, "Ýncele / yenile", "HesapIzle", "G4"
     RowValues ws, 7, Array("Bölüm", "Müdürlük", "Gider kodu", "Gider kalemi", "Tür", "Dönem", "Dosya", "Sayfa", "Hücre", "Deðer TL")
     Header ws.Range("A7:J7"): r = 8
     first = CLng(Opt("Maliyet", "ilk_gider_satiri")): count = ItemCount()
@@ -552,7 +560,9 @@ Public Sub HesapIzle()
     Next n
     EkraniCevir ws
     ws.Columns("A:J").ColumnWidth = 25: ws.Columns("D").ColumnWidth = 38: ws.Columns("G").ColumnWidth = 55
-    ws.Range("A7:J" & r).WrapText = True: ws.Rows("7:" & r).AutoFit: ws.Activate
+    ws.Range("A7:J" & r).WrapText = True: ws.Rows("7:" & r).AutoFit
+    AddWorkButton ws, "Ýncele / yenile", "HesapIzle", "A4", 3
+    ws.Activate
 Done:
     On Error Resume Next
     If Not wb Is Nothing Then wb.Close False
@@ -605,10 +615,13 @@ Public Sub DuzenOnizle()
             book.Close False: Set book = Nothing: Exit For
         End If
     Next n
-    AddWorkButton ws, "Düzeni doðrula ve kaydet", "DuzenKaydet", "F4"
-    AddWorkButton ws, "Kaynak hücresinden seç", "KaynakHucresindenSec", "F6"
     EkraniCevir ws
-    ws.Columns("A:D").ColumnWidth = 37: ws.UsedRange.WrapText = True: ws.UsedRange.Rows.AutoFit: ws.Activate
+    ws.Columns("A:D").ColumnWidth = 37
+    ws.Range("A4:D" & dest).WrapText = True: ws.Rows("4:" & dest).AutoFit
+    ws.Range("A2:D2").Merge: ws.Range("A2").WrapText = True: ws.Rows(2).RowHeight = 34: ws.Rows(3).RowHeight = 30
+    AddWorkButton ws, "Düzeni doðrula ve kaydet", "DuzenKaydet", "A3", 0
+    AddWorkButton ws, "Kaynak hücresinden seç", "KaynakHucresindenSec", "A3", 1
+    ws.Activate
 Done:
     On Error Resume Next
     If Not book Is Nothing Then book.Close False
