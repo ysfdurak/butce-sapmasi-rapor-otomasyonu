@@ -87,6 +87,7 @@ class Application:
             self._open(default, None, {})
         self.executor = ThreadPoolExecutor(max_workers=1)
         self.lock = threading.Lock()
+        self.kayit_kilidi = threading.Lock()  # oku-değiştir-yaz kayıtları (görünüm, açıklama) sırayla; iş kilidinden ayrı
         self.job = None
         self.stage_listener = None  # tarayıcı demosu: adım metni iş bitmeden ekrana gider
         self.workspace = workspace.Workspace(self)
@@ -604,13 +605,17 @@ class Handler(BaseHTTPRequestHandler):
                 name = args.get("name", "").strip()
                 if not name or len(name) > 80:
                     raise ValueError("Görünüm adı 1–80 karakter olmalı.")
-                views = app.preference("views:" + app.data.identity, {})
-                if args.get("delete"):
-                    views.pop(name, None)
-                else:
+                view = None
+                if not args.get("delete"):
                     app.data.selection(args["state"])
-                    views[name] = {"state": args["state"], "options": app.data.meta()["options"]}
-                app.save_preference("views:" + app.data.identity, views)
+                    view = {"state": args["state"], "options": app.data.meta()["options"]}
+                with app.kayit_kilidi:  # aynı anda kaydedilen görünümler birbirini ezmesin
+                    views = app.preference("views:" + app.data.identity, {})
+                    if view is None:
+                        views.pop(name, None)
+                    else:
+                        views[name] = view
+                    app.save_preference("views:" + app.data.identity, views)
                 return self.send(200, {"ok": True})
             if path == "/api/cancel":
                 with app.lock:
@@ -676,7 +681,9 @@ class Handler(BaseHTTPRequestHandler):
                 names, years, months = app.data.selection(args["state"])
                 if years != [app.data.budget_year] or args["department"] not in names:
                     raise ValueError("Bütçe yılını tek başına ve ilgili bölümü seçin.")
-                count = app.notes.save(app.data, months, [args])
+                with app.kayit_kilidi:
+                    app.notes.unchanged(app.data, months, args)
+                    count = app.notes.save(app.data, months, [args])
                 return self.send(200, {"count": count})
             if path == "/api/pick":
                 mode = args.get("mode", "file")

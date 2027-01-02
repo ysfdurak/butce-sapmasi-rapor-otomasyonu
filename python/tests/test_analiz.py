@@ -16,6 +16,7 @@ from openpyxl import Workbook, load_workbook
 
 import analiz
 import butce
+import rapor_dili
 
 BASE = Path(__file__).resolve().parents[1]
 SETTINGS = BASE / "ornek/Ayarlar.xlsx"
@@ -66,6 +67,23 @@ class TextNumberTests(unittest.TestCase):
         issues = butce.SourceIssues()
         self.assertEqual(sum(issues.value(book.active, r, 1) for r in (1, 2, 3)), D("1250.75"))
         self.assertEqual(len(issues.converted), 3)  # çevrilen hücreler Kontrol sayfasında yazılır
+
+
+class NegativeTotalTests(unittest.TestCase):
+    """İade ağırlıklı kapsam (1 Ocak 2027): −779,9 mn TL "Gider 779,9 mn TL" yazılıyor, artış "azalış" görünüyordu."""
+
+    FACTS = {"actual": D("-779927034.29"), "variance": D("42473000"), "rate": D("-0.0516"), "forecast": D("-1619900000"), "forecastGap": D("-1500000")}
+
+    def test_sentence_keeps_the_sign_and_translates(self):
+        lines = analiz._headline(self.FACTS, True, [("İade", D("42473000"))]).split("\n")
+        self.assertEqual(lines[0], "Gider -779,9 mn TL, bütçenin 42,5 mn TL (%5,16) üstünde.")
+        self.assertEqual(lines[2], "Kalan aylar bütçede kalırsa yıl -1.619,9 mn TL ile kapanır; yıllık bütçenin 1,5 mn TL altında.")
+        self.assertEqual(rapor_dili.tr(lines[0]), "Cost was -779.9m TL, 42.5m TL (5.16%) over budget.")
+        self.assertEqual(rapor_dili.tr("Geçen yıl aynı aylar -822,4 mn TL"), "Same months last year -822.4m TL")
+
+    def test_amount_text(self):
+        for value, plain, signed in ((-812500, "812.500 TL", "-812.500 TL"), (3449400000, "3.449,4 mn TL", "3.449,4 mn TL"), (D("-0.3"), "0 TL", "0 TL"), (0, "0 TL", "0 TL"), (-1000000, "1,0 mn TL", "-1,0 mn TL")):
+            self.assertEqual((analiz._tl(value), analiz._tl(value, True)), (plain, signed))
 
 
 class MaterialityTests(unittest.TestCase):

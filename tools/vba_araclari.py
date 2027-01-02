@@ -132,6 +132,7 @@ def project_checks():
                 problems.append(f"{name}:{number}: MsgBox sabit metni T() ile çevrilmiyor: {line.strip()}")
     problems += status_template_checks(texts)
     problems += parity_checks(texts)
+    problems += button_place_checks(texts)
     return problems
 
 
@@ -542,6 +543,25 @@ def modules_digest(texts=None):
         body = VERSION_CONST.sub("", texts[name].replace("\r\n", "\n"))
         h.update(name.encode() + b"\0" + body.encode("utf-8") + b"\0")
     return h.hexdigest()
+
+
+def button_place_checks(texts):
+    """Sayfa düğmesi soldan sıraya konur (sira 0-3). Sütuna bağlı düğme, sütunlar genişleyince 1366 piksellik ekranın dışında
+    kalıyordu (gerçek Excel denemesi, 2 Ocak 2027). MakroYorum düğmelerini ekledikten sonra kendisi dizer."""
+    problems = []
+    for name, text in texts.items():
+        for number, line in enumerate(text.splitlines(), 1):
+            call = re.match(r'\s*AddWorkButton\s+\w+,\s*"[^"]*",\s*"(\w+)",\s*"([A-Z]+)\d+"(?:,\s*(\d+))?\s*$', line)
+            if not call:
+                if re.match(r"\s*AddWorkButton\b", line):
+                    problems.append(f"{name}:{number}: düğmenin yeri okunamıyor: {line.strip()}")
+                continue
+            action, column, order = call.groups()
+            if order is not None and int(order) > 3:
+                problems.append(f"{name}:{number}: {action} ekranın dışında (sıra {order}; en çok 3)")
+            if order is None and f'"{action}"' not in re.sub(r"(?m)^\s*AddWorkButton.*$", "", text) and f'"MC_{action}"' not in text:
+                problems.append(f"{name}:{number}: {action} {column} sütununa bağlı; sira (0-3) verin")
+    return problems
 
 
 def version_checks(texts=None, record=None):

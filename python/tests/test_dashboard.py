@@ -327,6 +327,48 @@ class HTTPTests(unittest.TestCase):
         with self.request("/api/meta") as r:
             self.assertEqual(json.load(r)["savedFilters"], state)
 
+    def post(self, path, args):
+        try:
+            with self.request(path, args) as r:
+                return r.status, json.load(r)
+        except urllib.error.HTTPError as error:
+            return error.code, json.load(error)
+
+    def test_second_tab_does_not_erase_the_comment_silently(self):
+        """İki sekme aynı kaleme yazınca ikinci kayıt birincisini uyarısız siliyordu (1 Ocak 2027)."""
+        state = {"filters": {"month": [2, 4]}}
+        row = self.post("/api/query", state)[1]["priority"]["rows"][0]
+        entry = {"state": state, "department": row["department"], "code": row["code"]}
+
+        def stored():
+            rows = self.post("/api/query", state)[1]["priority"]["rows"]
+            return next(r["note"] for r in rows if (r["department"], r["code"]) == (row["department"], row["code"]))
+
+        self.assertEqual(self.post("/api/note", {**entry, "note": "A: uzun\r\naçıklama", "expected": row["note"]})[0], 200)
+        code, body = self.post("/api/note", {**entry, "note": "B: kısa", "expected": row["note"]})
+        self.assertEqual(code, 400)
+        self.assertIn("başka bir sekmede değişti", body["error"])
+        self.assertIn("uzun", stored())
+        # Yenilenen pencere (metin kutusu satır sonunu \n yapar), ardından silme ve eski (expected göndermeyen) sayfa
+        self.assertEqual(self.post("/api/note", {**entry, "note": "B: kısa", "expected": "A: uzun\naçıklama"})[0], 200)
+        self.assertEqual(self.post("/api/note", {**entry, "note": "", "expected": "B: kısa"})[0], 200)
+        self.assertIn("silindi", self.post("/api/note", {**entry, "note": "C", "expected": "B: kısa"})[1]["error"])
+        self.assertEqual(self.post("/api/note", {**entry, "note": "eski sayfa"})[0], 200)
+        self.assertEqual(stored(), "eski sayfa")
+
+    def test_views_saved_at_the_same_time_all_stay(self):
+        from concurrent.futures import ThreadPoolExecutor
+
+        names = [f"görünüm {i}" for i in range(20)]
+        with ThreadPoolExecutor(20) as pool:
+            codes = list(pool.map(lambda name: self.post("/api/views", {"name": name, "state": {}})[0], names))
+        self.assertEqual(codes, [200] * 20)
+        views = self.post("/api/workspace", {"state": {}})[1]["views"]
+        self.assertEqual(sorted(views), sorted(names))
+        for name in names:
+            self.post("/api/views", {"name": name, "delete": True})
+        self.assertEqual(self.post("/api/workspace", {"state": {}})[1]["views"], {})
+
     def test_opening_query_is_light_and_matches_full(self):
         # Açılışın hafif sorgusu (web/ilk.js, app.ilk_ekran_ozeti): seçimi sunucu kurar, ilk ekranın gerektirdiği kadar döner
         with self.request("/api/meta") as r:

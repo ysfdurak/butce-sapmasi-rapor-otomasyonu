@@ -65,6 +65,12 @@ const noteChanged = () => {
   return Boolean($("#modal").open && t && t.value !== t.defaultValue);
 };
 const leaveNote = () => window.confirm("Yazdığınız açıklama kaydedilmedi. Kaydetmeden çıkılsın mı?");
+// Başka sekme değiştirdiği için kaydedilemeyen metin: pencere yeniden açılınca güncel açıklamanın altında durur, kaydedilince silinir.
+const noteDrafts = new Map();
+const noteField = (r, code) => {
+  const draft = noteDrafts.get(r.department + "|" + code);
+  return `<label class="form-field"><span>Seçili aylar için açıklama</span><textarea id="noteText" maxlength="32767">${esc(r.note || r.staleNote)}</textarea></label>${draft ? `<label class="form-field"><span>Kaydedilmeyen metniniz</span><textarea id="noteDraft" readonly>${esc(draft)}</textarea></label>` : ""}`;
+};
 let lastImport = null;
 let sourcePreview = null,
   workspaceData = null,
@@ -1302,7 +1308,7 @@ document.addEventListener("click", async (e) => {
       const r = lineDetail.departments[Number(b.dataset.lineNote)];
       showModal(
         `${r.department} · ${lineDetail.name}`,
-        `<label class="form-field"><span>Seçili aylar için açıklama</span><textarea id="noteText" maxlength="32767">${esc(r.note || r.staleNote)}</textarea></label><p class="control-note">${esc(data.selection.months.map((m) => months[m - 1]).join(", "))} ${meta.budgetYear} · Sapma ${fmtTL(r.variance)} TL (${esc(r.direction || "—")}) · Hacim etkisi ${fmtTL(r.volume)} TL · Birim maliyet etkisi ${fmtTL(r.price)} TL. Tutarlar değişirse açıklama yeniden doğrulama ister.</p><div class="modal-actions"><button data-line="${lineDetail.code}" data-line-department="${esc(lineDetail.scope.single ? r.department : "")}">← Kalem ayrıntısına dön</button><button id="saveNoteBtn" data-department="${esc(r.department)}" data-code="${lineDetail.code}" class="primary">Açıklamayı kaydet</button></div>`,
+        `${noteField(r, lineDetail.code)}<p class="control-note">${esc(data.selection.months.map((m) => months[m - 1]).join(", "))} ${meta.budgetYear} · Sapma ${fmtTL(r.variance)} TL (${esc(r.direction || "—")}) · Hacim etkisi ${fmtTL(r.volume)} TL · Birim maliyet etkisi ${fmtTL(r.price)} TL. Tutarlar değişirse açıklama yeniden doğrulama ister.</p><div class="modal-actions"><button data-line="${lineDetail.code}" data-line-department="${esc(lineDetail.scope.single ? r.department : "")}">← Kalem ayrıntısına dön</button><button id="saveNoteBtn" data-department="${esc(r.department)}" data-code="${lineDetail.code}" class="primary">Açıklamayı kaydet</button></div>`,
       );
       return;
     }
@@ -1310,7 +1316,7 @@ document.addEventListener("click", async (e) => {
       const r = data.priority.rows[Number(b.dataset.note)];
       showModal(
         `${r.department} · ${r.item}`,
-        `<label class="form-field"><span>Seçili aylar için açıklama</span><textarea id="noteText" maxlength="32767">${esc(r.note || r.staleNote)}</textarea></label><p class="control-note">${esc(data.selection.months.map((m) => months[m - 1]).join(", "))} ${meta.budgetYear} · Tutarlar değişirse açıklama yeniden doğrulama ister.</p><div class="modal-actions"><button id="saveNoteBtn" data-department="${esc(r.department)}" data-code="${r.code}" class="primary">Açıklamayı kaydet</button></div>`,
+        `${noteField(r, r.code)}<p class="control-note">${esc(data.selection.months.map((m) => months[m - 1]).join(", "))} ${meta.budgetYear} · Tutarlar değişirse açıklama yeniden doğrulama ister.</p><div class="modal-actions"><button id="saveNoteBtn" data-department="${esc(r.department)}" data-code="${r.code}" class="primary">Açıklamayı kaydet</button></div>`,
       );
       return;
     }
@@ -1515,12 +1521,22 @@ document.addEventListener("click", async (e) => {
       case "saveNoteBtn": {
         const cleared = !$("#noteText").value.trim();
         if (cleared && !$("#noteText").defaultValue.trim()) throw Error("Önce açıklamayı yazın.");
-        await api("note", {
-          state,
-          department: b.dataset.department,
-          code: Number(b.dataset.code),
-          note: $("#noteText").value,
-        });
+        const draftKey = b.dataset.department + "|" + Number(b.dataset.code);
+        try {
+          await api("note", {
+            state,
+            department: b.dataset.department,
+            code: Number(b.dataset.code),
+            note: $("#noteText").value,
+            expected: $("#noteText").defaultValue,
+          });
+        } catch (err) {
+          // Pencere açık kalır; arkada güncel açıklama alınır ki yeniden açılınca görünsün ve kaydedilebilsin
+          noteDrafts.set(draftKey, $("#noteText").value);
+          await refresh();
+          throw err;
+        }
+        noteDrafts.delete(draftKey);
         $("#modal").close();
         await refresh();
         toast((cleared ? "Açıklama silindi." : "Açıklama kaydedildi.") + tabOnly());
@@ -1629,7 +1645,7 @@ async function showWorkspace() {
     )}${q.issues.length ? "" : "<p>Seçili kapsamda kaynak uyarısı veya dip toplam farkı bulunmadı.</p>"}</details><details><summary>Hesaba alınmayan bölümler</summary>${rawTable(["Bölüm", "Hesap", "Gerekçe"], q.exclusions)}</details><details><summary>Eşleştirme değişiklikleri</summary><p>Son onay: ${esc(r.baseline.acceptedAt || "İlk inceleme")}. Öneriler otomatik uygulanmaz. İsim değişikliği varsa eski bölümü seçin; açıklamalar yalnız açık onayla taşınır.</p>${rawTable(["Durum", "Bölüm", "Açıklama"], [...r.added.map((n) => ["Eklendi", n, "Kaynak sayfası ve eşleştirmesi kontrol edilmeli"]), ...r.removed.map((n) => ["Kaldırıldı", n, "Eski kayıtlar geçmişte korunur"]), ...r.changed.map((n) => ["Eşleştirme değişti", n.department, JSON.stringify(n.before) + " → " + JSON.stringify(n.after)])])}${r.added.map((n) => `<label class="form-field"><span>${esc(n)} için eski ad (varsa)</span><select data-rename-new="${esc(n)}"><option value="">Yeni bölüm / taşıma yok</option>${r.removed.map((old) => `<option value="${esc(old)}">${esc(old)}</option>`).join("")}</select></label>`).join("")}${r.suggestions.length ? `<p>Olası isim değişiklikleri: ${r.suggestions.map((x) => esc(x.old) + " → " + esc(x.new)).join("; ")}. Kesin eşleştirme değildir.</p>` : ""}<button id="acceptMappingsBtn">İnceledim; eşleştirme durumunu kaydet</button></details><details><summary>Kayıtlı görünümler</summary><div class="form-grid">${field("Yeni görünüm adı", "viewName")}<label class="form-field"><span>Kayıtlı görünüm</span><select id="savedView">${Object.keys(
       workspaceData.views,
     )
-      .map((n) => `<option>${esc(n)}</option>`)
+      .map((n) => `<option value="${esc(n)}" translate="no">${esc(n)}</option>`) // ad kullanıcının yazdığıdır: çevrilirse görünüm bulunamaz
       .join(
         "",
       )}</select></label></div><div class="modal-actions"><button id="saveViewBtn">Mevcut seçimi adlandır ve kaydet</button><button id="loadViewBtn">Seçili görünümü aç</button><button id="deleteViewBtn">Görünümü sil</button></div></details><details><summary>Çalıştırma geçmişi ve girdi kopyaları</summary>${field("Yeniden üretim çıktı konumu", "historyOutput", meta.output, "text", true, "folder")}<p>Her raporda kullanılan girdiler ayrı kopyalanır. Yeniden üretim o kopyaları kullanır; güncel dosyalara dönmez. Kopyalar disk alanı kullanır. Aynı ayar yolunun bir önceki çalışmasıyla değişen kaynaklar karşılaştırılır.</p><div class="scroll-table" tabindex="0"><table><thead><tr><th>Çalışma</th><th>Durum</th><th>Dönem</th><th>Değişen / kaldırılan kaynak</th><th>Sonuç</th><th>İşlem</th></tr></thead><tbody>${workspaceData.history.map((h) => `<tr><td>${esc(h.started)}</td><td>${esc({ done: "Tamamlandı", error: "Hata", cancelled: "Durduruldu", running: "Sürüyor" }[h.state] || h.state)}</td><td>${esc(h.args.year)} · ${esc(h.args.months.join(", "))}</td><td>${esc(h.changedFiles.map((x) => x.split(/[\\/]/).pop()).join(", "))}${h.removedFiles.length ? " / Kaldırılan: " + esc(h.removedFiles.join(", ")) : ""}</td><td>${esc(h.result?.folder || h.result?.error || "")}</td><td><button data-replay="${esc(h.id)}">Bu girdilerle yeniden üret</button></td></tr>`).join("")}</tbody></table></div></details>`,

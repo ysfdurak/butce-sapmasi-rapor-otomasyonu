@@ -92,6 +92,15 @@ def kurulum_islevleri():
     return "\n\n".join(parcalar)
 
 
+class DugmeYeri(unittest.TestCase):
+    def test_sutuna_bagli_dugme_yakalanir(self):
+        bak = lambda satir: va.button_place_checks({"M.bas": satir})
+        self.assertEqual(1, len(bak('    AddWorkButton ws, "İnceledim, kaydet", "EslesmeOnayla", "F4"')))
+        self.assertEqual(1, len(bak('    AddWorkButton ws, "Kaydet", "Kaydet", "A3", 4')))
+        self.assertEqual(1, len(bak('    AddWorkButton ws, baslik, "Kaydet", "A3", 1')))
+        self.assertEqual([], bak('    AddWorkButton ws, "Kaydet", "Kaydet", "A3", 3'))
+
+
 @unittest.skipUnless(shutil.which("cscript"), "cscript yalnız Windows'ta")
 class KurulumSurumKarsilastirmasi(unittest.TestCase):
     def test_eski_paket_yeni_dosyadan_kucuk(self):
