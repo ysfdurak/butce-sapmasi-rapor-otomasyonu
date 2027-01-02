@@ -19,10 +19,12 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="stylesheet" href="../python/web/style.css" />
     <link rel="stylesheet" href="demo.css" />
+    <!-- Engelleyen tek betik i18n-yukle.js: İngilizce katalog yalnız İngilizcede iner, hazır metinler ilk karede çevrilir.
+         Ötekiler defer (sıra korunur: bridge.js ve i18n.js app.js'ten önce). Neden: demo/i18n-yukle.js başı. -->
+    <script src="i18n-yukle.js"></script>
     <script src="olcum.js" defer></script>
-    <script src="bridge.js"></script>
-    <script src="../python/web/i18n-en.js"></script>
-    <script src="../python/web/i18n.js"></script>
+    <script src="bridge.js" defer></script>
+    <script src="../python/web/i18n.js" defer></script>
     <script src="../python/web/app.js" defer></script>
     <script src="../python/web/dosyalar.js" defer></script>
     <script src="../python/web/tanimlar.js" defer></script>

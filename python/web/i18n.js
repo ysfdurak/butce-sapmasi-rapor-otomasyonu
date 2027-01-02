@@ -180,6 +180,12 @@
       if (t !== document.title) document.title = t;
     }
   }).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+  // Demo bu betiği `defer` ile yükler (demo/i18n-yukle.js, 1 Ocak 2027): o zaman gövde ayrıştırılmıştır ve gözlemci hazır
+  // metinleri görmez, bir kez taranır. Masaüstünde engelleyen betiktir, gövde henüz yoktur.
+  if (document.body) {
+    walk(document.body);
+    if (document.title && T(document.title) !== document.title) document.title = T(document.title);
+  }
 
   // Tarayıcı iletileri (onay, uyarı) da çevrilsin
   const confirm0 = window.confirm.bind(window);

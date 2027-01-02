@@ -1,7 +1,10 @@
 # Sürüm notları
 
-## Yayınlanmadı
+## Sıradaki sürüm
 
+- **Demo telefonda daha hızlı açılır (tarayıcı demosu):** Sayfanın ilk görüntüsü üç betiğin sırayla inmesini bekliyordu; İngilizce sözlük Türkçe açılışta da iniyordu. Yerel ölçümde (yavaş 4G kısıtlaması) ilk görüntü Türkçede 3,4 → 1,5 sn, İngilizcede 3,3 → 1,6 sn. İngilizce açılışta ilk görüntü de İngilizce. Bilgisayarda İngilizce açılan demo artık İngilizce örnek setle başlar (önceden Türkçe örnek çevrilerek gösteriliyordu; telefonda zaten böyleydi); dil değiştirince aynı sekmede açıklamalar kaybolmaz. Hesaplar değişmedi. **Koruma:** `tools/demo-acilis-kontrol.mjs`, `tools/demo_tarayici_test.py`.
+- **Geçmişteki tarih okunuyor (makro 5.11.9):** Çalıştırma Geçmişi'nde başlangıç zamanı `46385,49` gibi sayı görünüyordu; artık `29.12.2026 11:40` yazar. Eşleştirme Kaydı'ndaki son onay da aynı. Güncelleme eski satırları da düzeltir. **Koruma:** `tools/test_vba_araclari.py`. **Sınır:** düzeltilmiş hâl gerçek Excel'de henüz açılmadı.
+- **`Kurulum.vbs` iletisi:** Kurulum Çalışma Merkezi sayfasında bitiyor, ileti ise Kontrol Paneli'ndeki düğmeyi söylüyordu; artık önce o sayfaya geçileceğini yazar.
 - **Metin yazılmış "0.500" yarım okunur, 500 değil (Python, Power Query, makro 5.11.8):** Sıfırla başlayan sayı binlik grubu olamaz. Kaynağında metin olarak duran `0.500` ya da `-0.125` olan raporda toplam değişir; `1.234` eskisi gibi bin iki yüz otuz dörttür, sayı biçimindeki hücreler hiç değişmez. İngilizce ayarda `0,500` okunamayan tutar olarak Kontrol sayfasında yazar. **Koruma:** `python/tests/test_analiz.py` (0,000–0,999 arası bin değer iki yazımla), Power Query eşitliği `tools/pqtest/metin_sayi.py`.
 - **Eksi toplamın eksisi yazar (Python, Power Query, makro 5.11.9):** İade ya da yansıtma ağırlıklı kapsamda Yönetici Özeti −779,9 mn TL'yi "Gider 779,9 mn TL" yazıyor, geçen yıla göre artışı "azalış" gösteriyordu (kartlar doğruydu). Kalıptaki Power Query şablonunu yenileyin. **Koruma:** `python/tests/test_analiz.py` `NegativeTotalTests`.
 - **İki sekmede açıklama ezilmiyor:** Aynı kalemin açıklaması öteki sekmede değiştiyse kayıt durur ve söylenir. Pencereyi yeniden açınca güncel açıklama ve kaydedilmeyen metniniz birlikte görünür. **Koruma:** `python/tests/ekran/iki_sekme_aciklama_testi.py`.
